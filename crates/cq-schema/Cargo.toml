@@ -1,0 +1,10 @@
+[package]
+name = "cq-schema"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+blake3.workspace = true
+anyhow.workspace = true

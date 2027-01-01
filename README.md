@@ -1,23 +1,39 @@
 # CodeQuest · 主动探索式源码学习平台
 
-> 以 **Brilliant / Apple 大留白单焦点交互** 为准则，通过「直觉预测 → 确定性机制实验 → 真实源码印证 → 新情境迁移验证」四拍子闭环，帮助开发者零规划负担吃透陌生中大型开源项目核心脉络。
+> **跨平台 · 零 GC · 分支即学习项目**：以 **Rust（`axum` + `cq-cli`）** 单二进制驱动，通过「直觉预测 → 确定性机制实验 → 真实源码与历史 PR 踩坑反例 → 高频面试迁移验证」四拍子闭环，零实时 AI 依赖吃透核心开源架构。
 
-## 核心文档索引
+## 分支拓扑设计（`main` 代码与 `pack/*` 数据彻底解耦）
 
-- **[产品设计文档 V2.0（极简双核 · 无实时 AI 初版）](./docs/PRD_V2_Minimalist.md)**：基于双端交互验收通过的极简原型制定，涵盖 `56px` 单行双核导航、`660px` 单焦点四拍子学习流、5 类声明式交互实验仪器、双端自适应认知地图与按需调用栈源码抽屉规格。
-- **[系统架构与前后端技术设计文档 V1.0](./docs/System_Architecture_V1.md)**：基于跨平台无 GC 的 **Rust（`axum` + `tree-sitter` + `gix`）** 全栈核心，定义 `main` 纯净产品代码与 `pack/*` Git 孤儿数据分支彻底隔离的多分支并行分析架构、GitHub 确定性分片 JSON 存储协议及 `< 0.1 ms` 预压缩内存快照服务设计。
-- **[前期方案对比与融合调研报告](./docs/CodeQuest_vs_CodeWilds_Fusion_Report.md)**：`CodeQuest` 与 `CodeWilds` 早期方案对比归档。
+- **`main` 分支（当前分支）**：仅存放纯粹的产品系统代码（Rust 后端 `cq-server`、离线切片与校验发布器 `cq-cli`、共享契约 `cq-schema`、极简双核前端 `web/` 与设计文档 `docs/`），不含任何具体项目的分析数据或云平台部署配置。
+- **`pack/<project>-<tag>` 孤儿数据分支（Git Orphan Branches）**：每个目标开源代码库对应一个无共同历史祖先的独立数据分支，网页端左上角一键秒切学习项目：
+  - **`pack/redis-8.12.2`**：基于 `redis/redis` 最新 Tag `8.12.2`（10 节使用动线与高频面试核心、28 处精确 C 源码切片、10 个跨越 2021–2026 的真实历史架构与 Bug 修复 PR 反例）。
+  - **`pack/pi-v1.12.0`**：基于 `earendil-works/pi` 最新 Tag `v1.12.0`（10 节 AI Coding Agent 核心动线与 Agent Infra 面试题、25 处精确 TypeScript 源码切片、10 个真实历史 Bug 修复 PR 反例）。
 
----
+## 本地极速运行（单二进制 · 零外部运行时）
 
-## 快速体验当前交互原型（纯静态 · 零依赖）
+```bash
+# 编译并启动服务（自动发现本地 .git 或远端 GitHub 中的所有 pack/* 数据分支）
+cargo run --release -p cq-server
+# 默认监听 http://localhost:8080
+```
 
-1. **模块化静态入口**：浏览器直接打开 [`index.html`](./index.html)（或执行 `python3 -m http.server 8420`）。
-2. **单文件离线便携版**：浏览器直接打开 [`CodeQuest-Fusion-Standalone.html`](./CodeQuest-Fusion-Standalone.html)（修改代码后运行 `python3 scripts/bundle.py` 可重新打包）。
+### 使用 `cq-cli` 并行构建与发布新的代码库分析分支
 
----
+```bash
+# 1. 从目标源码库指定 Tag 切片、离线预分词高亮并通过 5 道确定性质量门禁校验
+cargo run --release -p cq-cli -- build \
+  --repo /path/to/target-repo \
+  --spec /path/to/spec.json \
+  --out /tmp/pack-out
 
-## 分支职责约定
+# 2. 免切换工作区（不污染 main），通过 Git Plumbing 直接写入无根孤儿分支
+cargo run --release -p cq-cli -- publish-branch \
+  --dir /tmp/pack-out \
+  --git-repo . \
+  --branch pack/<project>-<tag>
+```
 
-- **`main` 分支**：仅存放纯粹的产品系统功能代码与设计文档，不包含任何部署环境配置或外部项目的庞大分析产物。
-- **`pack/<project>-<version>` 孤儿数据分支**（规划落地中）：存放各目标开源代码库经离线静态分析后的结构化分片数据包（`CodeQuest Pack Format v1`），支持多分支并行分析与网页端秒级切换学习项目。
+## 核心设计文档
+
+- [产品设计文档 V2.0（极简双核 · 零实时 AI 初版）](./docs/PRD_V2_Minimalist.md)
+- [系统架构与前后端技术设计文档 V1.0](./docs/System_Architecture_V1.md)

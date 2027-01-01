@@ -1653,3 +1653,127 @@ input[type="range"] {
     transition: none !important;
   }
 }
+
+/* ==================== V1 MULTI-BRANCH & PR POSTMORTEM EXTENSIONS ==================== */
+.rail-segments {
+  grid-template-columns: repeat(var(--seg-count, 11), 1fr);
+}
+
+.tok-ty {
+  color: #c4b5fd;
+}
+
+.pack-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  margin: 10px 0 14px;
+}
+
+.pack-pill {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 560;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.pack-pill:hover {
+  color: var(--text);
+}
+.pack-pill.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-xs);
+  font-weight: 650;
+}
+
+.track-group-label {
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--text-tertiary);
+  letter-spacing: 0.02em;
+  margin: 12px 4px 4px;
+}
+
+.modal-sheet {
+  width: min(480px, calc(100vw - 28px));
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.pr-case-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.pr-case-row {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.88rem;
+  line-height: 1.62;
+  color: var(--text-secondary);
+}
+
+.pr-case-row strong {
+  display: block;
+  font-size: 0.8rem;
+  margin-bottom: 3px;
+  color: var(--text);
+}
+
+.pr-case-row.danger-tone strong {
+  color: var(--danger);
+}
+
+.pr-case-row.accent-tone strong {
+  color: var(--accent);
+}
+
+.qa-item {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+.qa-item strong {
+  display: block;
+  font-size: 0.87rem;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.qa-item p {
+  font-size: 0.87rem;
+  line-height: 1.64;
+  color: var(--text-secondary);
+}
+
+.qa-item code,
+.pr-case-row code {
+  font-size: 0.86em;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 980px) {
+  .map-desktop-grid {
+    display: none;
+  }
+  .map-mobile-flow {
+    display: block;
+  }
+}
