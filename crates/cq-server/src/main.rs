@@ -185,23 +185,27 @@ fn assemble_loaded_pack(
 
     validate_pack(&manifest, &quest, &atlas, &index, &shards_parsed)?;
 
-    // Collect primary, explain, rumor, and atlas entry symbols into BootstrapPayload for 1-RTT rendering
+    // Preload all symbols directly in BootstrapPayload for <= 300-symbol packs (~20KB gzipped)
+    // so multi-hop call-stack drawer traversal is 0ms and 0 extra XHRs; fall back to entry-only for huge packs.
+    let preload_all = index.entries.len() <= 300;
     let mut needed_ids: BTreeSet<&str> = BTreeSet::new();
-    for ch in &quest.chapters {
-        needed_ids.insert(ch.primary_symbol.as_str());
-        needed_ids.insert(ch.explain_symbol.as_str());
-    }
-    for r in &quest.rumors {
-        needed_ids.insert(r.symbol_id.as_str());
-    }
-    for n in &atlas.nodes {
-        needed_ids.insert(n.symbol_id.as_str());
+    if !preload_all {
+        for ch in &quest.chapters {
+            needed_ids.insert(ch.primary_symbol.as_str());
+            needed_ids.insert(ch.explain_symbol.as_str());
+        }
+        for r in &quest.rumors {
+            needed_ids.insert(r.symbol_id.as_str());
+        }
+        for n in &atlas.nodes {
+            needed_ids.insert(n.symbol_id.as_str());
+        }
     }
 
     let mut preload_symbols: BTreeMap<String, SymbolRecord> = BTreeMap::new();
     for sh in shards_parsed.values() {
         for (id, rec) in &sh.symbols {
-            if needed_ids.contains(id.as_str()) {
+            if preload_all || needed_ids.contains(id.as_str()) {
                 preload_symbols.insert(id.clone(), rec.clone());
             }
         }

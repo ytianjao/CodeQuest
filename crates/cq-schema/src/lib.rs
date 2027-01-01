@@ -78,6 +78,7 @@ pub struct ChapterSpec {
     pub part: usize,
     pub track_id: String,
     pub title: String,
+    pub user_story: String,
     pub primary_symbol: String,
     pub explain_symbol: String,
     pub predict: PredictBeat,
@@ -220,9 +221,24 @@ pub struct ByteWindowPhase {
 pub struct ExplainBeat {
     pub takeaway: String,
     pub interview_points: Vec<InterviewPoint>,
-    pub pr_case: PrBugCase,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pr_case: Option<PrBugCase>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pr_cases: Vec<PrBugCase>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rumor_id: Option<String>,
+}
+
+impl ExplainBeat {
+    pub fn all_pr_cases(&self) -> Vec<&PrBugCase> {
+        let mut out: Vec<&PrBugCase> = self.pr_cases.iter().collect();
+        if let Some(single) = &self.pr_case {
+            if !out.iter().any(|p| p.pr_number == single.pr_number) {
+                out.insert(0, single);
+            }
+        }
+        out
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -456,6 +472,11 @@ pub fn validate_pack(
     for (idx, ch) in quest.chapters.iter().enumerate() {
         ensure!(ch.part == idx + 1, "chapter part sequence broken at {}", ch.part);
         ensure!(
+            !ch.user_story.trim().is_empty(),
+            "chapter {} must specify a non-empty user_story",
+            ch.part
+        );
+        ensure!(
             track_ids.contains(ch.track_id.as_str()),
             "unknown track_id {} on chapter {}",
             ch.track_id,
@@ -484,13 +505,17 @@ pub fn validate_pack(
             ch.part
         );
         ensure!(
-            !ch.explain.interview_points.is_empty(),
-            "chapter {} must include interview points",
+            ch.explain.interview_points.len() >= 2,
+            "chapter {} must include at least 2 interview points",
             ch.part
         );
+        let prs = ch.explain.all_pr_cases();
         ensure!(
-            ch.explain.pr_case.pr_number > 0 && !ch.explain.pr_case.flawed_design.is_empty(),
-            "chapter {} must include a real PR bug counterexample",
+            !prs.is_empty()
+                && prs
+                    .iter()
+                    .all(|p| p.pr_number > 0 && !p.flawed_design.is_empty()),
+            "chapter {} must include valid PR bug counterexamples",
             ch.part
         );
         if let Some(rid) = &ch.explain.rumor_id {

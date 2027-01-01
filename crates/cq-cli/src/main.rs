@@ -57,6 +57,7 @@ struct RawChapterSpec {
     part: usize,
     track_id: String,
     title: String,
+    user_story: String,
     primary_key: String,
     explain_key: String,
     predict: PredictBeat,
@@ -253,6 +254,7 @@ fn cmd_build(target_repo: &Path, spec_path: &Path, out_dir: &Path) -> Result<()>
             part: ch.part,
             track_id: ch.track_id,
             title: ch.title,
+            user_story: ch.user_story,
             primary_symbol: resolve_key(&ch.primary_key)?,
             explain_symbol: resolve_key(&ch.explain_key)?,
             predict: ch.predict,
@@ -326,6 +328,17 @@ fn cmd_build(target_repo: &Path, spec_path: &Path, out_dir: &Path) -> Result<()>
     write_canonical_json(&out_dir.join("topology/atlas.json"), &atlas)?;
     write_canonical_json(&out_dir.join("symbols/index.json"), &index)?;
 
+    let pr_total: usize = quest
+        .chapters
+        .iter()
+        .map(|c| c.explain.all_pr_cases().len())
+        .sum();
+    let qa_total: usize = quest
+        .chapters
+        .iter()
+        .map(|c| c.explain.interview_points.len())
+        .sum();
+
     let manifest = PackManifest {
         format_version: PACK_FORMAT_VERSION,
         pack_slug: spec.pack_slug,
@@ -339,7 +352,7 @@ fn cmd_build(target_repo: &Path, spec_path: &Path, out_dir: &Path) -> Result<()>
             chapter_count: quest.chapters.len(),
             rumor_count: quest.rumors.len(),
             symbol_count: index.entries.len(),
-            pr_case_count: quest.chapters.len(),
+            pr_case_count: pr_total,
             shard_count: shards.len(),
         },
         shard_hashes,
@@ -349,10 +362,12 @@ fn cmd_build(target_repo: &Path, spec_path: &Path, out_dir: &Path) -> Result<()>
     write_canonical_json(&out_dir.join("pack.manifest.json"), &manifest)?;
 
     println!(
-        "[OK] Built & validated pack '{}' ({} chapters, {} symbols across {} shards) -> {}",
+        "[OK] Built & validated pack '{}' ({} chapters, {} symbols, {} PR cases, {} interview Q&As across {} shards) -> {}",
         manifest.pack_slug,
         manifest.stats.chapter_count,
         manifest.stats.symbol_count,
+        pr_total,
+        qa_total,
         manifest.stats.shard_count,
         out_dir.display()
     );

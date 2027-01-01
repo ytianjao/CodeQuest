@@ -93,18 +93,18 @@ function notify(msg) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
 }
 
-function formatBoldText(escapedStr) {
-  return escapedStr.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-}
-
 function formatInlineCode(str) {
   const text = String(str ?? "");
-  return text.split(/(`[^`]+`)/g).map(seg => {
-    if (seg.startsWith("`") && seg.endsWith("`") && seg.length > 2) {
-      return `<code>${esc(seg.slice(1, -1))}</code>`;
-    }
-    return formatBoldText(esc(seg));
-  }).join("");
+  const codeSlots = [];
+  const withPlaceholders = text.replace(/`([^`]+)`/g, (_, inner) => {
+    const token = `\x00CODE_${codeSlots.length}\x00`;
+    codeSlots.push(`<code>${esc(inner)}</code>`);
+    return token;
+  });
+  let html = esc(withPlaceholders)
+    .replace(/\*\*([\s\S]+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\n/g, "<br>");
+  return html.replace(/\x00CODE_(\d+)\x00/g, (_, idx) => codeSlots[Number(idx)] || "");
 }
 
 /* Render pre-tokenized `[start_char, end_char, kind]` spans computed offline by `cq-cli` */
@@ -147,14 +147,30 @@ async function ensureSymbolLoaded(symbolId) {
   return activePack.symbols[symbolId] || null;
 }
 
-async function switchPack(slug, updateUrl = true) {
+const packBootCache = {};
+
+async function fetchPackBootstrap(slug) {
+  if (packBootCache[slug]) return packBootCache[slug];
   const resp = await fetch(`/api/v1/packs/${encodeURIComponent(slug)}/bootstrap`);
-  if (!resp.ok) {
-    notify("加载项目分支数据失败");
-    return;
-  }
+  if (!resp.ok) return null;
   const boot = await resp.json();
   boot.symbols = { ...(boot.preload_symbols || {}) };
+  packBootCache[slug] = boot;
+  return boot;
+}
+
+async function switchPack(slug, updateUrl = true, showToast = false) {
+  const boot = await fetchPackBootstrap(slug);
+  if (!boot) {
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("pack", slug);
+      window.location.assign(`${url.pathname}${url.search}`);
+      return true;
+    }
+    notify("加载项目分支数据失败");
+    return false;
+  }
   activePack = boot;
   uiPrefs.activeSlug = boot.manifest.pack_slug;
   savePrefs();
@@ -171,6 +187,10 @@ async function switchPack(slug, updateUrl = true) {
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
   }
   render();
+  if (showToast) {
+    notify(`已切换至 ${boot.manifest.title}`);
+  }
+  return true;
 }
 
 function renderCodeWindow(symId, showStackBtn = true) {
@@ -328,6 +348,7 @@ function renderExploreStage() {
     return `
       <div class="stage-focus">
         <span class="eyebrow-quiet">${esc(track ? track.title + " · " : "")}第一步 · 直觉预测</span>
+        ${ch.user_story ? `<div class="user-story-lead">${formatInlineCode(ch.user_story)}</div>` : ""}
         <h1 class="focus-title">${formatInlineCode(p.question)}</h1>
 
         <div class="cmd-specimen">
@@ -390,7 +411,11 @@ function renderExploreStage() {
     const rumor = ch.explain.rumor_id
       ? (activePack.quest.rumors || []).find(r => r.id === ch.explain.rumor_id)
       : null;
-    const pr = ch.explain.pr_case;
+    const prs = [
+      ...(ch.explain.pr_case ? [ch.explain.pr_case] : []),
+      ...((ch.explain.pr_cases || []).filter(p => p.pr_number !== ch.explain.pr_case?.pr_number))
+    ];
+    const prNumsLabel = prs.map(p => `#${p.pr_number}`).join(" / ");
     const qas = ch.explain.interview_points || [];
 
     return `
@@ -417,28 +442,34 @@ function renderExploreStage() {
           </details>
         ` : ""}
 
-        ${pr ? `
+        ${prs.length ? `
           <details class="deep-disclosure" id="pr-lesson-${n}">
             <summary>
-              <span>真实 PR 踩坑反例 · 为什么不能那样设计？ (#${pr.pr_number})</span>
+              <span>历史 PR 踩坑反例 · 为什么不能那样设计？ (${esc(prNumsLabel)})</span>
               ${icon("down", 15)}
             </summary>
-            <div class="pr-case-grid">
-              <div style="font-size:0.82rem;color:var(--text-tertiary);font-family:var(--mono)">
-                PR #${pr.pr_number} · <a href="${esc(pr.pr_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${esc(pr.pr_title)} ↗</a>
-              </div>
-              <div class="pr-case-row danger-tone">
-                <strong>错误直觉 / 危险设计</strong>
-                ${formatInlineCode(pr.flawed_design)}
-              </div>
-              <div class="pr-case-row">
-                <strong>引发的真实线上故障</strong>
-                ${formatInlineCode(pr.incident)}
-              </div>
-              <div class="pr-case-row accent-tone">
-                <strong>源码防护契约</strong>
-                ${formatInlineCode(pr.fix_insight)}
-              </div>
+            <div>
+              ${prs.map(pr => `
+                <div class="pr-case-block">
+                  <div class="pr-case-grid">
+                    <div style="font-size:0.82rem;color:var(--text-tertiary);font-family:var(--mono)">
+                      PR #${pr.pr_number} · <a href="${esc(pr.pr_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${esc(pr.pr_title)} ↗</a>
+                    </div>
+                    <div class="pr-case-row danger-tone">
+                      <strong>错误直觉 / 历史危险设计</strong>
+                      ${formatInlineCode(pr.flawed_design)}
+                    </div>
+                    <div class="pr-case-row">
+                      <strong>引发的真实线上故障</strong>
+                      ${formatInlineCode(pr.incident)}
+                    </div>
+                    <div class="pr-case-row accent-tone">
+                      <strong>源码防护契约</strong>
+                      ${formatInlineCode(pr.fix_insight)}
+                    </div>
+                  </div>
+                </div>
+              `).join("")}
             </div>
           </details>
         ` : ""}
@@ -710,7 +741,7 @@ function showChapterSheet() {
       <div class="pack-switcher" role="tablist" aria-label="切换代码库数据分支">
         ${availablePacks.map(p => `
           <button id="switch-pack-${p.pack_slug}" class="pack-pill ${p.pack_slug === curSlug ? "active" : ""}" role="tab" aria-selected="${p.pack_slug === curSlug}" data-act="switchPack:${p.pack_slug}">
-            ${esc(p.title)}
+            ${esc(p.title)} · ${p.chapter_count}章
           </button>
         `).join("")}
       </div>
@@ -822,8 +853,7 @@ document.addEventListener("click", async e => {
     case "switchPack":
       closeSheet();
       if (activePack?.manifest?.pack_slug !== arg) {
-        await switchPack(arg, true);
-        notify(`已切换至 ${activePack.manifest.title}`);
+        await switchPack(arg, true, true);
       }
       break;
 
@@ -1080,6 +1110,12 @@ async function bootApp() {
 
     if (chosen) {
       await switchPack(chosen, Boolean(urlPack));
+      // Pre-warm sibling branch packs during initial boot so modal switching is 0ms
+      await Promise.allSettled(
+        availablePacks
+          .filter(p => p.pack_slug !== chosen)
+          .map(p => fetchPackBootstrap(p.pack_slug))
+      );
     } else {
       $("#content").innerHTML = `<section class="focus-shell"><p style="color:var(--text-secondary)">尚未发现任何 <code>pack/*</code> 数据分支。</p></section>`;
     }

@@ -6,8 +6,8 @@
 
 - **`main` 分支（当前分支）**：仅存放纯粹的产品系统代码（Rust 后端 `cq-server`、离线切片与校验发布器 `cq-cli`、共享契约 `cq-schema`、极简双核前端 `web/` 与设计文档 `docs/`），不含任何具体项目的分析数据或云平台部署配置。
 - **`pack/<project>-<tag>` 孤儿数据分支（Git Orphan Branches）**：每个目标开源代码库对应一个无共同历史祖先的独立数据分支，网页端左上角一键秒切学习项目：
-  - **`pack/redis-8.12.2`**：基于 `redis/redis` 最新 Tag `8.12.2`（10 节使用动线与高频面试核心、28 处精确 C 源码切片、10 个跨越 2021–2026 的真实历史架构与 Bug 修复 PR 反例）。
-  - **`pack/pi-v1.12.0`**：基于 `earendil-works/pi` 最新 Tag `v1.12.0`（10 节 AI Coding Agent 核心动线与 Agent Infra 面试题、25 处精确 TypeScript 源码切片、10 个真实历史 Bug 修复 PR 反例）。
+  - **`pack/redis-8.12.2`**：基于 `redis/redis` 最新 Tag `8.12.2`（5 条真实产品用户故事线、18 个核心章节 + 6 条支线、67 处精确 C 源码切片、59 道高频后端面试深度问答、30 个跨越 2020–2026 的真实历史架构演进与 Bug 修复 PR 反例）。
+  - **`pack/pi-v1.12.0`**：基于 `earendil-works/pi` 最新 Tag `v1.12.0`（5 条开发者真实使用故事线、16 个核心章节 + 6 条支线、52 处跨 Monorepo TypeScript 源码切片、51 道 AI Agent 架构面试深度问答、30 个真实历史与现代 Bug 修复 PR 反例）。
 
 ## 本地极速运行（单二进制 · 零外部运行时）
 
