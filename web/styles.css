@@ -1668,7 +1668,16 @@ input[type="range"] {
 
 /* ==================== V1 MULTI-BRANCH & PR POSTMORTEM EXTENSIONS ==================== */
 .rail-segments {
-  grid-template-columns: repeat(var(--seg-count, 11), 1fr);
+  grid-template-columns: repeat(var(--seg-count, 11), minmax(0, 1fr));
+  gap: 4px;
+}
+
+@media (max-width: 640px) {
+  .rail-segments {
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    column-gap: 4px;
+    row-gap: 0;
+  }
 }
 
 .tok-ty {
