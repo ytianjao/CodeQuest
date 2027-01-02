@@ -1,0 +1,1270 @@
+{
+  "shard_id": "s_d",
+  "symbols": {
+    "sym_1ae62c0e23": {
+      "id": "sym_1ae62c0e23",
+      "symbol": "genericZrangebylexCommand",
+      "file": "src/t_zset.c",
+      "start_line": 4555,
+      "end_line": 4570,
+      "highlight_lines": [
+        4557,
+        4565,
+        4570
+      ],
+      "summary": "《Redis使用手册》搜索框前缀自动补全核心（`ZRANGEBYLEX`）：将所有候选词以**完全相同的 `score = 0`** 存入 `ZSet`（同分自动按成员字节字典序排列），查询输入 `'red'` 时执行 `ZRANGEBYLEX words '[red' '[red\\xff' LIMIT 0 10`，`O(log N)` 直达前缀起点顺扫 10 条即回！",
+      "deep_note": "为什么末尾上界拼 `'\\xff'`（`0xFF` 最大单字节）？因为在 UTF-8 编码中没有任何合法字符首字节大于 `0xFF`，`[red` 到 `[red\\xff` 恰好严丝合缝圈住所有以 `red` 开头的词条！",
+      "lines": [
+        {
+          "no": 4555,
+          "text": "    ln = zslNthInLexRange(zsl,range,-offset-1,NULL);",
+          "spans": [
+            [
+              9,
+              25,
+              2
+            ],
+            [
+              44,
+              45,
+              5
+            ],
+            [
+              46,
+              50,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4556,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4557,
+          "text": "    ln = zslNthInLexRange(zsl,range,offset,NULL);",
+          "spans": [
+            [
+              9,
+              25,
+              2
+            ],
+            [
+              43,
+              47,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4558,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 4559,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 4560,
+          "text": "while (ln && limit--) {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4561,
+          "text": "    /* Abort when the node is no longer in range. */",
+          "spans": [
+            [
+              4,
+              52,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4562,
+          "text": "    if (reverse) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4563,
+          "text": "        if (!zslLexValueGteMin(zslGetNodeElement(ln),range)) break;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              13,
+              30,
+              2
+            ],
+            [
+              31,
+              48,
+              2
+            ],
+            [
+              61,
+              66,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4564,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4565,
+          "text": "        if (!zslLexValueLteMax(zslGetNodeElement(ln),range)) break;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              13,
+              30,
+              2
+            ],
+            [
+              31,
+              48,
+              2
+            ],
+            [
+              61,
+              66,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4566,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 4567,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 4568,
+          "text": "    rangelen++;",
+          "spans": []
+        },
+        {
+          "no": 4569,
+          "text": "    sds ele = zslGetNodeElement(ln);",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ],
+            [
+              14,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4570,
+          "text": "    handler->emitResultFromCBuffer(handler, ele, sdslen(ele), ln->score);",
+          "spans": [
+            [
+              13,
+              34,
+              2
+            ],
+            [
+              49,
+              55,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_b106854f03",
+          "symbol": "zunionInterDiffGenericCommand",
+          "shard": "s_0",
+          "scent": "若需结合词条实时搜索热度加权排序，则配合 ZINTERSTORE 融合热度分"
+        }
+      ]
+    },
+    "sym_4a3e485b99": {
+      "id": "sym_4a3e485b99",
+      "symbol": "evalGenericCommand",
+      "file": "src/eval.c",
+      "start_line": 624,
+      "end_line": 638,
+      "highlight_lines": [
+        624,
+        634,
+        636
+      ],
+      "summary": "`EVAL / EVALSHA` 原子脚本引擎：将脚本正文按 SHA1 缓存编译好的 Lua 函数，把『读库存 -> 判断 `> 0` -> 扣减库存 -> 记抢购人』整段带 `if` 分支的业务逻辑放入单线程一次原子跑完，中间绝不插进任何其他客户端命令！",
+      "deep_note": "客户端日常调用应传 40 字节摘要调 `EVALSHA`（未命中 `-NOSCRIPT` 再回退一次 `EVAL`），避免每次请求重复传输几 KB 的 Lua 源码占满内网带宽；且所有访问的 Key 必须显式通过 `KEYS[1..N]` 传入以兼容 Cluster 槽位校验！",
+      "lines": [
+        {
+          "no": 624,
+          "text": "rctx.flags |= SCRIPT_EVAL_MODE; /* mark the current run as EVAL (as opposed to FCALL) so we'll",
+          "spans": [
+            [
+              14,
+              30,
+              3
+            ],
+            [
+              32,
+              94,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 625,
+          "text": "                                  get appropriate error messages and logs */",
+          "spans": []
+        },
+        {
+          "no": 626,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 627,
+          "text": "if (l->node) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 628,
+          "text": "    /* Quick removal and re-insertion after the script is called to",
+          "spans": [
+            [
+              4,
+              67,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 629,
+          "text": "     * maintain the LRU list. */",
+          "spans": [
+            [
+              20,
+              23,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 630,
+          "text": "    listUnlinkNode(lctx.lua_scripts_lru_list, l->node);",
+          "spans": [
+            [
+              4,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 631,
+          "text": "    listLinkNodeTail(lctx.lua_scripts_lru_list, l->node);",
+          "spans": [
+            [
+              4,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 632,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 633,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 634,
+          "text": "luaCallFunction(&rctx, lua, c->argv+3, numkeys, c->argv+3+numkeys, c->argc-3-numkeys, ldb.active);",
+          "spans": [
+            [
+              0,
+              15,
+              2
+            ],
+            [
+              36,
+              37,
+              5
+            ],
+            [
+              56,
+              57,
+              5
+            ],
+            [
+              75,
+              76,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 635,
+          "text": "lua_pop(lua,1); /* Remove the error handler. */",
+          "spans": [
+            [
+              0,
+              7,
+              2
+            ],
+            [
+              12,
+              13,
+              5
+            ],
+            [
+              16,
+              47,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 636,
+          "text": "scriptResetRun(&rctx);",
+          "spans": [
+            [
+              0,
+              14,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 637,
+          "text": "luaGC(lua, &gc_count);",
+          "spans": [
+            [
+              0,
+              5,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 638,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_9f82164b3e",
+          "symbol": "luaCallFunction",
+          "shard": "s_4",
+          "scent": "挂载指令计数钩子进入受控 Lua 虚拟机执行"
+        }
+      ]
+    },
+    "sym_88e2ae645f": {
+      "id": "sym_88e2ae645f",
+      "symbol": "sentinelCheckObjectivelyDown",
+      "file": "src/sentinel.c",
+      "start_line": 4856,
+      "end_line": 4868,
+      "highlight_lines": [
+        4856,
+        4864,
+        4867
+      ],
+      "summary": "哨兵两阶段故障确认：单个哨兵 `PING` 主库超时只判**主观下线（`SDOWN`）**（防单个哨兵自身网络抖动误切）；随后广播 `SENTINEL is-master-down-by-addr` 询问同伴，唯有赞同下线的哨兵票数达到配置的 **`quorum`** 阈值才升级为**客观下线（`ODOWN`）**！",
+      "deep_note": "高频必考辨析 **`quorum` vs `majority`**：达到 `quorum`（如 5 哨兵配 `quorum=2`）只能把主库标为 `ODOWN`；但接下来要用类 Raft 协议选出唯一执行故障切换的 **Leader 领头哨兵**，必须拿到**过半数哨兵节点 `majority = N/2 + 1`（5 节点至少 3 票）**授权，杜绝网络分区两边同时选出两个领头哨兵并发乱切！",
+      "lines": [
+        {
+          "no": 4856,
+          "text": "if (master->flags & SRI_S_DOWN) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              20,
+              30,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4857,
+          "text": "    /* Is down for enough sentinels? */",
+          "spans": [
+            [
+              4,
+              39,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4858,
+          "text": "    quorum = 1; /* the current sentinel. */",
+          "spans": [
+            [
+              13,
+              14,
+              5
+            ],
+            [
+              16,
+              43,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4859,
+          "text": "    /* Count all the other sentinels. */",
+          "spans": [
+            [
+              4,
+              40,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4860,
+          "text": "    dictInitIterator(&di, master->sentinels);",
+          "spans": [
+            [
+              4,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4861,
+          "text": "    while((de = dictNext(&di)) != NULL) {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              16,
+              24,
+              2
+            ],
+            [
+              34,
+              38,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4862,
+          "text": "        sentinelRedisInstance *ri = dictGetVal(de);",
+          "spans": [
+            [
+              36,
+              46,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4863,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 4864,
+          "text": "        if (ri->flags & SRI_MASTER_DOWN) quorum++;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              24,
+              39,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4865,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 4866,
+          "text": "    dictResetIterator(&di);",
+          "spans": [
+            [
+              4,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4867,
+          "text": "    if (quorum >= master->quorum) odown = 1;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              42,
+              43,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4868,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_222807de6d",
+          "symbol": "sentinelSelectSlave",
+          "shard": "s_3",
+          "scent": "领头哨兵当选后按四道严苛标准挑选最优从库晋升新主"
+        }
+      ]
+    },
+    "sym_acb561f814": {
+      "id": "sym_acb561f814",
+      "symbol": "createStringObject",
+      "file": "src/object.c",
+      "start_line": 346,
+      "end_line": 354,
+      "highlight_lines": [
+        348,
+        350,
+        351
+      ],
+      "summary": "面试必背的 `44 字节` 分水岭：`len <= 44` 走 **1 次 `malloc`** 将 `robj` 与 `sdshdr8` 紧挨着分配在同一块 64B 连续内存（`OBJ_ENCODING_EMBSTR`）；`> 44` 走 2 次分配的 `RAW`。",
+      "deep_note": "算式推导：`sizeof(robj)[16B] + sizeof(sdshdr8)[3B] + 44B 数据 + '\\0'[1B] = 64 Bytes`！不多不少恰好填满 jemalloc 的 64B 规格阶与单条 **64B CPU L1 Cache Line**，一次内存寻址零 Cache Miss！注意 `EMBSTR` 是只读的，一旦执行 `APPEND` 会自动升级为 `RAW`。",
+      "lines": [
+        {
+          "no": 346,
+          "text": " * The current limit of 44 is chosen so that the biggest string object",
+          "spans": [
+            [
+              24,
+              26,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 347,
+          "text": " * we allocate as EMBSTR will still fit into the 64 byte arena of jemalloc. */",
+          "spans": [
+            [
+              18,
+              24,
+              3
+            ],
+            [
+              49,
+              51,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 348,
+          "text": "#define OBJ_ENCODING_EMBSTR_SIZE_LIMIT 44",
+          "spans": [
+            [
+              8,
+              38,
+              3
+            ],
+            [
+              39,
+              41,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 349,
+          "text": "robj *createStringObject(const char *ptr, size_t len) {",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              6,
+              24,
+              2
+            ],
+            [
+              25,
+              30,
+              3
+            ],
+            [
+              31,
+              35,
+              3
+            ],
+            [
+              42,
+              48,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 350,
+          "text": "    if (len <= OBJ_ENCODING_EMBSTR_SIZE_LIMIT)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              15,
+              45,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 351,
+          "text": "        return createEmbeddedStringObject(ptr,len);",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              41,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 352,
+          "text": "    else",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 353,
+          "text": "        return createRawStringObject(ptr,len);",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              36,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 354,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_bd22a00a16",
+          "symbol": "sdshdr8",
+          "shard": "s_1",
+          "scent": "紧贴 16B robj 之后内嵌 3B sdshdr8"
+        },
+        {
+          "to": "sym_edca654cca",
+          "symbol": "tryObjectEncodingEx",
+          "shard": "s_4",
+          "scent": "入库前尝试转为 8B 长整型 INT 或复用 0..9999 共享整数池"
+        }
+      ]
+    },
+    "sym_e17ae7ae1b": {
+      "id": "sym_e17ae7ae1b",
+      "symbol": "pubsubSubscribeChannel",
+      "file": "src/pubsub.c",
+      "start_line": 476,
+      "end_line": 490,
+      "highlight_lines": [
+        477,
+        480,
+        488
+      ],
+      "summary": "订阅注册路由：集群分片模式下计算频道所属 `slot = getKeySlot(channel)` 并存入按槽隔离的 `server.pubsubshard_channels`，普通模式则统一落入 `slot 0` 全局表。",
+      "deep_note": "客户端一旦进入普通 `SUBSCRIBE` 态，在旧 RESP2 协议下连接就会被专用于收推流（仅允许 `SUBSCRIBE/UNSUBSCRIBE/PING/RESET`），而 RESP3 彻底打通了普通命令与推送帧同连接复用！",
+      "lines": [
+        {
+          "no": 476,
+          "text": "if (server.cluster_enabled && type.shard) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 477,
+          "text": "    slot = getKeySlot(channel->ptr);",
+          "spans": [
+            [
+              11,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 478,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 479,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 480,
+          "text": "de = kvstoreDictAddRaw(*type.serverPubSubChannels, slot, channel, &existing);",
+          "spans": [
+            [
+              5,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 481,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 482,
+          "text": "if (existing) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 483,
+          "text": "    clients = dictGetVal(existing);",
+          "spans": [
+            [
+              14,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 484,
+          "text": "    channel = dictGetKey(existing);",
+          "spans": [
+            [
+              14,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 485,
+          "text": "    server.stat_clients_watch_pubsub_shared_overcount += getStringObjectMemory(channel);",
+          "spans": [
+            [
+              57,
+              78,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 486,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 487,
+          "text": "    clients = dictCreate(&clientDictType);",
+          "spans": [
+            [
+              14,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 488,
+          "text": "    kvstoreDictSetVal(*type.serverPubSubChannels, slot, de, clients);",
+          "spans": [
+            [
+              4,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 489,
+          "text": "    incrRefCount(channel);",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 490,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_173d1ea6ff",
+          "symbol": "ssubscribeCommand",
+          "shard": "s_1",
+          "scent": "由 SSUBSCRIBE 命令传入 pubSubShardType 分片描述符触发"
+        }
+      ]
+    },
+    "sym_f580b4e07a": {
+      "id": "sym_f580b4e07a",
+      "symbol": "touchWatchedKey",
+      "file": "src/multi.c",
+      "start_line": 425,
+      "end_line": 437,
+      "highlight_lines": [
+        428,
+        432
+      ],
+      "summary": "`WATCH` 乐观锁触发器：任何写命令、过期删除或淘汰修改了某个 Key 时，都会顺手遍历 `db->watched_keys[key]` 链表，将所有盯着该键的客户端置上 `CLIENT_DIRTY_CAS`。",
+      "deep_note": "高并发秒杀热点（1000 人同时抢 10 件商品）绝对不能用 `WATCH` 重试——1 个人成功会导致其余 999 个人全部 `DIRTY_CAS` 失败重试，引发剧烈的乐观锁活锁风暴，此时必须上 `Lua` 脚本！",
+      "lines": [
+        {
+          "no": 425,
+          "text": "            break;",
+          "spans": [
+            [
+              12,
+              17,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 426,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 427,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 428,
+          "text": "        c->flags |= CLIENT_DIRTY_CAS;",
+          "spans": [
+            [
+              20,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 429,
+          "text": "        /* As the client is marked as dirty, there is no point in getting here",
+          "spans": [
+            [
+              8,
+              78,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 430,
+          "text": "         * again in case that key (or others) are modified again (or keep the",
+          "spans": [
+            [
+              20,
+              24,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 431,
+          "text": "         * memory overhead till EXEC). */",
+          "spans": [
+            [
+              32,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 432,
+          "text": "        unwatchAllKeys(c);",
+          "spans": [
+            [
+              8,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 433,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 434,
+          "text": "    skip_client:",
+          "spans": []
+        },
+        {
+          "no": 435,
+          "text": "        continue;",
+          "spans": [
+            [
+              8,
+              16,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 436,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 437,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_b2a8834e9e",
+          "symbol": "execCommand",
+          "shard": "s_4",
+          "scent": "使冲突客户端在随后 EXEC 时立即返回空结果放弃提交"
+        }
+      ]
+    },
+    "sym_fd3e4a4652": {
+      "id": "sym_fd3e4a4652",
+      "symbol": "connSocketAcceptHandler",
+      "file": "src/socket.c",
+      "start_line": 308,
+      "end_line": 321,
+      "highlight_lines": [
+        309,
+        319
+      ],
+      "summary": "TCP 6379 监听套接字可读回调：单轮最多批量 accept MAX_ACCEPTS_PER_CALL 个新连接，防止瞬时建连洪峰饿死已有连接上的读写请求。",
+      "deep_note": "高并发短连接风暴下若无限 while(accept) 到底，主线程会被建连彻底钉死，限量分批是单线程 Reactor 防饥饿的经典手法。",
+      "lines": [
+        {
+          "no": 308,
+          "text": "    while(max--) {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 309,
+          "text": "        cfd = anetTcpAccept(server.neterr, fd, cip, sizeof(cip), &cport);",
+          "spans": [
+            [
+              14,
+              27,
+              2
+            ],
+            [
+              52,
+              58,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 310,
+          "text": "        if (cfd == ANET_ERR) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              19,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 311,
+          "text": "            if (anetAcceptFailureNeedsRetry(errno))",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              16,
+              43,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 312,
+          "text": "                continue;",
+          "spans": [
+            [
+              16,
+              24,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 313,
+          "text": "            if (errno != EWOULDBLOCK)",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              25,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 314,
+          "text": "                serverLog(LL_WARNING,",
+          "spans": [
+            [
+              16,
+              25,
+              2
+            ],
+            [
+              26,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 315,
+          "text": "                    \"Accepting client connection: %s\", server.neterr);",
+          "spans": [
+            [
+              20,
+              53,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 316,
+          "text": "            return;",
+          "spans": [
+            [
+              12,
+              18,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 317,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 318,
+          "text": "        serverLog(LL_VERBOSE,\"Accepted %s:%d\", cip, cport);",
+          "spans": [
+            [
+              8,
+              17,
+              2
+            ],
+            [
+              18,
+              28,
+              3
+            ],
+            [
+              29,
+              45,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 319,
+          "text": "        acceptCommonHandler(connCreateAcceptedSocket(el,cfd,NULL), 0, cip);",
+          "spans": [
+            [
+              8,
+              27,
+              2
+            ],
+            [
+              28,
+              52,
+              2
+            ],
+            [
+              60,
+              64,
+              3
+            ],
+            [
+              67,
+              68,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 320,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 321,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_6d8707000a",
+          "symbol": "acceptCommonHandler",
+          "shard": "s_3",
+          "scent": "完成内核 accept4 后交由通用连接准入器检查 maxclients"
+        }
+      ]
+    }
+  }
+}

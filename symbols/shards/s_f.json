@@ -1,0 +1,1123 @@
+{
+  "shard_id": "s_f",
+  "symbols": {
+    "sym_32dcf4898b": {
+      "id": "sym_32dcf4898b",
+      "symbol": "getNodeByQuery",
+      "file": "src/cluster.c",
+      "start_line": 1478,
+      "end_line": 1487,
+      "highlight_lines": [
+        1478,
+        1484,
+        1485
+      ],
+      "summary": "集群零停机在线扩容迁槽协议：若槽早已正式归属节点 B，返回永久重定向 **`-MOVED slot ip:port`**（客户端应刷新本地槽路由缓存）；若槽**正在从本节点 A 迁往 B 的半途**，Key 还在 A 则直接处理，Key 已迁走（或根本不存在需去 B 新建）则返回一次性临时重定向 **`-ASK slot ip:port`**（客户端需先向 B 发 `ASKING` 敲门再发命令，且**不改本地路由缓存**）；若多键命令恰有一半在 A 一半已迁往 B，则返回 `-TRYAGAIN`！",
+      "deep_note": "面试必考：为什么总槽数选 **16384 (`2^14`)** 而不是 CRC16 满量程的 **65536 (`2^16`)**？① 集群每秒高频 Gossip `PING/PONG` 心跳包头部必须携带该节点负责的全量槽位位图：`16384 / 8 = 2KB`，若用 65536 则每个心跳包光位图就膨胀到 **8KB**，百节点网状心跳会白白烧掉巨量内网带宽；② Gossip 通信开销决定了官方推荐集群主节点不超过 **1000 个**，16384 槽平均每节点仍有十几个槽，均匀度绰绰有余！",
+      "lines": [
+        {
+          "no": 1478,
+          "text": "if (migrating_slot && missing_keys) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1479,
+          "text": "    /* If we have keys but we don't have all keys, we return TRYAGAIN */",
+          "spans": [
+            [
+              4,
+              72,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1480,
+          "text": "    if (existing_keys) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1481,
+          "text": "        if (error_code) *error_code = CLUSTER_REDIR_UNSTABLE;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              38,
+              60,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1482,
+          "text": "        return NULL;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              19,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1483,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1484,
+          "text": "        if (error_code) *error_code = CLUSTER_REDIR_ASK;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              38,
+              55,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1485,
+          "text": "        return getMigratingSlotDest(slot);",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              35,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1486,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1487,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ecc7e2bb8d",
+          "symbol": "kvstoreScan",
+          "shard": "s_7",
+          "scent": "底层由按 16384 槽物理隔离分片的 kvstore 极速定位槽内所有键"
+        },
+        {
+          "to": "sym_dba2786a0d",
+          "symbol": "markNodeAsFailingIfNeeded",
+          "shard": "s_a",
+          "scent": "分片主节点失联时进入 Gossip PFAIL -> FAIL 自治故障转移"
+        }
+      ]
+    },
+    "sym_43be694b91": {
+      "id": "sym_43be694b91",
+      "symbol": "bitfieldParseOps",
+      "file": "src/bitops.c",
+      "start_line": 2628,
+      "end_line": 2643,
+      "highlight_lines": [
+        2628,
+        2634,
+        2640
+      ],
+      "summary": "解析 `BITFIELD` 子指令链与粘性溢出策略 `OVERFLOW`：默认 `WRAP`（整数回绕）、`SAT`（饱和截断：无符号 `u8` 加到 `255` 封顶不再变 `0`，防等级/血量溢出归零惨剧！）、以及 `FAIL`（溢出时拒绝修改并返回 `nil`）。",
+      "deep_note": "游戏属性、风控扣分计数场景下，`OVERFLOW SAT` 饱和加减免去了先读再判断上下界的 Lua 开销，单条原生命令直接封顶保底。",
+      "lines": [
+        {
+          "no": 2628,
+          "text": "if (!strcasecmp(subcmd,\"get\") && remargs >= 2)",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              5,
+              15,
+              2
+            ],
+            [
+              23,
+              28,
+              4
+            ],
+            [
+              44,
+              45,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2629,
+          "text": "    opcode = BITFIELDOP_GET;",
+          "spans": [
+            [
+              13,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2630,
+          "text": "else if (!strcasecmp(subcmd,\"set\") && remargs >= 3)",
+          "spans": [
+            [
+              0,
+              4,
+              1
+            ],
+            [
+              5,
+              7,
+              1
+            ],
+            [
+              10,
+              20,
+              2
+            ],
+            [
+              28,
+              33,
+              4
+            ],
+            [
+              49,
+              50,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2631,
+          "text": "    opcode = BITFIELDOP_SET;",
+          "spans": [
+            [
+              13,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2632,
+          "text": "else if (!strcasecmp(subcmd,\"incrby\") && remargs >= 3)",
+          "spans": [
+            [
+              0,
+              4,
+              1
+            ],
+            [
+              5,
+              7,
+              1
+            ],
+            [
+              10,
+              20,
+              2
+            ],
+            [
+              28,
+              36,
+              4
+            ],
+            [
+              52,
+              53,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2633,
+          "text": "    opcode = BITFIELDOP_INCRBY;",
+          "spans": [
+            [
+              13,
+              30,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2634,
+          "text": "else if (!strcasecmp(subcmd,\"overflow\") && remargs >= 1) {",
+          "spans": [
+            [
+              0,
+              4,
+              1
+            ],
+            [
+              5,
+              7,
+              1
+            ],
+            [
+              10,
+              20,
+              2
+            ],
+            [
+              28,
+              38,
+              4
+            ],
+            [
+              54,
+              55,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2635,
+          "text": "    char *owtypename = c->argv[j+1]->ptr;",
+          "spans": [
+            [
+              4,
+              8,
+              3
+            ],
+            [
+              33,
+              34,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2636,
+          "text": "    j++;",
+          "spans": []
+        },
+        {
+          "no": 2637,
+          "text": "    if (!strcasecmp(owtypename,\"wrap\"))",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              9,
+              19,
+              2
+            ],
+            [
+              31,
+              37,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 2638,
+          "text": "        owtype = BFOVERFLOW_WRAP;",
+          "spans": [
+            [
+              17,
+              32,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2639,
+          "text": "    else if (!strcasecmp(owtypename,\"sat\"))",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              14,
+              24,
+              2
+            ],
+            [
+              36,
+              41,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 2640,
+          "text": "        owtype = BFOVERFLOW_SAT;",
+          "spans": [
+            [
+              17,
+              31,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2641,
+          "text": "    else if (!strcasecmp(owtypename,\"fail\"))",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              14,
+              24,
+              2
+            ],
+            [
+              36,
+              42,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 2642,
+          "text": "        owtype = BFOVERFLOW_FAIL;",
+          "spans": [
+            [
+              17,
+              32,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2643,
+          "text": "    else {",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_b7b5b809a4",
+          "symbol": "bitfieldGeneric",
+          "shard": "s_f",
+          "scent": "构建好位操作数组后区分纯只读快路径与写扩增路径"
+        }
+      ]
+    },
+    "sym_69389ac492": {
+      "id": "sym_69389ac492",
+      "symbol": "fcallCommandGeneric",
+      "file": "src/functions.c",
+      "start_line": 641,
+      "end_line": 656,
+      "highlight_lines": [
+        650,
+        653,
+        655
+      ],
+      "summary": "`FCALL`（读写）与 `FCALL_RO`（纯只读）统一调度器：当客户端调用 `FCALL_RO` 路由到只读从库时，强制核验目标函数必须带有 `no-writes` 声明且运行期绝不执行任何写指令。",
+      "deep_note": "配套的还有 `EVAL_RO / EVALSHA_RO`（PR `#10728`），彻底打通了『复杂多步只读聚合脚本安全跑在 Replica 从库群分担主库 CPU』的高并发架构闭环！",
+      "lines": [
+        {
+          "no": 641,
+          "text": "        addReplyError(c, \"Number of keys can't be greater than number of args\");",
+          "spans": [
+            [
+              8,
+              21,
+              2
+            ],
+            [
+              25,
+              78,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 642,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 643,
+          "text": "    } else if (numkeys < 0) {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              25,
+              26,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 644,
+          "text": "        addReplyError(c, \"Number of keys can't be negative\");",
+          "spans": [
+            [
+              8,
+              21,
+              2
+            ],
+            [
+              25,
+              59,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 645,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 646,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 647,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 648,
+          "text": "    scriptRunCtx run_ctx;",
+          "spans": []
+        },
+        {
+          "no": 649,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 650,
+          "text": "    if (scriptPrepareForRun(&run_ctx, fi->li->ei->c, c, fi->name, fi->f_flags, ro) != C_OK)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              27,
+              2
+            ],
+            [
+              86,
+              90,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 651,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 652,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 653,
+          "text": "    engine->call(&run_ctx, engine->engine_ctx, fi->function, c->argv + 3, numkeys,",
+          "spans": [
+            [
+              12,
+              16,
+              2
+            ],
+            [
+              71,
+              72,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 654,
+          "text": "                 c->argv + 3 + numkeys, c->argc - 3 - numkeys);",
+          "spans": [
+            [
+              27,
+              28,
+              5
+            ],
+            [
+              50,
+              51,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 655,
+          "text": "    scriptResetRun(&run_ctx);",
+          "spans": [
+            [
+              4,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 656,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_9f82164b3e",
+          "symbol": "luaCallFunction",
+          "shard": "s_4",
+          "scent": "进入受指令钩子超时保护的共享 Lua 运行时"
+        }
+      ]
+    },
+    "sym_b7b5b809a4": {
+      "id": "sym_b7b5b809a4",
+      "symbol": "bitfieldGeneric",
+      "file": "src/bitops.c",
+      "start_line": 2929,
+      "end_line": 2944,
+      "highlight_lines": [
+        2934,
+        2938,
+        2942
+      ],
+      "summary": "《设计与实现》第 22 章位域操作大杀器：在单个二进制键值内把任意位偏移当作任意位宽的有符号/无符号整数数组（如 `u4` 存 0..15 等级、`i12` 存温度差）做批量原子 `GET / SET / INCRBY`，并在 Redis 8 自动兼容平铺 String 与稀疏 `Roaring Bitmap`！",
+      "deep_note": "比如给 1000 万件商品各存一个 4-bit 库存状态码，用 Hash 要近 1GB，用 `BITFIELD` 紧凑打包 `u4` 仅占 **4.7MB**！",
+      "lines": [
+        {
+          "no": 2929,
+          "text": "void bitfieldGeneric(client *c, int flags) {",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              5,
+              20,
+              2
+            ],
+            [
+              21,
+              27,
+              3
+            ],
+            [
+              32,
+              35,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2930,
+          "text": "    struct bitfieldOp *ops;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 2931,
+          "text": "    int numops, readonly;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2932,
+          "text": "    uint64_t highest_write_offset;",
+          "spans": [
+            [
+              4,
+              12,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2933,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2934,
+          "text": "    if (bitfieldParseOps(c,&ops,&numops,&readonly,&highest_write_offset) != C_OK)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              24,
+              2
+            ],
+            [
+              76,
+              80,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2935,
+          "text": "        goto cleanup;",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 2936,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2937,
+          "text": "    if (readonly) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 2938,
+          "text": "        bitfieldReadOnly(c,ops,numops);",
+          "spans": [
+            [
+              8,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2939,
+          "text": "        goto cleanup;",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 2940,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 2941,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2942,
+          "text": "    if (flags & BITFIELD_FLAG_READONLY) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              16,
+              38,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2943,
+          "text": "        addReplyError(c, \"BITFIELD_RO only supports the GET subcommand\");",
+          "spans": [
+            [
+              8,
+              21,
+              2
+            ],
+            [
+              25,
+              71,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 2944,
+          "text": "        goto cleanup;",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_43be694b91",
+          "symbol": "bitfieldParseOps",
+          "shard": "s_f",
+          "scent": "解析 i1..i64 / u1..u63 位宽指令与三种溢出控制模式"
+        },
+        {
+          "to": "sym_48308c1818",
+          "symbol": "bitroarFromRaw (Roaring Bitmap)",
+          "shard": "s_4",
+          "scent": "稀疏大偏移位图底层透明切换至 64 位压缩 Roaring 容器"
+        }
+      ]
+    },
+    "sym_f3db24955c": {
+      "id": "sym_f3db24955c",
+      "symbol": "verifyDumpPayload",
+      "file": "src/cluster.c",
+      "start_line": 177,
+      "end_line": 192,
+      "highlight_lines": [
+        178,
+        189,
+        191
+      ],
+      "summary": "`RESTORE / MIGRATE` 反序列化前安全安检门：核验尾部 10 字节注脚——若源端 RDB 格式版本高于本机（`rdbver > RDB_VERSION`）或 `CRC64` 字节校验和有 1 bit 篡改损坏，立即在反序列化触碰内存前拒绝报错！",
+      "deep_note": "因为错误的二进制流直接喂给 `rdbLoadObject` 极易引发巨型分配或越界崩溃，先验版本与 CRC64 是跨节点传二进制对象的安全生命线。",
+      "lines": [
+        {
+          "no": 177,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 178,
+          "text": "    if (rdbver > RDB_VERSION) return C_ERR;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              28,
+              3
+            ],
+            [
+              30,
+              36,
+              1
+            ],
+            [
+              37,
+              42,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 179,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 180,
+          "text": "    if (server.skip_checksum_validation)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 181,
+          "text": "        return C_OK;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              19,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 182,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 183,
+          "text": "    uint64_t crc_payload;",
+          "spans": [
+            [
+              4,
+              12,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 184,
+          "text": "    memcpy(&crc_payload, footer+2, 8);",
+          "spans": [
+            [
+              4,
+              10,
+              2
+            ],
+            [
+              32,
+              33,
+              5
+            ],
+            [
+              35,
+              36,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 185,
+          "text": "    if (crc_payload == 0) /* No checksum. */",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              23,
+              24,
+              5
+            ],
+            [
+              26,
+              44,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 186,
+          "text": "        return C_OK;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              19,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 187,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 188,
+          "text": "    /* Verify CRC64 */",
+          "spans": [
+            [
+              4,
+              22,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 189,
+          "text": "    crc = crc64(0,p,len-8);",
+          "spans": [
+            [
+              10,
+              15,
+              2
+            ],
+            [
+              16,
+              17,
+              5
+            ],
+            [
+              24,
+              25,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 190,
+          "text": "    memrev64ifbe(&crc);",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 191,
+          "text": "    return crc == crc_payload ? C_OK : C_ERR;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              32,
+              36,
+              3
+            ],
+            [
+              39,
+              44,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 192,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_cea60a21de",
+          "symbol": "restoreCommand",
+          "shard": "s_4",
+          "scent": "校验无误后放行进入内存对象与生命周期元数据重建"
+        }
+      ]
+    }
+  }
+}

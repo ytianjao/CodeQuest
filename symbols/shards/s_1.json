@@ -1,0 +1,1547 @@
+{
+  "shard_id": "s_1",
+  "symbols": {
+    "sym_11e57a389b": {
+      "id": "sym_11e57a389b",
+      "symbol": "RM_CreateDataType",
+      "file": "src/module.c",
+      "start_line": 7811,
+      "end_line": 7825,
+      "highlight_lines": [
+        7812,
+        7815,
+        7816
+      ],
+      "summary": "自定义数据结构一等公民通行证：将 JSON AST 树、倒排索引、时序压缩块或 HNSW 向量图的 `rdb_load / rdb_save / aof_rewrite / mem_usage / free / defrag / unlink` 八大生命周期回调无缝接入 Redis 核心持久化、淘汰、异步 `UNLINK` 与在线碎片整理流水线！",
+      "deep_note": "每个类型绑定全球唯一的 9 字符编码特征签名写入 `.rdb`，确保即使误用未加载对应模块的实例打开快照也能精准识别报错而非内存踩踏。",
+      "lines": [
+        {
+          "no": 7811,
+          "text": "moduleType *mt = zcalloc(sizeof(*mt));",
+          "spans": [
+            [
+              17,
+              24,
+              2
+            ],
+            [
+              25,
+              31,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 7812,
+          "text": "mt->entity.id = id;",
+          "spans": []
+        },
+        {
+          "no": 7813,
+          "text": "mt->entity.module = ctx->module;",
+          "spans": []
+        },
+        {
+          "no": 7814,
+          "text": "mt->rdb_load = tms->rdb_load;",
+          "spans": []
+        },
+        {
+          "no": 7815,
+          "text": "mt->rdb_save = tms->rdb_save;",
+          "spans": []
+        },
+        {
+          "no": 7816,
+          "text": "mt->aof_rewrite = tms->aof_rewrite;",
+          "spans": []
+        },
+        {
+          "no": 7817,
+          "text": "mt->mem_usage = tms->mem_usage;",
+          "spans": []
+        },
+        {
+          "no": 7818,
+          "text": "mt->digest = tms->digest;",
+          "spans": []
+        },
+        {
+          "no": 7819,
+          "text": "mt->free = tms->free;",
+          "spans": []
+        },
+        {
+          "no": 7820,
+          "text": "if (tms->version >= 2) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              20,
+              21,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 7821,
+          "text": "    mt->aux_load = tms->v2.aux_load;",
+          "spans": []
+        },
+        {
+          "no": 7822,
+          "text": "    mt->aux_save = tms->v2.aux_save;",
+          "spans": []
+        },
+        {
+          "no": 7823,
+          "text": "    mt->aux_save_triggers = tms->v2.aux_save_triggers;",
+          "spans": []
+        },
+        {
+          "no": 7824,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 7825,
+          "text": "if (tms->version >= 3) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              20,
+              21,
+              5
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_8c307ede6c",
+          "symbol": "RM_GetThreadSafeContext",
+          "shard": "s_5",
+          "scent": "重计算型模块（如向量搜索与倒排聚合）结合后台无 GIL 线程上下文并发执行"
+        }
+      ]
+    },
+    "sym_173d1ea6ff": {
+      "id": "sym_173d1ea6ff",
+      "symbol": "ssubscribeCommand",
+      "file": "src/pubsub.c",
+      "start_line": 978,
+      "end_line": 990,
+      "highlight_lines": [
+        979,
+        987,
+        989
+      ],
+      "summary": "Redis 7/8 分片订阅入口：校验客户端非阻塞禁令后，将频道挂载至当前节点负责的哈希槽订阅表（若频道槽已迁走则像普通 Key 一样返回 `-MOVED` 引导客户端直连目标分片）！",
+      "deep_note": "让水平扩容分片真正惠及了发布订阅带宽，十个分片就能承载十倍于单机的消息广播吞吐。",
+      "lines": [
+        {
+          "no": 978,
+          "text": "void ssubscribeCommand(client *c) {",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              5,
+              22,
+              2
+            ],
+            [
+              23,
+              29,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 979,
+          "text": "    if (c->flags & CLIENT_DENY_BLOCKING) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              19,
+              39,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 980,
+          "text": "        /* A client that has CLIENT_DENY_BLOCKING flag on",
+          "spans": [
+            [
+              8,
+              57,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 981,
+          "text": "         * expect a reply per command and so can not execute subscribe. */",
+          "spans": []
+        },
+        {
+          "no": 982,
+          "text": "        addReplyError(c, \"SSUBSCRIBE isn't allowed for a DENY BLOCKING client\");",
+          "spans": [
+            [
+              8,
+              21,
+              2
+            ],
+            [
+              25,
+              78,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 983,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 984,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 985,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 986,
+          "text": "    for (int j = 1; j < c->argc; j++) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              12,
+              3
+            ],
+            [
+              17,
+              18,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 987,
+          "text": "        pubsubSubscribeChannel(c, c->argv[j], pubSubShardType);",
+          "spans": [
+            [
+              8,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 988,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 989,
+          "text": "    markClientAsPubSub(c);",
+          "spans": [
+            [
+              4,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 990,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2a619fed4f",
+          "symbol": "pubsubPublishMessageInternal",
+          "shard": "s_e",
+          "scent": "接收同槽 SPUBLISH 投递的精准点对槽消息"
+        }
+      ]
+    },
+    "sym_2648f31231": {
+      "id": "sym_2648f31231",
+      "symbol": "ebExpire",
+      "file": "src/ebuckets.c",
+      "start_line": 1495,
+      "end_line": 1510,
+      "highlight_lines": [
+        1502,
+        1504,
+        1510
+      ],
+      "summary": "比传统顶层键随机抽样更先进的**精准有序主动过期**：直接 `raxSeek('^')` 跳到最早到期的时间桶——若 `bucketKey >= now` 说明全表没有任何字段到期，**`O(1)` 立即收工并把精确的下次到期时间汇报给全局最小堆**；若已到期则按段顺序精准收割！",
+      "deep_note": "既支持了 `Hash` 单字段独立过期（`HEXPIRE`），还在 Redis 8.12 进一步扩展支撑了 **`Set` 单成员独立过期**（PR `#15938`）！",
+      "lines": [
+        {
+          "no": 1495,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1496,
+          "text": "FirstSegHdr *firstSegHdr = iter.data;",
+          "spans": []
+        },
+        {
+          "no": 1497,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1498,
+          "text": "/* Visit only buckets with keys that are strictly less than `info->now`.",
+          "spans": [
+            [
+              0,
+              72,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1499,
+          "text": " * A bucket key is the expiration time of the first item in the bucket,",
+          "spans": []
+        },
+        {
+          "no": 1500,
+          "text": " * so a bucket with key equal to `info->now` starts at a time that is",
+          "spans": [
+            [
+              33,
+              44,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1501,
+          "text": " * not yet expired (expired iff expTime < now). */",
+          "spans": []
+        },
+        {
+          "no": 1502,
+          "text": "if (bucketKey >= info->now) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1503,
+          "text": "    /* Take care to update next expire time based on next segment to expire */",
+          "spans": [
+            [
+              4,
+              78,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1504,
+          "text": "    info->nextExpireTime = ebGetMetaExpTime(",
+          "spans": [
+            [
+              27,
+              43,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1505,
+          "text": "            type->getExpireMeta(firstSegHdr->head));",
+          "spans": [
+            [
+              18,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1506,
+          "text": "    break;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1507,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 1508,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1509,
+          "text": "/* If not managed to remove entire bucket then return */",
+          "spans": [
+            [
+              0,
+              56,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1510,
+          "text": "if (ebSegExpire(firstSegHdr, type, info, &updateList) == 0)",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              15,
+              2
+            ],
+            [
+              57,
+              58,
+              5
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_c910a94b94",
+          "symbol": "hexpireGenericCommand",
+          "shard": "s_5",
+          "scent": "向上支撑业务高频渴求的 HEXPIRE / HGETEX / SET 成员级生命周期"
+        }
+      ]
+    },
+    "sym_5de56d7ba5": {
+      "id": "sym_5de56d7ba5",
+      "symbol": "dbGenericDelete",
+      "file": "src/db.c",
+      "start_line": 948,
+      "end_line": 960,
+      "highlight_lines": [
+        951,
+        955
+      ],
+      "summary": "`DEL`（同步删）与 `UNLINK`（`async=1` 异步删）的分流枢纽：主线程仅花费微秒级时间将键从主字典与过期字典中 `Unlink` 解绑抹名（此后任何客户端立刻查不到该键），随即把沉重的底层对象结构体扔给 `freeObjAsync`！",
+      "deep_note": "主线程直接 `DEL` 一个含 500 万个成员的 `Hash / Set / ZSet` 需要逐个 `free` 数百万块小内存，会硬生生把单线程卡死 2~5 秒触发主从误切换！",
+      "lines": [
+        {
+          "no": 948,
+          "text": "if (async) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 949,
+          "text": "    if (server.memory_tracking_enabled)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 950,
+          "text": "        updateSlotAllocSize(db, slot, kv, kvobjAllocSize(kv), -1);",
+          "spans": [
+            [
+              8,
+              27,
+              2
+            ],
+            [
+              42,
+              56,
+              2
+            ],
+            [
+              63,
+              64,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 951,
+          "text": "    freeObjAsync(key, kv, db->id);",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 952,
+          "text": "    /* Set the key to NULL in the main dictionary. */",
+          "spans": [
+            [
+              4,
+              53,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 953,
+          "text": "    kvstoreDictSetAtLink(db->keys, slot, NULL, &link, 0);",
+          "spans": [
+            [
+              4,
+              24,
+              2
+            ],
+            [
+              41,
+              45,
+              3
+            ],
+            [
+              54,
+              55,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 954,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 955,
+          "text": "kvstoreDictTwoPhaseUnlinkFree(db->keys, slot, link, table);",
+          "spans": [
+            [
+              0,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 956,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 957,
+          "text": "/* remove key from histogram */",
+          "spans": [
+            [
+              0,
+              31,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 958,
+          "text": "if(!(flags & DB_FLAG_NO_UPDATE_KEYSIZES))",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              13,
+              39,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 959,
+          "text": "    updateKeysizesHist(db, type, oldlen, -1);",
+          "spans": [
+            [
+              4,
+              22,
+              2
+            ],
+            [
+              42,
+              43,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 960,
+          "text": "return 1;",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              8,
+              5
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_23a00687da",
+          "symbol": "freeObjAsync",
+          "shard": "s_4",
+          "scent": "评估底层释放成本决定主线程直释还是投递 BIO 后台线程"
+        }
+      ]
+    },
+    "sym_97aedf32d3": {
+      "id": "sym_97aedf32d3",
+      "symbol": "_pqsort (Partial QuickSort)",
+      "file": "src/pqsort.c",
+      "start_line": 157,
+      "end_line": 172,
+      "highlight_lines": [
+        159,
+        161,
+        167
+      ],
+      "summary": "精妙的局部快速排序优化：当业务执行 `SORT uids BY score_* DESC LIMIT 0 10` 只取前 10 名时，快排切分枢轴后**凡是与 `[lrange, rrange]` 目标区间无交集的左右子数组直接剪枝跳过不排**！",
+      "deep_note": "将全量排序的 `O(N log N)` 比较开销硬生生削减至 `O(N + K log K)`，百万元素取 Top 10 提速十倍以上。",
+      "lines": [
+        {
+          "no": 157,
+          "text": "if ((r = pb - pa) > es) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 158,
+          "text": "            void *_l = a, *_r = ((unsigned char*)a)+r-1;",
+          "spans": [
+            [
+              12,
+              16,
+              3
+            ],
+            [
+              34,
+              42,
+              3
+            ],
+            [
+              43,
+              47,
+              3
+            ],
+            [
+              54,
+              55,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 159,
+          "text": "            if (!((lrange < _l && rrange < _l) ||",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 160,
+          "text": "                (lrange > _r && rrange > _r)))",
+          "spans": []
+        },
+        {
+          "no": 161,
+          "text": "        _pqsort(a, r / es, es, cmp, lrange, rrange);",
+          "spans": [
+            [
+              8,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 162,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 163,
+          "text": "if ((r = pd - pc) > es) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 164,
+          "text": "            void *_l, *_r;",
+          "spans": [
+            [
+              12,
+              16,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 165,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 166,
+          "text": "    /* Iterate rather than recurse to save stack space */",
+          "spans": [
+            [
+              4,
+              57,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 167,
+          "text": "    a = pn - r;",
+          "spans": []
+        },
+        {
+          "no": 168,
+          "text": "    n = r / es;",
+          "spans": []
+        },
+        {
+          "no": 169,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 170,
+          "text": "            _l = a;",
+          "spans": []
+        },
+        {
+          "no": 171,
+          "text": "            _r = ((unsigned char*)a)+r-1;",
+          "spans": [
+            [
+              19,
+              27,
+              3
+            ],
+            [
+              28,
+              32,
+              3
+            ],
+            [
+              39,
+              40,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 172,
+          "text": "            if (!((lrange < _l && rrange < _l) ||",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_eeb825518e",
+          "symbol": "sortCommandGeneric",
+          "shard": "s_1",
+          "scent": "排好目标分页窗口后交回主流程拼装 GET 投影结果"
+        }
+      ]
+    },
+    "sym_bd22a00a16": {
+      "id": "sym_bd22a00a16",
+      "symbol": "sdshdr8",
+      "file": "src/sds.h",
+      "start_line": 32,
+      "end_line": 43,
+      "highlight_lines": [
+        32,
+        35,
+        36
+      ],
+      "summary": "动态字符串紧凑头部：`__attribute__((__packed__))` 消灭编译器字节对齐空洞，让 `sds` 数据指针直接指向 `buf`，后退 1 字节 `s[-1]` 即可读出头部类型 `flags`。",
+      "deep_note": "相比 C 原生 `char*` 的三大降维优势：① `len` 字段使 `STRLEN` 为 `O(1)`；② 按 `len` 而非 `'\\0'` 定界，天然二进制安全（可存 Protobuf/图片字节）；③ `alloc` 支撑空间预分配彻底杜绝 `APPEND` 每次重新 `malloc`。",
+      "lines": [
+        {
+          "no": 32,
+          "text": "struct __attribute__ ((__packed__)) sdshdr8 {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 33,
+          "text": "    uint8_t len; /* used */",
+          "spans": [
+            [
+              4,
+              11,
+              3
+            ],
+            [
+              17,
+              27,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 34,
+          "text": "    uint8_t alloc; /* excluding the header and null terminator */",
+          "spans": [
+            [
+              4,
+              11,
+              3
+            ],
+            [
+              19,
+              65,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 35,
+          "text": "    unsigned char flags; /* 3 lsb of type, 5 unused bits */",
+          "spans": [
+            [
+              4,
+              12,
+              3
+            ],
+            [
+              13,
+              17,
+              3
+            ],
+            [
+              25,
+              59,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 36,
+          "text": "    char buf[];",
+          "spans": [
+            [
+              4,
+              8,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 37,
+          "text": "};",
+          "spans": []
+        },
+        {
+          "no": 38,
+          "text": "struct __attribute__ ((__packed__)) sdshdr16 {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 39,
+          "text": "    uint16_t len; /* used */",
+          "spans": [
+            [
+              4,
+              12,
+              3
+            ],
+            [
+              18,
+              28,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 40,
+          "text": "    uint16_t alloc; /* excluding the header and null terminator */",
+          "spans": [
+            [
+              4,
+              12,
+              3
+            ],
+            [
+              20,
+              66,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 41,
+          "text": "    unsigned char flags; /* 3 lsb of type, 5 unused bits */",
+          "spans": [
+            [
+              4,
+              12,
+              3
+            ],
+            [
+              13,
+              17,
+              3
+            ],
+            [
+              25,
+              59,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 42,
+          "text": "    char buf[];",
+          "spans": [
+            [
+              4,
+              8,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 43,
+          "text": "};",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_4672f3ff7c",
+          "symbol": "_sdsMakeRoomFor",
+          "shard": "s_9",
+          "scent": "追加扩容时按 <1MB 翻倍、>=1MB 每次 +1MB 策略预分配"
+        }
+      ]
+    },
+    "sym_c5d6ce10f4": {
+      "id": "sym_c5d6ce10f4",
+      "symbol": "setTypeCreate",
+      "file": "src/t_set.c",
+      "start_line": 169,
+      "end_line": 180,
+      "highlight_lines": [
+        170,
+        172,
+        177
+      ],
+      "summary": "`SADD` 集合三态自适应创建：首个成员若是 64 位整数则创建极致紧凑的有序整数数组 `intset`；若是短字符串（Redis 7.2+ 新增 PR `#11290`）则创建紧凑 `listpack`；超大值才直接建哈希表 `ht`！",
+      "deep_note": "做百万场抽奖活动的数字 `userId` 去重集合时，`intset` 无任何指针与哈希桶空洞，通过二分查找判重，比哈希表省 75% 以上内存！",
+      "lines": [
+        {
+          "no": 169,
+          "text": "robj *setTypeCreate(sds value, size_t size_hint) {",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              6,
+              19,
+              2
+            ],
+            [
+              20,
+              23,
+              3
+            ],
+            [
+              31,
+              37,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 170,
+          "text": "    if (isSdsRepresentableAsLongLong(value,NULL) == C_OK && size_hint <= server.set_max_intset_entries)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              36,
+              2
+            ],
+            [
+              43,
+              47,
+              3
+            ],
+            [
+              52,
+              56,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 171,
+          "text": "        return createIntsetObject();",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              33,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 172,
+          "text": "    if (size_hint <= server.set_max_listpack_entries)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 173,
+          "text": "        return createSetListpackObject();",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              38,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 174,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 175,
+          "text": "    /* We may oversize the set by using the hint if the hint is not accurate,",
+          "spans": [
+            [
+              4,
+              77,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 176,
+          "text": "     * but we will assume this is acceptable to maximize performance. */",
+          "spans": []
+        },
+        {
+          "no": 177,
+          "text": "    robj *o = createSetObject();",
+          "spans": [
+            [
+              4,
+              8,
+              3
+            ],
+            [
+              14,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 178,
+          "text": "    dictExpand(o->ptr, size_hint);",
+          "spans": [
+            [
+              4,
+              14,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 179,
+          "text": "    return o;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 180,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_53a692cbcd",
+          "symbol": "setTypeAddAuxInline",
+          "shard": "s_4",
+          "scent": "根据当前编码执行去重插入与动态三级编码升级"
+        }
+      ]
+    },
+    "sym_c64c3017a1": {
+      "id": "sym_c64c3017a1",
+      "symbol": "processClientsFromIOThread",
+      "file": "src/iothread.c",
+      "start_line": 688,
+      "end_line": 699,
+      "highlight_lines": [
+        689,
+        694,
+        695
+      ],
+      "summary": "Redis 8 多线程 I/O 与单线程执行引擎的分界铁门：各独立事件循环 I/O 线程并发做完 `read()` 系统调用与 RESP 拆包后，统一汇入此处由主线程**无锁单线程串行**修改内存字典！",
+      "deep_note": "为什么不干脆连字典读写也改成多线程加锁？因为内存操作本身仅百纳秒级，一旦给哈希表、跳表、Rehash 和事务引入细粒度并发锁，锁竞争与复杂度暴涨反而得不偿失；只有单核卡在网卡 Socket 系统调用（>15 万 QPS）时开启 `io-threads` 才真正对症！",
+      "lines": [
+        {
+          "no": 688,
+          "text": "/* Process the pending command and input buffer. */",
+          "spans": [
+            [
+              0,
+              51,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 689,
+          "text": "if (!isClientReadErrorFatal(c) && c->io_flags & CLIENT_IO_PENDING_COMMAND) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              5,
+              27,
+              2
+            ],
+            [
+              48,
+              73,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 690,
+          "text": "    /* IO-thread reads may enqueue one-by-one complete commands that are",
+          "spans": [
+            [
+              4,
+              72,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 691,
+          "text": "     * executed in main thread without re-entering processInputBuffer().",
+          "spans": [
+            [
+              51,
+              69,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 692,
+          "text": "     * Account this client as active before processing that handoff path. */",
+          "spans": [
+            [
+              20,
+              26,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 693,
+          "text": "    statsUpdateActiveClients(c);",
+          "spans": [
+            [
+              4,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 694,
+          "text": "    c->flags |= CLIENT_PENDING_COMMAND;",
+          "spans": [
+            [
+              16,
+              38,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 695,
+          "text": "    if (processPendingCommandAndInputBuffer(c) == C_ERR) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              43,
+              2
+            ],
+            [
+              50,
+              55,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 696,
+          "text": "        /* If the client is no longer valid, it must be freed safely. */",
+          "spans": [
+            [
+              8,
+              72,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 697,
+          "text": "        continue;",
+          "spans": [
+            [
+              8,
+              16,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 698,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 699,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_f89e6d0371",
+          "symbol": "processCommand",
+          "shard": "s_b",
+          "scent": "跨进单线程无锁领地 · 串行执行键值读写"
+        }
+      ]
+    },
+    "sym_eeb825518e": {
+      "id": "sym_eeb825518e",
+      "symbol": "sortCommandGeneric",
+      "file": "src/sort.c",
+      "start_line": 639,
+      "end_line": 652,
+      "highlight_lines": [
+        644,
+        648,
+        649
+      ],
+      "summary": "《设计与实现》第 21 章排序引擎核心：把 List/Set/ZSet 元素装入临时 `redisSortObject[]` 数组，支持 `BY weight_*` 拉取外部权重键排序、`ALPHA` 字典序、`GET user_*` 批量投影关联字段及 `STORE` 落库。",
+      "deep_note": "为什么原版 `SORT` 默认被标为写命令不能在只读从库或 Cluster 只读路由上跑？因为 `SORT` 支持可选的 `STORE dst_key` 参数写库！为此 Redis 7+ 专门新增了物理禁用 `STORE` 的纯只读命令 **`SORT_RO`**（PR `#9299`），终于能安全把高 CPU 排序卸载到从库了！",
+      "lines": [
+        {
+          "no": 639,
+          "text": "        if (sortby) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 640,
+          "text": "            decrRefCount(byval);",
+          "spans": [
+            [
+              12,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 641,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 642,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 643,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 644,
+          "text": "    server.sort_desc = desc;",
+          "spans": []
+        },
+        {
+          "no": 645,
+          "text": "    server.sort_alpha = alpha;",
+          "spans": []
+        },
+        {
+          "no": 646,
+          "text": "    server.sort_bypattern = sortby ? 1 : 0;",
+          "spans": [
+            [
+              37,
+              38,
+              5
+            ],
+            [
+              41,
+              42,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 647,
+          "text": "    server.sort_store = storekey ? 1 : 0;",
+          "spans": [
+            [
+              35,
+              36,
+              5
+            ],
+            [
+              39,
+              40,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 648,
+          "text": "    if (sortby && (start != 0 || end != vectorlen-1))",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              28,
+              29,
+              5
+            ],
+            [
+              50,
+              51,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 649,
+          "text": "        pqsort(vector,vectorlen,sizeof(redisSortObject),sortCompare, start,end);",
+          "spans": [
+            [
+              8,
+              14,
+              2
+            ],
+            [
+              32,
+              38,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 650,
+          "text": "    else",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 651,
+          "text": "        qsort(vector,vectorlen,sizeof(redisSortObject),sortCompare);",
+          "spans": [
+            [
+              8,
+              13,
+              2
+            ],
+            [
+              31,
+              37,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 652,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_97aedf32d3",
+          "symbol": "_pqsort (Partial QuickSort)",
+          "shard": "s_1",
+          "scent": "带 LIMIT offset count 分页时调用三路部分快排剪枝无用分区"
+        }
+      ]
+    }
+  }
+}

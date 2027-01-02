@@ -1,0 +1,1034 @@
+{
+  "shard_id": "s_8",
+  "symbols": {
+    "sym_05587dfbb5": {
+      "id": "sym_05587dfbb5",
+      "symbol": "blockForKeys",
+      "file": "src/blocked.c",
+      "start_line": 418,
+      "end_line": 431,
+      "highlight_lines": [
+        419,
+        429,
+        430
+      ],
+      "summary": "`BLPOP / BRPOP / XREAD BLOCK` 零轮询挂起核心：目标队列为空时，把客户端挂入 `db->blocking_keys[key]` 等待链表并置 `CLIENT_BLOCKED`，主线程立刻脱身去服务其他十万请求，**阻塞期间 0% CPU 轮询消耗**！",
+      "deep_note": "支持同时监听多个队列 Key（谁先来消息就先从谁弹出并自动从其余 Key 的等待队列摘除）与毫秒级精确超时唤醒。",
+      "lines": [
+        {
+          "no": 418,
+          "text": "/* And in the other \"side\", to map keys -> clients */",
+          "spans": [
+            [
+              0,
+              53,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 419,
+          "text": "db_blocked_entry = dictAddRaw(c->db->blocking_keys,keys[j], &db_blocked_existing_entry);",
+          "spans": [
+            [
+              19,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 420,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 421,
+          "text": "/* In case key[j] did not have blocking clients yet, we need to create a new list */",
+          "spans": [
+            [
+              0,
+              84,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 422,
+          "text": "if (db_blocked_entry != NULL) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              24,
+              28,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 423,
+          "text": "    l = listCreate();",
+          "spans": [
+            [
+              8,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 424,
+          "text": "    dictSetVal(c->db->blocking_keys, db_blocked_entry, l);",
+          "spans": [
+            [
+              4,
+              14,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 425,
+          "text": "    incrRefCount(keys[j]);",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 426,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 427,
+          "text": "    l = dictGetVal(db_blocked_existing_entry);",
+          "spans": [
+            [
+              8,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 428,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 429,
+          "text": "listAddNodeTail(l,c);",
+          "spans": [
+            [
+              0,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 430,
+          "text": "dictSetVal(c->bstate.keys,client_blocked_entry,listLast(l));",
+          "spans": [
+            [
+              0,
+              10,
+              2
+            ],
+            [
+              47,
+              55,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 431,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_9bbe3168d2",
+          "symbol": "handleClientsBlockedOnKeys",
+          "shard": "s_6",
+          "scent": "一旦其他生产者向该 Key 推入元素即触发精准 FIFO 唤醒"
+        }
+      ]
+    },
+    "sym_2603772b6f": {
+      "id": "sym_2603772b6f",
+      "symbol": "processMultibulkBuffer",
+      "file": "src/networking.c",
+      "start_line": 3509,
+      "end_line": 3523,
+      "highlight_lines": [
+        3515,
+        3517,
+        3520
+      ],
+      "summary": "用 64 位整数严格核验 `$len` 前缀（上限 `proto_max_bulk_len` 默认 512MB，未认证硬限 16KB），按定长偏移直接切片无需扫描转义符。",
+      "deep_note": "遇到 >= 32KB 的大参数时直接零拷贝接管 `querybuf` 内存块，避免大 Value 入库时多做一次内存拷贝。",
+      "lines": [
+        {
+          "no": 3509,
+          "text": "if (c->querybuf[c->qb_pos] != '$') {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              30,
+              33,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 3510,
+          "text": "    pcmd->read_error = CLIENT_READ_EXPECTED_DOLLAR;",
+          "spans": [
+            [
+              23,
+              50,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3511,
+          "text": "    goto readerr;",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3512,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 3513,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 3514,
+          "text": "size_t bulklen_slen = newline - (c->querybuf + c->qb_pos + 1);",
+          "spans": [
+            [
+              0,
+              6,
+              3
+            ],
+            [
+              59,
+              60,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3515,
+          "text": "ok = string2ll(c->querybuf+c->qb_pos+1,newline-(c->querybuf+c->qb_pos+1),&ll);",
+          "spans": [
+            [
+              5,
+              14,
+              2
+            ],
+            [
+              37,
+              38,
+              5
+            ],
+            [
+              70,
+              71,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3516,
+          "text": "if (!ok || ll < 0 ||",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              16,
+              17,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3517,
+          "text": "    (!(c->flags & CLIENT_MASTER) && ll > server.proto_max_bulk_len)) {",
+          "spans": [
+            [
+              18,
+              31,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3518,
+          "text": "    pcmd->read_error = CLIENT_READ_INVALID_BUCK_LENGTH;",
+          "spans": [
+            [
+              23,
+              54,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3519,
+          "text": "    goto readerr;",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3520,
+          "text": "} else if (ll > 16384 && authRequired(c)) {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              16,
+              21,
+              5
+            ],
+            [
+              25,
+              37,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3521,
+          "text": "    pcmd->read_error = CLIENT_READ_UNAUTH_BUCK_LENGTH;",
+          "spans": [
+            [
+              23,
+              53,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3522,
+          "text": "    goto readerr;",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3523,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_acb561f814",
+          "symbol": "createStringObject",
+          "shard": "s_d",
+          "scent": "将切出的字节区间封装为紧凑 robj 字符串对象"
+        }
+      ]
+    },
+    "sym_77cd5b9818": {
+      "id": "sym_77cd5b9818",
+      "symbol": "incrDecrCommand",
+      "file": "src/t_string.c",
+      "start_line": 922,
+      "end_line": 937,
+      "highlight_lines": [
+        923,
+        924,
+        934
+      ],
+      "summary": "《使用手册》分布式发号器与固定窗口限流基石（`INCR / DECR`）：加法前严格预判 64 位有符号 `LLONG_MAX / LLONG_MIN` 溢出防 C 未定义行为，且对非共享 `OBJ_ENCODING_INT` 对象**直接原地改写指针槽整数值（0 次 `malloc` 内存分配）**！",
+      "deep_note": "注意固定窗口限流（`INCR rate:uid:12:00:01`）的经典缺陷：限流 100 次/秒时，用户在 `00.99秒` 打 100 次、又在 `01.01秒` 打 100 次，跨窗口边界的 20ms 内实际涌入了 **200 次（2 倍突发击穿）**！平滑限流需升级为 `ZSet` 滑动窗口或 Lua 令牌桶/漏桶（GCRA）。",
+      "lines": [
+        {
+          "no": 922,
+          "text": "oldvalue = value;",
+          "spans": []
+        },
+        {
+          "no": 923,
+          "text": "if ((incr < 0 && oldvalue < 0 && incr < (LLONG_MIN-oldvalue)) ||",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              12,
+              13,
+              5
+            ],
+            [
+              28,
+              29,
+              5
+            ],
+            [
+              41,
+              50,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 924,
+          "text": "    (incr > 0 && oldvalue > 0 && incr > (LLONG_MAX-oldvalue))) {",
+          "spans": [
+            [
+              12,
+              13,
+              5
+            ],
+            [
+              28,
+              29,
+              5
+            ],
+            [
+              41,
+              50,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 925,
+          "text": "    addReplyError(c,\"increment or decrement would overflow\");",
+          "spans": [
+            [
+              4,
+              17,
+              2
+            ],
+            [
+              20,
+              59,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 926,
+          "text": "    return;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 927,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 928,
+          "text": "value += incr;",
+          "spans": []
+        },
+        {
+          "no": 929,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 930,
+          "text": "if (o && o->refcount == 1 && o->encoding == OBJ_ENCODING_INT &&",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              24,
+              25,
+              5
+            ],
+            [
+              44,
+              60,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 931,
+          "text": "    value >= LONG_MIN && value <= LONG_MAX)",
+          "spans": [
+            [
+              13,
+              21,
+              3
+            ],
+            [
+              34,
+              42,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 932,
+          "text": "{",
+          "spans": []
+        },
+        {
+          "no": 933,
+          "text": "    new = o;",
+          "spans": []
+        },
+        {
+          "no": 934,
+          "text": "    o->ptr = (void*)((long)value);",
+          "spans": [
+            [
+              14,
+              18,
+              3
+            ],
+            [
+              22,
+              26,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 935,
+          "text": "    updateKeysizesHist(c->db, OBJ_STRING,",
+          "spans": [
+            [
+              4,
+              22,
+              2
+            ],
+            [
+              30,
+              40,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 936,
+          "text": "                       (int64_t) sdigits10(oldvalue),",
+          "spans": [
+            [
+              24,
+              31,
+              3
+            ],
+            [
+              33,
+              42,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 937,
+          "text": "                       (int64_t) sdigits10(value));",
+          "spans": [
+            [
+              24,
+              31,
+              3
+            ],
+            [
+              33,
+              42,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_4a3e485b99",
+          "symbol": "evalGenericCommand",
+          "shard": "s_d",
+          "scent": "平滑令牌桶与滑动窗口限流通过单次原子 Lua 脚本闭环"
+        }
+      ]
+    },
+    "sym_7817510ff0": {
+      "id": "sym_7817510ff0",
+      "symbol": "addReply",
+      "file": "src/networking.c",
+      "start_line": 649,
+      "end_line": 663,
+      "highlight_lines": [
+        650,
+        653,
+        660
+      ],
+      "summary": "命令生成响应时并不立刻调 `write()` 系统调用！而是先挂入 `clients_pending_write` 队列并将数据拷进客户端固定 16KB `c->buf`（装不下才链入动态 `c->reply` 链表）。",
+      "deep_note": "把一次事件循环内成百上千条响应攒到下轮 `epoll_wait` 前的 `beforeSleep` 批量刷出，大幅砍掉了内核态切换与昂贵的 `epoll_ctl` 注册写事件次数！",
+      "lines": [
+        {
+          "no": 649,
+          "text": "void addReply(client *c, robj *obj) {",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              5,
+              13,
+              2
+            ],
+            [
+              14,
+              20,
+              3
+            ],
+            [
+              25,
+              29,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 650,
+          "text": "    if (_prepareClientToWrite(c) != C_OK) return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              29,
+              2
+            ],
+            [
+              36,
+              40,
+              3
+            ],
+            [
+              42,
+              48,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 651,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 652,
+          "text": "    if (sdsEncodedObject(obj)) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 653,
+          "text": "        _addReplyToBufferOrList(c,obj->ptr,sdslen(obj->ptr));",
+          "spans": [
+            [
+              8,
+              31,
+              2
+            ],
+            [
+              43,
+              49,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 654,
+          "text": "    } else if (obj->encoding == OBJ_ENCODING_INT) {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              32,
+              48,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 655,
+          "text": "        /* For integer encoded strings we just convert it into a string",
+          "spans": [
+            [
+              8,
+              71,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 656,
+          "text": "         * using our optimized function, and attach the resulting string",
+          "spans": []
+        },
+        {
+          "no": 657,
+          "text": "         * to the output buffer. */",
+          "spans": []
+        },
+        {
+          "no": 658,
+          "text": "        char buf[32];",
+          "spans": [
+            [
+              8,
+              12,
+              3
+            ],
+            [
+              17,
+              19,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 659,
+          "text": "        size_t len = ll2string(buf,sizeof(buf),(long)obj->ptr);",
+          "spans": [
+            [
+              8,
+              14,
+              3
+            ],
+            [
+              21,
+              30,
+              2
+            ],
+            [
+              35,
+              41,
+              1
+            ],
+            [
+              48,
+              52,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 660,
+          "text": "        _addReplyToBufferOrList(c,buf,len);",
+          "spans": [
+            [
+              8,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 661,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 662,
+          "text": "        serverPanic(\"Wrong obj->encoding in addReply()\");",
+          "spans": [
+            [
+              8,
+              19,
+              2
+            ],
+            [
+              20,
+              55,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 663,
+          "text": "    }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_cfba8d5b73",
+          "symbol": "beforeSleep",
+          "shard": "s_e",
+          "scent": "挂入待写队列，由事件循环休眠前统一批量刷回网卡"
+        },
+        {
+          "to": "sym_ffee153a89",
+          "symbol": "writeToClient",
+          "shard": "s_c",
+          "scent": "驱动非阻塞 Socket 发送与大包半包续传"
+        }
+      ]
+    },
+    "sym_963516d4b5": {
+      "id": "sym_963516d4b5",
+      "symbol": "hllDenseAdd",
+      "file": "src/hyperloglog.c",
+      "start_line": 515,
+      "end_line": 526,
+      "highlight_lines": [
+        521,
+        523,
+        525
+      ],
+      "summary": "`PFADD` 亿级页面 UV 统计魔法：对输入算 64 位 MurmurHash，低 **14 位**定位 `2^14 = 16384` 个分桶之一，高 50 位统计前导零个数 `ρ` 并存入 6-bit 寄存器保留历史最大值（`16384 * 6 bit / 8 = 恰好 12KB`）！",
+      "deep_note": "无论塞进 10 万还是 10 亿个不重复访客 ID，一个稠密 HyperLogLog 永远固定只占 **12KB** 内存，调和平均数估算标准误差仅 **0.81%**（元素少时甚至自动走稀疏游程编码连 12KB 都不到）！代价是概率统计不可逆，不能查『某单个用户是否在里面』。",
+      "lines": [
+        {
+          "no": 515,
+          "text": "/* \"Add\" the element in the dense hyperloglog data structure.",
+          "spans": [
+            [
+              0,
+              61,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 516,
+          "text": " * Actually nothing is added, but the max 0 pattern counter of the subset",
+          "spans": [
+            [
+              42,
+              43,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 517,
+          "text": " * the element belongs to is incremented if needed.",
+          "spans": [
+            [
+              41,
+              43,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 518,
+          "text": " *",
+          "spans": []
+        },
+        {
+          "no": 519,
+          "text": " * This is just a wrapper to hllDenseSet(), performing the hashing of the",
+          "spans": [
+            [
+              29,
+              40,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 520,
+          "text": " * element in order to retrieve the index and zero-run count. */",
+          "spans": []
+        },
+        {
+          "no": 521,
+          "text": "int hllDenseAdd(uint8_t *registers, unsigned char *ele, size_t elesize) {",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              4,
+              15,
+              2
+            ],
+            [
+              16,
+              23,
+              3
+            ],
+            [
+              36,
+              44,
+              3
+            ],
+            [
+              45,
+              49,
+              3
+            ],
+            [
+              56,
+              62,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 522,
+          "text": "    long index;",
+          "spans": [
+            [
+              4,
+              8,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 523,
+          "text": "    uint8_t count = hllPatLen(ele,elesize,&index);",
+          "spans": [
+            [
+              4,
+              11,
+              3
+            ],
+            [
+              20,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 524,
+          "text": "    /* Update the register if this element produced a longer run of zeroes. */",
+          "spans": [
+            [
+              4,
+              78,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 525,
+          "text": "    return hllDenseSet(registers,index,count);",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 526,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_24bd4bd165",
+          "symbol": "geoaddCommand",
+          "shard": "s_9",
+          "scent": "同属用精巧数学编码实现百倍内存降维的高阶结构"
+        }
+      ]
+    }
+  }
+}

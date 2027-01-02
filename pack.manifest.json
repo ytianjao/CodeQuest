@@ -1,0 +1,75 @@
+{
+  "format_version": 1,
+  "pack_slug": "redis-8.12.2",
+  "branch": "pack/redis-8.12.2",
+  "title": "Redis 8.12",
+  "tagline": "对标《Redis设计与实现》+《Redis使用手册》+ Redis 8 全新内核完全体（32 章）：从网络/事件、全套紧凑数据结构、秒杀防超卖与双写一致性、RDB/MP-AOF/哨兵/Cluster 自治选主，到客户端缓存、子字段过期 EBuckets、Functions、原生 Vector Sets 向量检索与四大内置多模引擎",
+  "language": "c",
+  "upstream": {
+    "repo": "redis/redis",
+    "tag": "8.12.2",
+    "commit": "048c952b2e26"
+  },
+  "tracks": [
+    {
+      "id": "rs_boot",
+      "title": "故事一 · 初次接入与首次读写：从连上 6379、十万并发抗压到字符串编码",
+      "summary": "连上 6379 发首条 SET/Pipeline 拆包与半包回写 -> 单线程 epoll 与多线程 I/O 真实边界 -> SDS/共享整数/44B EMBSTR 黄金算式"
+    },
+    {
+      "id": "rs_struct",
+      "title": "故事二 · 搭建核心产品功能：五大基础与三大高阶结构选型实战",
+      "summary": "购物车 Hash(listpack+Rehash) -> 秒杀队列 List(quicklist+BLPOP) -> 抽奖签到 Set/Bitmap -> 热搜榜 ZSet(跳表+B+树) -> 订单流 Stream/UV/附近骑手"
+    },
+    {
+      "id": "rs_peak",
+      "title": "故事三 · 流量洪峰生死劫：防超卖、分布式锁、零点雪崩与满内存自救",
+      "summary": "秒杀扣库存 MULTI/WATCH 踩坑转 Lua -> 分布式锁与 Redlock 论战 -> 穿透/击穿/雪崩与双写一致性 -> 24-bit LFU 淘汰池与 SCAN+UNLINK 治大 Key"
+    },
+    {
+      "id": "rs_ha",
+      "title": "故事四 · 数据不丢与故障自愈：RDB 快照、MP-AOF、主从复制与哨兵切换",
+      "summary": "RDB fork 写时复制与 THP 惨案 -> AOF everysec 阻塞主线程真相与 MP-AOF -> PSYNC2 双 replid 与共享复制缓冲 -> Sentinel 选举与防脑裂"
+    },
+    {
+      "id": "rs_scale",
+      "title": "故事五 · 百 GB 集群与线上排障终局：16384 槽扩容与 P99 毛刺破案",
+      "summary": "Cluster 16384 槽之谜、HashTag 倾斜、按槽 kvstore 与 MOVED/ASK 无损迁槽 -> SLOWLOG 无记录时的八大延迟真凶、在线碎片整理与 ACL"
+    },
+    {
+      "id": "rs_book",
+      "title": "故事六 ·《设计与实现》独立功能与《使用手册》实战组件补完",
+      "summary": "Pub/Sub 与分片 SPUBLISH -> 键空间通知陷阱 -> SORT/pqsort -> BITFIELD 与 Roaring 位图 -> RIO/MIGRATE -> Cluster 自治选主 -> MONITOR/HOTKEYS -> 限流/自动补全/加权流"
+    },
+    {
+      "id": "rs_v8",
+      "title": "故事七 · Redis 8 代际新内核：客户端缓存、子字段过期、Functions、原生向量集与多模引擎",
+      "summary": "CLIENT TRACKING + RESP3 本地缓存失效 -> Rax 基数树与 EBuckets 字段级过期 (HEXPIRE) -> Functions 持久函数库 -> 原生 Vector Sets (HNSW+量化) -> 四大内置多模引擎"
+    }
+  ],
+  "stats": {
+    "chapter_count": 32,
+    "rumor_count": 10,
+    "symbol_count": 107,
+    "pr_case_count": 45,
+    "shard_count": 16
+  },
+  "shard_hashes": {
+    "s_0": "b74b09282ec13a2af323f206270724fdd4f3ecd9b03c7237b8434cbc271d4c4c",
+    "s_1": "84f63e65819a885b68939472f95852f54317211b48eaa238bd7835e9028d1249",
+    "s_2": "aac3df810d773389d9730659c92dc5ee8bc7f123f68149bf6837a7db0a937b12",
+    "s_3": "5f02506506df0276072780ca60e76f88ddbcc1bf7ee54a7418e79e4c493455d6",
+    "s_4": "880b96783ab77c61d7e8ad100717fdbe9d99e66bc053d82e84731533aa560ccc",
+    "s_5": "445d5559b5f59b59c8a8886814286a379bf2df04756971b4d5588b147aea4017",
+    "s_6": "8b0f2a9ebbef69213724c90cfa5ae4f7cfc24f231fe71bab03724689a75c11de",
+    "s_7": "ab91402494b767357783ffe10f5ccc2b49513cbd56f311cf8ec2f5a4150b5d8e",
+    "s_8": "4a8bcb5d7311b5821cd1e226226378bfa5a2b76333f198d3643c8254498ee017",
+    "s_9": "20dd0dfc4e3edbbfb0eec0f76abac9ab25cfb48b2d0b631a46cfc60c7ddaa431",
+    "s_a": "90e1ecdd0ab084478d471b1e4e35778d2b41c0f675e1e667a7a144449f4103c4",
+    "s_b": "b3043b34a2761eca0f0bd5d73fb19839a9085e22058fcbf46568ab0a9d2762d6",
+    "s_c": "c995fcc30336b554ba7ba1772d1889b8523c5dd1c4a95a127522b0a2208d9c5b",
+    "s_d": "b0ffddbae9e0404cfe82e6e6c37c6c93a1480065038d18d1a0bf02afb5420871",
+    "s_e": "4f858bd00930732c9bc077d182d09fbfee9d5df1b48f09cd0b3a7f3384673a50",
+    "s_f": "6784418be7ed76e2bfaccb1ab637ed22fde5e42787838aa32305435b0db41a84"
+  }
+}

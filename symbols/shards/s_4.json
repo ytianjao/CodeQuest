@@ -1,0 +1,2110 @@
+{
+  "shard_id": "s_4",
+  "symbols": {
+    "sym_0de4e7e78c": {
+      "id": "sym_0de4e7e78c",
+      "symbol": "hashTypeSet",
+      "file": "src/t_hash.c",
+      "start_line": 2325,
+      "end_line": 2338,
+      "highlight_lines": [
+        2331,
+        2336,
+        2337
+      ],
+      "summary": "Hash 编码升级条件二（字段总数红线）：往 `listpack` 插入新对后，若字段对数 `> server.hash_max_listpack_entries`（默认 **512 个**，即 `lpLength > 1024`），当场调用 `hashTypeConvert` 晋升为哈希字典。",
+      "deep_note": "512 个小字段以内，`listpack` 全部挤在几 KB 连续内存里，CPU 硬件预取线性扫描比链表指针满天飞的哈希表还快且零指针碎片！",
+      "lines": [
+        {
+          "no": 2325,
+          "text": "        listpackEntry entries[2] = {",
+          "spans": [
+            [
+              30,
+              31,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2326,
+          "text": "            {.sval = (unsigned char*) field, .slen = sdslen(field)},",
+          "spans": [
+            [
+              22,
+              30,
+              3
+            ],
+            [
+              31,
+              35,
+              3
+            ],
+            [
+              53,
+              59,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2327,
+          "text": "            {.sval = (unsigned char*) value, .slen = sdslen(value)},",
+          "spans": [
+            [
+              22,
+              30,
+              3
+            ],
+            [
+              31,
+              35,
+              3
+            ],
+            [
+              53,
+              59,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2328,
+          "text": "        };",
+          "spans": []
+        },
+        {
+          "no": 2329,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2330,
+          "text": "        /* Push new field/value pair onto the tail of the listpack */",
+          "spans": [
+            [
+              8,
+              69,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 2331,
+          "text": "        zl = lpBatchAppend(zl, entries, 2);",
+          "spans": [
+            [
+              13,
+              26,
+              2
+            ],
+            [
+              40,
+              41,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2332,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 2333,
+          "text": "    o->ptr = zl;",
+          "spans": []
+        },
+        {
+          "no": 2334,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2335,
+          "text": "    /* Check if the listpack needs to be converted to a hash table */",
+          "spans": [
+            [
+              4,
+              69,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 2336,
+          "text": "    if (hashTypeLength(o, 0) > server.hash_max_listpack_entries)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              22,
+              2
+            ],
+            [
+              26,
+              27,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2337,
+          "text": "        hashTypeConvert(db, o, OBJ_ENCODING_HT);",
+          "spans": [
+            [
+              8,
+              23,
+              2
+            ],
+            [
+              31,
+              46,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2338,
+          "text": "} else if (o->encoding == OBJ_ENCODING_LISTPACK_EX) {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              26,
+              50,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_75505bb90a",
+          "symbol": "lpInsert",
+          "shard": "s_c",
+          "scent": "未超阈值时在紧凑连续内存块内无级联插入"
+        },
+        {
+          "to": "sym_16c87131de",
+          "symbol": "hashTypeConvertListpack",
+          "shard": "s_e",
+          "scent": "突破 512 对阈值时无缝晋升为渐进式字典"
+        },
+        {
+          "to": "sym_c910a94b94",
+          "symbol": "hexpireGenericCommand",
+          "shard": "s_5",
+          "scent": "配合 Redis 8 ebuckets 引擎支持单个 Hash 字段独立设过期"
+        }
+      ]
+    },
+    "sym_23a00687da": {
+      "id": "sym_23a00687da",
+      "symbol": "freeObjAsync",
+      "file": "src/lazyfree.c",
+      "start_line": 213,
+      "end_line": 225,
+      "highlight_lines": [
+        214,
+        219,
+        221
+      ],
+      "summary": "`UNLINK` 并非无脑全扔后台线程！`freeObjAsync` 先调 `lazyfreeGetFreeEffort` 估算释放代价：普通 String 或小 `listpack`（代价为 1）直接在主线程顺手 `free`（省去跨线程加锁入队开销）；唯有引用唯一且元素数 **`> LAZYFREE_THRESHOLD`（64）** 的复杂大容器才打包投递给 `BIO_LAZY_FREE` 后台线程慢慢销毁！",
+      "deep_note": "注意 `refcount == 1` 的前提条件：如果该对象正被其他地方共享引用，只需把引用计数减 1 即可，绝不能丢给后台线程乱 `free`。",
+      "lines": [
+        {
+          "no": 213,
+          "text": "void freeObjAsync(robj *key, robj *obj, int dbid) {",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              5,
+              17,
+              2
+            ],
+            [
+              18,
+              22,
+              3
+            ],
+            [
+              29,
+              33,
+              3
+            ],
+            [
+              40,
+              43,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 214,
+          "text": "    size_t free_effort = lazyfreeGetFreeEffort(key,obj,dbid);",
+          "spans": [
+            [
+              4,
+              10,
+              3
+            ],
+            [
+              25,
+              46,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 215,
+          "text": "    /* Note that if the object is shared, to reclaim it now it is not",
+          "spans": [
+            [
+              4,
+              69,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 216,
+          "text": "     * possible. This rarely happens, however sometimes the implementation",
+          "spans": []
+        },
+        {
+          "no": 217,
+          "text": "     * of parts of the Redis core may call incrRefCount() to protect",
+          "spans": [
+            [
+              43,
+              55,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 218,
+          "text": "     * objects, and then call dbDelete(). */",
+          "spans": [
+            [
+              30,
+              38,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 219,
+          "text": "    if (free_effort > LAZYFREE_THRESHOLD && obj->refcount == 1) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              22,
+              40,
+              3
+            ],
+            [
+              61,
+              62,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 220,
+          "text": "        atomicIncr(lazyfree_objects,1);",
+          "spans": [
+            [
+              8,
+              18,
+              2
+            ],
+            [
+              36,
+              37,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 221,
+          "text": "        bioCreateLazyFreeJob(lazyfreeFreeObject,1,obj);",
+          "spans": [
+            [
+              8,
+              28,
+              2
+            ],
+            [
+              48,
+              49,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 222,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 223,
+          "text": "        decrRefCount(obj);",
+          "spans": [
+            [
+              8,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 224,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 225,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_c20db6f580",
+          "symbol": "activeDefragCycle",
+          "shard": "s_2",
+          "scent": "大批量释放后留下的 jemalloc 页内内存空洞由在线碎片整理回收"
+        }
+      ]
+    },
+    "sym_2f0e7b52f0": {
+      "id": "sym_2f0e7b52f0",
+      "symbol": "streamCreateCG",
+      "file": "src/t_stream.c",
+      "start_line": 3733,
+      "end_line": 3746,
+      "highlight_lines": [
+        3733,
+        3737,
+        3745
+      ],
+      "summary": "Stream 消费者组防丢消息核心：每个消费组维护游标 `last_id` 与一棵 **Pending Entries List（`cg->pel` 基数树）**——消息被 `XREADGROUP` 投递给消费者时立即登记入 `PEL`，唯有业务真正处理完显式发 `XACK` 才从 `PEL` 移除！",
+      "deep_note": "若某个消费者进程处理中途 OOM 崩溃，消息一直稳稳留在 `PEL` 中，其他存活消费者可通过 `XAUTOCLAIM` 自动认领超时未确认消息（Redis 8.12 更原生支持 `XNACK` 主动退回组队列重投，见 PR `#14797`）！",
+      "lines": [
+        {
+          "no": 3733,
+          "text": "cg->pel = raxNewEx(sizeof(streamDistribStamp), &s->alloc_size, sizeof(streamID));",
+          "spans": [
+            [
+              10,
+              18,
+              2
+            ],
+            [
+              19,
+              25,
+              1
+            ],
+            [
+              63,
+              69,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3734,
+          "text": "cg->pel_time_head = NULL;",
+          "spans": [
+            [
+              20,
+              24,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3735,
+          "text": "cg->pel_time_tail = NULL;",
+          "spans": [
+            [
+              20,
+              24,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3736,
+          "text": "cg->pel_nack_tail = NULL;",
+          "spans": [
+            [
+              20,
+              24,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3737,
+          "text": "cg->consumers = raxNewEx(0, &s->alloc_size, 0);",
+          "spans": [
+            [
+              16,
+              24,
+              2
+            ],
+            [
+              25,
+              26,
+              5
+            ],
+            [
+              44,
+              45,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3738,
+          "text": "cg->last_id.ms = 0;",
+          "spans": [
+            [
+              17,
+              18,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3739,
+          "text": "cg->last_id.seq = 0;",
+          "spans": [
+            [
+              18,
+              19,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3740,
+          "text": "streamUpdateCGroupLastId(s, cg, id);",
+          "spans": [
+            [
+              0,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3741,
+          "text": "cg->entries_read = entries_read;",
+          "spans": []
+        },
+        {
+          "no": 3742,
+          "text": "streamDistribStamp *st = (streamDistribStamp *) cg->pel->metadata;",
+          "spans": []
+        },
+        {
+          "no": 3743,
+          "text": "st->epoch = STREAM_DISTRIB_NEVER_COUNTED;",
+          "spans": [
+            [
+              12,
+              40,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3744,
+          "text": "st->counted = 0;",
+          "spans": [
+            [
+              14,
+              15,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3745,
+          "text": "raxInsertAt(s->cgroups,(unsigned char*)name,namelen,cg,NULL,&link);",
+          "spans": [
+            [
+              0,
+              11,
+              2
+            ],
+            [
+              24,
+              32,
+              3
+            ],
+            [
+              33,
+              37,
+              3
+            ],
+            [
+              55,
+              59,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3746,
+          "text": "return cg;",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_05587dfbb5",
+          "symbol": "blockForKeys",
+          "shard": "s_8",
+          "scent": "配合 XREADGROUP BLOCK 实现零轮询实时事件推送"
+        }
+      ]
+    },
+    "sym_48308c1818": {
+      "id": "sym_48308c1818",
+      "symbol": "bitroarFromRaw (Roaring Bitmap)",
+      "file": "src/bitroar.c",
+      "start_line": 210,
+      "end_line": 225,
+      "highlight_lines": [
+        215,
+        217,
+        222
+      ],
+      "summary": "Redis 8 原生 64 位压缩稀疏位图（`CRoaring`）构建器：按 `65536` 位（8KB）切块——全 0 空块直接跳过 **0 字节占用**，稀疏块（`<=4096` 个 1）存 16 位有序短整数组 `ArrayContainer`，稠密块存位图 `BitsetContainer`，最后跑游程压缩 `RLE`！",
+      "deep_note": "彻底终结了第 6 章提到的『大雪花 ID `SETBIT key 10000000000 1` 分配百兆全 0 连续内存打挂实例』的历史痛点！",
+      "lines": [
+        {
+          "no": 210,
+          "text": "for (size_t offset = 0; offset < len; offset += container_bytes) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              11,
+              3
+            ],
+            [
+              21,
+              22,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 211,
+          "text": "    size_t chunk_len = len - offset;",
+          "spans": [
+            [
+              4,
+              10,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 212,
+          "text": "    if (chunk_len > container_bytes)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 213,
+          "text": "        chunk_len = container_bytes;",
+          "spans": []
+        },
+        {
+          "no": 214,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 215,
+          "text": "    uint64_t high48 = offset / container_bytes;",
+          "spans": [
+            [
+              4,
+              12,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 216,
+          "text": "    int cardinality;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 217,
+          "text": "    if (bitroarRawChunkFitsArray(buf + offset, chunk_len, &cardinality)) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              32,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 218,
+          "text": "        if (cardinality == 0) continue;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              27,
+              28,
+              5
+            ],
+            [
+              30,
+              38,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 219,
+          "text": "        bitroarAppendRawArrayContainer(roaring, buf + offset,",
+          "spans": [
+            [
+              8,
+              38,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 220,
+          "text": "                                       chunk_len, cardinality, high48);",
+          "spans": []
+        },
+        {
+          "no": 221,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 222,
+          "text": "        bitroarAppendRawBitsetContainer(roaring, buf + offset, chunk_len, high48);",
+          "spans": [
+            [
+              8,
+              39,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 223,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 224,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 225,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_fe6dc462ed",
+          "symbol": "redisPopcount",
+          "shard": "s_9",
+          "scent": "与稠密平铺位图的硬件 POPCNT 共同构成全场景位运算双核"
+        }
+      ]
+    },
+    "sym_53a692cbcd": {
+      "id": "sym_53a692cbcd",
+      "symbol": "setTypeAddAuxInline",
+      "file": "src/t_set.c",
+      "start_line": 259,
+      "end_line": 273,
+      "highlight_lines": [
+        261,
+        265,
+        273
+      ],
+      "summary": "`Set` 三级编码自动晋升状态机：`intset`（纯整数且 `<= 512` 个）一旦混入非数字短串或超阈值，升级为 `listpack` 或 `ht`；`listpack` 超 `set_max_listpack_entries`（128）或单值超 64B 则最终升级为 `ht` 字典。",
+      "deep_note": "`SINTER` 求共同关注好友时，底层会先对参与求交的所有集合**按元素基数从小到大排序**，拿最小的集合去依次探测其他大集合（一旦中间结果为空立即提前短路退出），将复杂度压至 `O(min(|Si|) × k)`！",
+      "lines": [
+        {
+          "no": 259,
+          "text": "const setTypeOps *ops = setTypeGetOps(set->encoding);",
+          "spans": [
+            [
+              0,
+              5,
+              3
+            ],
+            [
+              24,
+              37,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 260,
+          "text": "int64_t *llvalp = (str == NULL) || (str == tmpbuf) ? &llval : NULL;",
+          "spans": [
+            [
+              0,
+              7,
+              3
+            ],
+            [
+              26,
+              30,
+              3
+            ],
+            [
+              62,
+              66,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 261,
+          "text": "int target_enc, added = ops->rawAdd(set, str, len, llvalp, str_is_sds, 0, &target_enc);",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              29,
+              35,
+              2
+            ],
+            [
+              71,
+              72,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 262,
+          "text": "if (added == -1) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              14,
+              15,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 263,
+          "text": "    serverAssert(str); /* make sure a string value is valid before conversion */",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ],
+            [
+              23,
+              80,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 264,
+          "text": "    /* Doesn't fit under the current encoding: convert encoding and retry there. */",
+          "spans": [
+            [
+              4,
+              83,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 265,
+          "text": "    setTypeConvertAndExpand(set, target_enc, ops->size(set) + 1, 1);",
+          "spans": [
+            [
+              4,
+              27,
+              2
+            ],
+            [
+              50,
+              54,
+              2
+            ],
+            [
+              62,
+              63,
+              5
+            ],
+            [
+              65,
+              66,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 266,
+          "text": "    added = setTypeGetOps(target_enc)->rawAdd(set, str, len, NULL, str_is_sds, 1, &target_enc);",
+          "spans": [
+            [
+              12,
+              25,
+              2
+            ],
+            [
+              39,
+              45,
+              2
+            ],
+            [
+              61,
+              65,
+              3
+            ],
+            [
+              79,
+              80,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 267,
+          "text": "    serverAssert(added == 1);",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ],
+            [
+              26,
+              27,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 268,
+          "text": "    return added;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 269,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 270,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 271,
+          "text": "/* Post-insert overflow check: an intset that grew past the configured",
+          "spans": [
+            [
+              0,
+              70,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 272,
+          "text": " * limit converts to a hash table. */",
+          "spans": []
+        },
+        {
+          "no": 273,
+          "text": "if (added && set->encoding == OBJ_ENCODING_INTSET) maybeConvertIntset(set);",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              30,
+              49,
+              3
+            ],
+            [
+              51,
+              69,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_870b5cb0ff",
+          "symbol": "intsetUpgradeAndAdd",
+          "shard": "s_2",
+          "scent": "纯整数集合遇到更大位宽整数时执行 16->32->64 位数组升级"
+        }
+      ]
+    },
+    "sym_89d9527bdd": {
+      "id": "sym_89d9527bdd",
+      "symbol": "queueMultiCommand",
+      "file": "src/multi.c",
+      "start_line": 35,
+      "end_line": 47,
+      "highlight_lines": [
+        40,
+        45
+      ],
+      "summary": "事务排队优化：若该连接事务已被标记为注定流产（`CLIENT_DIRTY_CAS` 乐观锁冲突或 `CLIENT_DIRTY_EXEC` 入队语法错），后续命令连内存都不分配直接跳过入队。",
+      "deep_note": "为什么单纯用 `MULTI; GET stock; DECR stock; EXEC` 挡不住秒杀超卖？因为 `MULTI` 只是排队，客户端根本没法在 `MULTI` 内部读出 `GET` 的实时返回值做 `if (stock > 0)` 条件分支！",
+      "lines": [
+        {
+          "no": 35,
+          "text": "void queueMultiCommand(client *c, uint64_t cmd_flags) {",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              5,
+              22,
+              2
+            ],
+            [
+              23,
+              29,
+              3
+            ],
+            [
+              34,
+              42,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 36,
+          "text": "    /* No sense to waste memory if the transaction is already aborted.",
+          "spans": [
+            [
+              4,
+              70,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 37,
+          "text": "     * this is useful in case client sends these in a pipeline, or doesn't",
+          "spans": [
+            [
+              25,
+              29,
+              1
+            ],
+            [
+              30,
+              36,
+              3
+            ],
+            [
+              72,
+              74,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 38,
+          "text": "     * bother to read previous responses and didn't notice the multi was already",
+          "spans": [
+            [
+              49,
+              80,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 39,
+          "text": "     * aborted. */",
+          "spans": []
+        },
+        {
+          "no": 40,
+          "text": "    if (c->flags & (CLIENT_DIRTY_CAS|CLIENT_DIRTY_EXEC))",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              20,
+              36,
+              3
+            ],
+            [
+              37,
+              54,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 41,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 42,
+          "text": "    if (c->mstate.count == 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              27,
+              28,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 43,
+          "text": "        /* If a client is using multi/exec, assuming it is used to execute at least",
+          "spans": [
+            [
+              8,
+              83,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 44,
+          "text": "         * two commands. Hence, creating by default size of 2. */",
+          "spans": [
+            [
+              44,
+              51,
+              1
+            ],
+            [
+              60,
+              62,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 45,
+          "text": "        c->mstate.commands = zmalloc(sizeof(pendingCommand*)*2);",
+          "spans": [
+            [
+              29,
+              36,
+              2
+            ],
+            [
+              37,
+              43,
+              1
+            ],
+            [
+              61,
+              62,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 46,
+          "text": "        c->mstate.alloc_count = 2;",
+          "spans": [
+            [
+              32,
+              33,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 47,
+          "text": "    }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_b2a8834e9e",
+          "symbol": "execCommand",
+          "shard": "s_4",
+          "scent": "攒齐队列后由 EXEC 一次性连续执行"
+        }
+      ]
+    },
+    "sym_9f82164b3e": {
+      "id": "sym_9f82164b3e",
+      "symbol": "luaCallFunction",
+      "file": "src/script_lua.c",
+      "start_line": 1695,
+      "end_line": 1707,
+      "highlight_lines": [
+        1702,
+        1703,
+        1705
+      ],
+      "summary": "Lua 死循环保护网：在虚拟机上挂载 `luaMaskCountHook` 每执行 10 万条字节码指令检查一次耗时——超过 `lua-time-limit`（默认 5 秒）后向外层客户端开放 `-BUSY` 窗口：若脚本尚未执行过写命令则允许 `SCRIPT KILL` 安全打断，若**已改过半截数据**则禁止 `SCRIPT KILL`（防止留下半残脏状态），只能 `SHUTDOWN NOSAVE`！",
+      "deep_note": "历史大变革（PR `#9812`）：Redis 7/8 彻底废除了早年把整段 Lua 脚本原样发给从库/AOF 重跑的危险机制，一律只把脚本实际产生的确定性写命令包在 `MULTI/EXEC` 里传播，彻底根治了脚本里调 `TIME` 或随机数导致主从数据不一致的历史顽疾！",
+      "lines": [
+        {
+          "no": 1695,
+          "text": "/* At this point whether this script was never seen before or if it was",
+          "spans": [
+            [
+              0,
+              71,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1696,
+          "text": " * already defined, we can call it.",
+          "spans": []
+        },
+        {
+          "no": 1697,
+          "text": " * On eval mode, we have zero arguments and expect a single return value.",
+          "spans": [
+            [
+              60,
+              66,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1698,
+          "text": " * In addition the error handler is located on position -2 on the Lua stack.",
+          "spans": [
+            [
+              57,
+              58,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1699,
+          "text": " * On function mode, we pass 2 arguments (the keys and args tables),",
+          "spans": [
+            [
+              29,
+              30,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1700,
+          "text": " * and the error handler is located on position -4 (stack: error_handler, callback, keys, args) */",
+          "spans": [
+            [
+              49,
+              50,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1701,
+          "text": "int err;",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1702,
+          "text": "if (run_ctx->flags & SCRIPT_EVAL_MODE) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              21,
+              37,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1703,
+          "text": "    err = lua_pcall(lua,0,1,-2);",
+          "spans": [
+            [
+              10,
+              19,
+              2
+            ],
+            [
+              24,
+              25,
+              5
+            ],
+            [
+              26,
+              27,
+              5
+            ],
+            [
+              29,
+              30,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1704,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1705,
+          "text": "    err = lua_pcall(lua,2,1,-4);",
+          "spans": [
+            [
+              10,
+              19,
+              2
+            ],
+            [
+              24,
+              25,
+              5
+            ],
+            [
+              26,
+              27,
+              5
+            ],
+            [
+              29,
+              30,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1706,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 1707,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_90a9eaaba0",
+          "symbol": "setGenericCommand",
+          "shard": "s_e",
+          "scent": "同样用于原子校验锁归属 token 后安全释放分布式锁"
+        }
+      ]
+    },
+    "sym_b2a8834e9e": {
+      "id": "sym_b2a8834e9e",
+      "symbol": "execCommand",
+      "file": "src/multi.c",
+      "start_line": 150,
+      "end_line": 159,
+      "highlight_lines": [
+        150,
+        152,
+        154
+      ],
+      "summary": "`EXEC` 提交裁决：若 `CLIENT_DIRTY_EXEC` 则报 `-EXECABORT` 整批拒跑；若 `CLIENT_DIRTY_CAS`（`WATCH` 的键被别人改过）则返回 `nil` 整批放弃；一旦开跑遇运行期类型错（如对 String 调 `LPUSH`），**报错那条失败但前后其余命令照常生效，绝不回滚**！",
+      "deep_note": "为什么坚决不做 Undo Log 回滚？Redis 作者设计哲学：语法错在入队期已 100% 拦住，并发冲突由 `WATCH` 拦住，运行期类型错纯属程序员写出了 Bug，不该让全球亿万正常高速请求为低级代码 Bug 背负复杂的回滚日志开销。",
+      "lines": [
+        {
+          "no": 150,
+          "text": "if (c->flags & (CLIENT_DIRTY_CAS | CLIENT_DIRTY_EXEC)) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              16,
+              32,
+              3
+            ],
+            [
+              35,
+              52,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 151,
+          "text": "    if (c->flags & CLIENT_DIRTY_EXEC) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              19,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 152,
+          "text": "        addReplyErrorObject(c, shared.execaborterr);",
+          "spans": [
+            [
+              8,
+              27,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 153,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 154,
+          "text": "        addReply(c, shared.nullarray[c->resp]);",
+          "spans": [
+            [
+              8,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 155,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 156,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 157,
+          "text": "    discardTransaction(c);",
+          "spans": [
+            [
+              4,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 158,
+          "text": "    return;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 159,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_f580b4e07a",
+          "symbol": "touchWatchedKey",
+          "shard": "s_d",
+          "scent": "与键值修改钩子联动感知乐观锁版本冲突"
+        },
+        {
+          "to": "sym_4a3e485b99",
+          "symbol": "evalGenericCommand",
+          "shard": "s_d",
+          "scent": "高并发扣库存场景升级为带条件分支的原子 Lua 脚本"
+        }
+      ]
+    },
+    "sym_cea60a21de": {
+      "id": "sym_cea60a21de",
+      "symbol": "restoreCommand",
+      "file": "src/cluster.c",
+      "start_line": 272,
+      "end_line": 285,
+      "highlight_lines": [
+        273,
+        279,
+        280
+      ],
+      "summary": "跨节点键恢复与在线迁键落地端：验证完 `DUMP` 载荷后，包装为内存 `rio` 流重建键值对象，并完整还原原键的 `IDLETIME`（LRU 空闲秒）、`FREQ`（LFU 热度）、`BLESS` 免淘汰金牌以及 Hash/Set 子字段过期表！",
+      "deep_note": "连热度与子字段 TTL 都原样搬过去，才保证了集群迁槽后刚迁到新节点的键不会因热度归零被冤枉淘汰。",
+      "lines": [
+        {
+          "no": 272,
+          "text": "uint16_t rdbver;",
+          "spans": [
+            [
+              0,
+              8,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 273,
+          "text": "if (verifyDumpPayload(c->argv[3]->ptr,sdslen(c->argv[3]->ptr),&rdbver) == C_ERR)",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              21,
+              2
+            ],
+            [
+              30,
+              31,
+              5
+            ],
+            [
+              38,
+              44,
+              2
+            ],
+            [
+              53,
+              54,
+              5
+            ],
+            [
+              74,
+              79,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 274,
+          "text": "{",
+          "spans": []
+        },
+        {
+          "no": 275,
+          "text": "    addReplyError(c,\"DUMP payload version or checksum are wrong\");",
+          "spans": [
+            [
+              4,
+              17,
+              2
+            ],
+            [
+              20,
+              64,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 276,
+          "text": "    return;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 277,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 278,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 279,
+          "text": "rioInitWithBuffer(&payload,c->argv[3]->ptr);",
+          "spans": [
+            [
+              0,
+              17,
+              2
+            ],
+            [
+              35,
+              36,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 280,
+          "text": "payload.flags |= RIO_FLAG_DUMP_PAYLOAD;",
+          "spans": [
+            [
+              17,
+              38,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 281,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 282,
+          "text": "/* Initialize metadata spec to collect metadata+expiry from payload. */",
+          "spans": [
+            [
+              0,
+              71,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 283,
+          "text": "kvSpec spec;",
+          "spans": []
+        },
+        {
+          "no": 284,
+          "text": "kvSpecInit(&spec);",
+          "spans": [
+            [
+              0,
+              10,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 285,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_32dcf4898b",
+          "symbol": "getNodeByQuery",
+          "shard": "s_f",
+          "scent": "支撑 Cluster 16384 槽在线平滑扩容迁键"
+        }
+      ]
+    },
+    "sym_edca654cca": {
+      "id": "sym_edca654cca",
+      "symbol": "tryObjectEncodingEx",
+      "file": "src/object.c",
+      "start_line": 988,
+      "end_line": 1000,
+      "highlight_lines": [
+        989,
+        993,
+        998
+      ],
+      "summary": "入库瘦身压缩器：`<= 20` 位十进制纯数字字符串若能装进 64 位有符号 `long`：处于 `0..9999`（且未开 LFU/LRU 独立淘汰冲突时）直接复用全局预建的 `shared.integers` 零分配；其余直接把整数值强塞进 `robj->ptr` 指针槽位本身（`OBJ_ENCODING_INT`），省掉整块 SDS 内存！",
+      "deep_note": "此外在 Redis 8 中更进一步引入了 `kvobj`（PR `#13806`）：将字典 Entry、Key 字符串与短 Value 合并进同一块紧凑连续内存，连 `robj` 独立包装头与字典 `val` 指针都一并省掉！",
+      "lines": [
+        {
+          "no": 988,
+          "text": "len = sdslen(s);",
+          "spans": [
+            [
+              6,
+              12,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 989,
+          "text": "if (len <= 20 && string2l(s,len,&value)) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              11,
+              13,
+              5
+            ],
+            [
+              17,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 990,
+          "text": "    /* This object is encodable as a long. */",
+          "spans": [
+            [
+              4,
+              45,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 991,
+          "text": "    if (o->encoding == OBJ_ENCODING_RAW) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              23,
+              39,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 992,
+          "text": "        sdsfree(o->ptr);",
+          "spans": [
+            [
+              8,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 993,
+          "text": "        o->encoding = OBJ_ENCODING_INT;",
+          "spans": [
+            [
+              22,
+              38,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 994,
+          "text": "        o->ptr = (void*) value;",
+          "spans": [
+            [
+              18,
+              22,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 995,
+          "text": "        return o;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 996,
+          "text": "    } else if (o->encoding == OBJ_ENCODING_EMBSTR) {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              30,
+              49,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 997,
+          "text": "        decrRefCount(o);",
+          "spans": [
+            [
+              8,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 998,
+          "text": "        return createStringObjectFromLongLongForValue(value);",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              53,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 999,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1000,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_acb561f814",
+          "symbol": "createStringObject",
+          "shard": "s_d",
+          "scent": "非纯整数且 <=44B 时降落至紧凑 EMBSTR 编码"
+        }
+      ]
+    },
+    "sym_edf81f794d": {
+      "id": "sym_edf81f794d",
+      "symbol": "zslInsert",
+      "file": "src/t_zset.c",
+      "start_line": 326,
+      "end_line": 339,
+      "highlight_lines": [
+        335,
+        336,
+        337
+      ],
+      "summary": "跳表节点创建与随机层高：以 `ZSKIPLIST_P = 0.25`（每层 1/4 概率向上晋升，最高 `32` 层）掷硬币决定新节点层数，无需像红黑树那样在插入删除时做复杂的颜色翻转与左右旋转平衡！",
+      "deep_note": "为什么选 `p = 1/4` 而非教科书的 `1/2`？每个节点平均指针数仅为 `1/(1-0.25) = 1.33` 个（比 `p = 1/2` 的 2 个省下大量指针内存），且 32 层足以覆盖 `2^64` 级规模而范围查询 `ZRANGE` 沿第 0 层双向链表顺序扫极其丝滑！",
+      "lines": [
+        {
+          "no": 326,
+          "text": "zskiplistNode *zslInsert(zskiplist *zsl, double score, sds ele) {",
+          "spans": [
+            [
+              15,
+              24,
+              2
+            ],
+            [
+              41,
+              47,
+              3
+            ],
+            [
+              55,
+              58,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 327,
+          "text": "    int level;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 328,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 329,
+          "text": "    serverAssert(!isnan(score));",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ],
+            [
+              18,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 330,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 331,
+          "text": "    /* we assume the element is not already inside, since we allow duplicated",
+          "spans": [
+            [
+              4,
+              77,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 332,
+          "text": "     * scores, reinserting the same element should never happen since the",
+          "spans": []
+        },
+        {
+          "no": 333,
+          "text": "     * caller of zslInsert() should test in the hash table if the element is",
+          "spans": [
+            [
+              17,
+              26,
+              2
+            ],
+            [
+              59,
+              61,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 334,
+          "text": "     * already inside or not. */",
+          "spans": []
+        },
+        {
+          "no": 335,
+          "text": "    level = zslRandomLevel();",
+          "spans": [
+            [
+              12,
+              26,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 336,
+          "text": "    zskiplistNode *node = zslCreateNode(zsl, level, score, ele);",
+          "spans": [
+            [
+              26,
+              39,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 337,
+          "text": "    zslInsertNode(zsl, node);",
+          "spans": [
+            [
+              4,
+              17,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 338,
+          "text": "    return node;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 339,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_18a36d6b3a",
+          "symbol": "zslInsertNode",
+          "shard": "s_a",
+          "scent": "自顶向下搜寻每层前驱 update[] 并精确累加跨度 rank[]"
+        }
+      ]
+    }
+  }
+}

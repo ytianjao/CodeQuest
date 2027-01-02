@@ -1,0 +1,2058 @@
+{
+  "shard_id": "s_e",
+  "symbols": {
+    "sym_0020faf2ff": {
+      "id": "sym_0020faf2ff",
+      "symbol": "replicationFeedMonitors",
+      "file": "src/replication.c",
+      "start_line": 856,
+      "end_line": 871,
+      "highlight_lines": [
+        858,
+        867,
+        868
+      ],
+      "summary": "《设计与实现》第 24 章线上头号自杀陷阱揭秘：只要有 1 个人连上来敲了 `MONITOR`，主线程在执行**每一条**命令时都必须调 `gettimeofday`、把所有参数转义拼接分配成新字符串并塞进 `MONITOR` 客户端的**默认无上限输出缓冲区**！",
+      "deep_note": "在 10 万 QPS 生产主库上跑 `MONITOR` 忘了关（或者客户端卡住没消费），单实例吞吐会当场暴跌 **50% 以上**，紧接着输出缓冲区每秒膨胀几十 MB，几分钟直接把主库拖进 **OOM 宕机**！查慢请求请用 `SLOWLOG`，偶发抓包最多跑 2 秒立刻断连（或用 `ACL` 直接禁掉普通账号的 `MONITOR` 权限）！",
+      "lines": [
+        {
+          "no": 856,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 857,
+          "text": "    cmdrepr = sdscatlen(cmdrepr,\"\\r\\n\",2);",
+          "spans": [
+            [
+              14,
+              23,
+              2
+            ],
+            [
+              32,
+              38,
+              4
+            ],
+            [
+              39,
+              40,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 858,
+          "text": "    cmdobj = createObject(OBJ_STRING,cmdrepr);",
+          "spans": [
+            [
+              13,
+              25,
+              2
+            ],
+            [
+              26,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 859,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 860,
+          "text": "    listRewind(monitors,&li);",
+          "spans": [
+            [
+              4,
+              14,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 861,
+          "text": "    while((ln = listNext(&li))) {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              16,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 862,
+          "text": "        client *monitor = ln->value;",
+          "spans": [
+            [
+              8,
+              14,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 863,
+          "text": "        /* Do not show internal commands to non-internal clients. */",
+          "spans": [
+            [
+              8,
+              68,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 864,
+          "text": "        if (c->realcmd && (c->realcmd->flags & CMD_INTERNAL) && !(monitor->flags & CLIENT_INTERNAL)) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              47,
+              59,
+              3
+            ],
+            [
+              83,
+              98,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 865,
+          "text": "            continue;",
+          "spans": [
+            [
+              12,
+              20,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 866,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 867,
+          "text": "        addReply(monitor,cmdobj);",
+          "spans": [
+            [
+              8,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 868,
+          "text": "        updateClientMemUsageAndBucket(monitor);",
+          "spans": [
+            [
+              8,
+              37,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 869,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 870,
+          "text": "    decrRefCount(cmdobj);",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 871,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_769a7251b1",
+          "symbol": "latencyAddSample",
+          "shard": "s_6",
+          "scent": "无副作用生产延迟排障应改用低开销的内置延迟时序采样器"
+        }
+      ]
+    },
+    "sym_16c87131de": {
+      "id": "sym_16c87131de",
+      "symbol": "hashTypeConvertListpack",
+      "file": "src/t_hash.c",
+      "start_line": 3328,
+      "end_line": 3338,
+      "highlight_lines": [
+        3329,
+        3332,
+        3337
+      ],
+      "summary": "一次性按精确大小 `dictExpand` 预分配目标哈希表，线性遍历 `listpack` 将所有 field-value 迁入 `dict` 后释放旧 `listpack`。",
+      "deep_note": "提前精确 `dictExpand` 避免了转换搬迁中途反复触发二次扩容。",
+      "lines": [
+        {
+          "no": 3328,
+          "text": "hashTypeInitIterator(&hi, o);",
+          "spans": [
+            [
+              0,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3329,
+          "text": "dict = dictCreate(&entryHashDictType);",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              7,
+              17,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3330,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 3331,
+          "text": "/* Presize the dict to avoid rehashing */",
+          "spans": [
+            [
+              0,
+              41,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3332,
+          "text": "dictExpand(dict,hashTypeLength(o, 0));",
+          "spans": [
+            [
+              0,
+              10,
+              2
+            ],
+            [
+              11,
+              15,
+              3
+            ],
+            [
+              16,
+              30,
+              2
+            ],
+            [
+              34,
+              35,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3333,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 3334,
+          "text": "size_t usable, *alloc_size = htGetMetadataSize(dict);",
+          "spans": [
+            [
+              0,
+              6,
+              3
+            ],
+            [
+              29,
+              46,
+              2
+            ],
+            [
+              47,
+              51,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3335,
+          "text": "while (hashTypeNext(&hi, 0) != C_ERR) {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              7,
+              19,
+              2
+            ],
+            [
+              25,
+              26,
+              5
+            ],
+            [
+              31,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3336,
+          "text": "    HashEntry *hEntry = hashTypeCurrentObjectNewEntry(&hi, &usable);",
+          "spans": [
+            [
+              24,
+              53,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3337,
+          "text": "    ret = dictAdd(dict, hEntry, NULL);",
+          "spans": [
+            [
+              10,
+              17,
+              2
+            ],
+            [
+              18,
+              22,
+              3
+            ],
+            [
+              32,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3338,
+          "text": "    if (ret != DICT_OK) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              15,
+              22,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_d0fccd24af",
+          "symbol": "dictRehash",
+          "shard": "s_c",
+          "scent": "升级为大字典后后续继续增长则走单步分摊渐进式 Rehash"
+        }
+      ]
+    },
+    "sym_2a619fed4f": {
+      "id": "sym_2a619fed4f",
+      "symbol": "pubsubPublishMessageInternal",
+      "file": "src/pubsub.c",
+      "start_line": 746,
+      "end_line": 761,
+      "highlight_lines": [
+        746,
+        752,
+        758
+      ],
+      "summary": "发布订阅双路分发核心：先查精确频道字典投递消息；若是 Redis 7/8 分片发布 `SPUBLISH`（`type.shard`）则在此立即返回不跨槽；普通 `PUBLISH` 则继续线性遍历 `pubsub_patterns` 做通配符广播。",
+      "deep_note": "在百节点 Cluster 中，传统 `PUBLISH` 会把每条消息无脑广播给集群内**所有节点**引发网状带宽风暴；而 Sharded Pub/Sub 将频道按 CRC16 绑定到单一 Slot，只在该槽的主从节点内部传播！",
+      "lines": [
+        {
+          "no": 746,
+          "text": "if (type.shard) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 747,
+          "text": "    /* Shard pubsub ignores patterns. */",
+          "spans": [
+            [
+              4,
+              40,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 748,
+          "text": "    return receivers;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 749,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 750,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 751,
+          "text": "/* Send to clients listening to matching channels */",
+          "spans": [
+            [
+              0,
+              52,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 752,
+          "text": "if (dictSize(server.pubsub_patterns) > 0) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              12,
+              2
+            ],
+            [
+              39,
+              40,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 753,
+          "text": "    channel = getDecodedObject(channel);",
+          "spans": [
+            [
+              14,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 754,
+          "text": "    dictInitIterator(&di, server.pubsub_patterns);",
+          "spans": [
+            [
+              4,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 755,
+          "text": "    while((de = dictNext(&di)) != NULL) {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              16,
+              24,
+              2
+            ],
+            [
+              34,
+              38,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 756,
+          "text": "        robj *pattern = dictGetKey(de);",
+          "spans": [
+            [
+              8,
+              12,
+              3
+            ],
+            [
+              24,
+              34,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 757,
+          "text": "        dict *clients = dictGetVal(de);",
+          "spans": [
+            [
+              8,
+              12,
+              3
+            ],
+            [
+              24,
+              34,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 758,
+          "text": "        if (!stringmatchlen((char*)pattern->ptr,",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              13,
+              27,
+              2
+            ],
+            [
+              29,
+              33,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 759,
+          "text": "                            sdslen(pattern->ptr),",
+          "spans": [
+            [
+              28,
+              34,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 760,
+          "text": "                            (char*)channel->ptr,",
+          "spans": [
+            [
+              29,
+              33,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 761,
+          "text": "                            sdslen(channel->ptr),0)) continue;",
+          "spans": [
+            [
+              28,
+              34,
+              2
+            ],
+            [
+              49,
+              50,
+              5
+            ],
+            [
+              53,
+              61,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_e17ae7ae1b",
+          "symbol": "pubsubSubscribeChannel",
+          "shard": "s_d",
+          "scent": "订阅侧按普通全局字典或按槽 kvstore 注册监听客户端"
+        },
+        {
+          "to": "sym_6598516ff9",
+          "symbol": "notifyKeyspaceEventImpl",
+          "shard": "s_9",
+          "scent": "底层同样承载键空间变更与过期事件通知广播"
+        }
+      ]
+    },
+    "sym_4c86cf4b61": {
+      "id": "sym_4c86cf4b61",
+      "symbol": "_writeToClientNonSlave",
+      "file": "src/networking.c",
+      "start_line": 2872,
+      "end_line": 2883,
+      "highlight_lines": [
+        2872,
+        2874,
+        2878
+      ],
+      "summary": "基于 `c->sentlen` 已发送字节游标的半包无损续传：调用 `connWrite(conn, c->buf + c->sentlen, c->bufpos - c->sentlen)`，遇 `EAGAIN` 下次接着从 `sentlen` 往后发。",
+      "deep_note": "如果慢客户端迟迟不收包导致 `c->reply` 积压突破 `client-output-buffer-limit`（尤其 Pub/Sub 或 Monitor 连接），Redis 会果断断连自保防主库被拖进 OOM。",
+      "lines": [
+        {
+          "no": 2872,
+          "text": "    *nwritten = connWrite(c->conn, c->buf + c->sentlen, c->bufpos - c->sentlen);",
+          "spans": [
+            [
+              16,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2873,
+          "text": "    if (*nwritten <= 0) return C_ERR;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              21,
+              22,
+              5
+            ],
+            [
+              24,
+              30,
+              1
+            ],
+            [
+              31,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2874,
+          "text": "    c->sentlen += *nwritten;",
+          "spans": []
+        },
+        {
+          "no": 2875,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2876,
+          "text": "    /* If the buffer was sent, set bufpos to zero to continue with",
+          "spans": [
+            [
+              4,
+              66,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 2877,
+          "text": "     * the remainder of the reply. */",
+          "spans": []
+        },
+        {
+          "no": 2878,
+          "text": "    if (c->sentlen == c->bufpos) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 2879,
+          "text": "        c->bufpos = 0;",
+          "spans": [
+            [
+              20,
+              21,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2880,
+          "text": "        c->sentlen = 0;",
+          "spans": [
+            [
+              21,
+              22,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2881,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 2882,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 2883,
+          "text": "return C_OK;",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              11,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2e7fbf2bbc",
+          "symbol": "aeProcessEvents",
+          "shard": "s_b",
+          "scent": "未发完部分交回事件循环等待内核可写通知"
+        }
+      ]
+    },
+    "sym_4d8c941b3c": {
+      "id": "sym_4d8c941b3c",
+      "symbol": "enableTracking",
+      "file": "src/tracking.c",
+      "start_line": 166,
+      "end_line": 180,
+      "highlight_lines": [
+        168,
+        172,
+        177
+      ],
+      "summary": "Redis 6~8 客户端缓存（`CLIENT TRACKING ON`）总开关：开启后应用服务器可把热点键值缓存在自家 JVM/Go 进程内存（0 网络延迟！），支持**默认精确追踪模式**（服务端记住谁读过哪个 Key）与 **`BCAST` 前缀广播模式**（服务端只管按前缀 `user:*` 推失效，服务端近乎 0 内存开销）！",
+      "deep_note": "配合 `OPTIN`（仅显式发了 `CLIENT CACHING YES` 的热点查询才追踪）与 `NOLOOP`（自己改的键不用给自己发失效通知），彻底解决了『用了应用本地缓存后数据改了怎么毫秒级通知所有机器失效』的分布式缓存一致性难题！",
+      "lines": [
+        {
+          "no": 166,
+          "text": "void enableTracking(client *c, uint64_t redirect_to, uint64_t options, robj **prefix, size_t numprefix) {",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              5,
+              19,
+              2
+            ],
+            [
+              20,
+              26,
+              3
+            ],
+            [
+              31,
+              39,
+              3
+            ],
+            [
+              53,
+              61,
+              3
+            ],
+            [
+              71,
+              75,
+              3
+            ],
+            [
+              86,
+              92,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 167,
+          "text": "    if (!(c->flags & CLIENT_TRACKING)) server.tracking_clients++;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              21,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 168,
+          "text": "    c->flags |= CLIENT_TRACKING;",
+          "spans": [
+            [
+              16,
+              31,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 169,
+          "text": "    c->flags &= ~(CLIENT_TRACKING_BROKEN_REDIR|CLIENT_TRACKING_BCAST|",
+          "spans": [
+            [
+              18,
+              46,
+              3
+            ],
+            [
+              47,
+              68,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 170,
+          "text": "                  CLIENT_TRACKING_OPTIN|CLIENT_TRACKING_OPTOUT|",
+          "spans": [
+            [
+              18,
+              39,
+              3
+            ],
+            [
+              40,
+              62,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 171,
+          "text": "                  CLIENT_TRACKING_NOLOOP);",
+          "spans": [
+            [
+              18,
+              40,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 172,
+          "text": "    c->client_tracking_redirection = redirect_to;",
+          "spans": []
+        },
+        {
+          "no": 173,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 174,
+          "text": "    /* This may be the first client we ever enable. Create the tracking",
+          "spans": [
+            [
+              4,
+              71,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 175,
+          "text": "     * table if it does not exist. */",
+          "spans": [
+            [
+              13,
+              15,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 176,
+          "text": "    if (TrackingTable == NULL) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              25,
+              29,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 177,
+          "text": "        TrackingTable = raxNew();",
+          "spans": [
+            [
+              24,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 178,
+          "text": "        PrefixTable = raxNew();",
+          "spans": [
+            [
+              22,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 179,
+          "text": "        TrackingChannelName = createStringObject(\"__redis__:invalidate\",20);",
+          "spans": [
+            [
+              30,
+              48,
+              2
+            ],
+            [
+              49,
+              71,
+              4
+            ],
+            [
+              72,
+              74,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 180,
+          "text": "    }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_bc61188287",
+          "symbol": "trackingRememberKeys",
+          "shard": "s_c",
+          "scent": "默认模式下在只读命令成功后将该客户端 ID 登记入 TrackingTable"
+        },
+        {
+          "to": "sym_41d2170fc3",
+          "symbol": "trackingInvalidateKey",
+          "shard": "s_3",
+          "scent": "目标键发生任何改写、过期或淘汰时精准触发失效广播"
+        }
+      ]
+    },
+    "sym_5aee105bbf": {
+      "id": "sym_5aee105bbf",
+      "symbol": "streamAppendItem",
+      "file": "src/t_stream.c",
+      "start_line": 828,
+      "end_line": 841,
+      "highlight_lines": [
+        828,
+        838,
+        841
+      ],
+      "summary": "`XADD` 可靠消息流存储引擎：以 `<毫秒时间戳>-<序号>` 严格单调递增 ID 为键存入前缀压缩基数树 `rax`，每个 `rax` 叶节点挂载一块紧凑 `listpack`，同结构后续消息省去重复字段名（Master Entry 字段表复用）极致省空间！",
+      "deep_note": "相比 `Pub/Sub`（即发即忘、离线必丢、无持久化）与 `List`（不支持多消费组独立消费同一份流、弹走崩溃即丢），`Stream` 补齐了持久化、回溯重放与消费组 ACK 闭环。",
+      "lines": [
+        {
+          "no": 828,
+          "text": "lp = lpNew(prealloc);",
+          "spans": [
+            [
+              5,
+              10,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 829,
+          "text": "lp = lpAppendInteger(lp,1); /* One item, the one we are adding. */",
+          "spans": [
+            [
+              5,
+              20,
+              2
+            ],
+            [
+              24,
+              25,
+              5
+            ],
+            [
+              28,
+              66,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 830,
+          "text": "lp = lpAppendInteger(lp,0); /* Zero deleted so far. */",
+          "spans": [
+            [
+              5,
+              20,
+              2
+            ],
+            [
+              24,
+              25,
+              5
+            ],
+            [
+              28,
+              54,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 831,
+          "text": "lp = lpAppendInteger(lp,numfields);",
+          "spans": [
+            [
+              5,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 832,
+          "text": "for (int64_t i = 0; i < numfields; i++) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              12,
+              3
+            ],
+            [
+              17,
+              18,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 833,
+          "text": "    sds field = argv[i*2]->ptr;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ],
+            [
+              23,
+              24,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 834,
+          "text": "    lp = lpAppend(lp,(unsigned char*)field,sdslen(field));",
+          "spans": [
+            [
+              9,
+              17,
+              2
+            ],
+            [
+              22,
+              30,
+              3
+            ],
+            [
+              31,
+              35,
+              3
+            ],
+            [
+              43,
+              49,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 835,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 836,
+          "text": "lp = lpAppendInteger(lp,0); /* Master entry zero terminator. */",
+          "spans": [
+            [
+              5,
+              20,
+              2
+            ],
+            [
+              24,
+              25,
+              5
+            ],
+            [
+              28,
+              63,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 837,
+          "text": "s->alloc_size += lpBytes(lp);",
+          "spans": [
+            [
+              17,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 838,
+          "text": "raxInsert(s->rax,(unsigned char*)&rax_key,sizeof(rax_key),lp,NULL);",
+          "spans": [
+            [
+              0,
+              9,
+              2
+            ],
+            [
+              18,
+              26,
+              3
+            ],
+            [
+              27,
+              31,
+              3
+            ],
+            [
+              42,
+              48,
+              1
+            ],
+            [
+              61,
+              65,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 839,
+          "text": "/* The first entry we insert, has obviously the same fields of the",
+          "spans": [
+            [
+              0,
+              66,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 840,
+          "text": " * master entry. */",
+          "spans": []
+        },
+        {
+          "no": 841,
+          "text": "flags |= STREAM_ITEM_FLAG_SAMEFIELDS;",
+          "spans": [
+            [
+              9,
+              36,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2f0e7b52f0",
+          "symbol": "streamCreateCG",
+          "shard": "s_4",
+          "scent": "挂载多消费者组游标与未确认消息跟踪表 PEL"
+        }
+      ]
+    },
+    "sym_6a0cb90b89": {
+      "id": "sym_6a0cb90b89",
+      "symbol": "luaRegisterFunction",
+      "file": "src/function_lua.c",
+      "start_line": 403,
+      "end_line": 418,
+      "highlight_lines": [
+        406,
+        412,
+        417
+      ],
+      "summary": "`redis.register_function` C 内核绑定：硬性校验只允许在 `FUNCTION LOAD` 加载期静态注册（严禁在运行期动态篡改函数表），并解析 `flags = {'no-writes', 'allow-oom'}` 等行为契约标签。",
+      "deep_note": "显式声明 `'no-writes'` 标志后，不仅能防止程序员手滑在读函数里误写数据，更解锁了在只读从库上横向扩展复杂聚合查询的能力！",
+      "lines": [
+        {
+          "no": 403,
+          "text": "static int luaRegisterFunction(lua_State *lua) {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              10,
+              3
+            ],
+            [
+              11,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 404,
+          "text": "    registerFunctionArgs register_f_args = {0};",
+          "spans": [
+            [
+              44,
+              45,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 405,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 406,
+          "text": "    loadCtx *load_ctx = luaGetFromRegistry(lua, REGISTRY_LOAD_CTX_NAME);",
+          "spans": [
+            [
+              24,
+              42,
+              2
+            ],
+            [
+              48,
+              70,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 407,
+          "text": "    if (!load_ctx) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 408,
+          "text": "        luaPushError(lua, \"redis.register_function can only be called on FUNCTION LOAD command\");",
+          "spans": [
+            [
+              8,
+              20,
+              2
+            ],
+            [
+              26,
+              95,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 409,
+          "text": "        return luaError(lua);",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 410,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 411,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 412,
+          "text": "    if (luaRegisterFunctionReadArgs(lua, &register_f_args) != C_OK) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              35,
+              2
+            ],
+            [
+              62,
+              66,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 413,
+          "text": "        return luaError(lua);",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 414,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 415,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 416,
+          "text": "    sds err = NULL;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ],
+            [
+              14,
+              18,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 417,
+          "text": "    if (functionLibCreateFunction(register_f_args.name, register_f_args.lua_f_ctx, load_ctx->li, register_f_args.desc, register_f_args.f_flags, &err) != C_OK) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              33,
+              2
+            ],
+            [
+              153,
+              157,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 418,
+          "text": "        luaRegisterFunctionArgsDispose(lua, &register_f_args);",
+          "spans": [
+            [
+              8,
+              38,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_69389ac492",
+          "symbol": "fcallCommandGeneric",
+          "shard": "s_f",
+          "scent": "运行期由 FCALL_RO 强校验 no-writes 契约"
+        }
+      ]
+    },
+    "sym_90a9eaaba0": {
+      "id": "sym_90a9eaaba0",
+      "symbol": "setGenericCommand",
+      "file": "src/t_string.c",
+      "start_line": 103,
+      "end_line": 114,
+      "highlight_lines": [
+        104,
+        107,
+        108
+      ],
+      "summary": "分布式锁基石 `SET lock <uuid> NX PX 30000`：在单次原子调用内先调 `lookupKeyWrite` 清理已过期死键，再执行 `NX` 互斥判存（及 Redis 8 原生 `IFEQ` 值相等比较更新）与毫秒级 `PX` 过期写入。",
+      "deep_note": "注意一个经典线上生产事故：普通不带 `KEEPTTL` 的 `SET key newval` 会**默认直接抹除该 Key 原先设置的过期时间**使它变成永不过期永久键！",
+      "lines": [
+        {
+          "no": 103,
+          "text": "dictEntryLink link = NULL;",
+          "spans": [
+            [
+              21,
+              25,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 104,
+          "text": "kvobj *current = lookupKeyWriteWithLink(c->db,key,&link);",
+          "spans": [
+            [
+              17,
+              39,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 105,
+          "text": "found = (current != NULL);",
+          "spans": [
+            [
+              20,
+              24,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 106,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 107,
+          "text": "if ((flags & OBJ_SET_NX && found) ||",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              13,
+              23,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 108,
+          "text": "    (flags & (OBJ_SET_XX | OBJ_SET_IFEQ | OBJ_SET_IFDEQ) && !found))",
+          "spans": [
+            [
+              14,
+              24,
+              3
+            ],
+            [
+              27,
+              39,
+              3
+            ],
+            [
+              42,
+              55,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 109,
+          "text": "{",
+          "spans": []
+        },
+        {
+          "no": 110,
+          "text": "    if (!(flags & OBJ_SET_GET)) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              18,
+              29,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 111,
+          "text": "        addReply(c, abort_reply ? abort_reply : shared.null[c->resp]);",
+          "spans": [
+            [
+              8,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 112,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 113,
+          "text": "    return;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 114,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_11c1672654",
+          "symbol": "expireIfNeeded",
+          "shard": "s_0",
+          "scent": "判 NX 存在性前先惰性驱逐已到期的旧锁"
+        }
+      ]
+    },
+    "sym_b393f20e48": {
+      "id": "sym_b393f20e48",
+      "symbol": "sendTrackingMessage",
+      "file": "src/tracking.c",
+      "start_line": 296,
+      "end_line": 310,
+      "highlight_lines": [
+        296,
+        298,
+        302
+      ],
+      "summary": "为什么要有 `RESP3`（`HELLO 3`）协议的王牌例证：在 `RESP3` 连接上直接通过 `addReplyPushLen` 在同一条业务 TCP 连接上发送带外 `>2\\r\\n$10\\r\\ninvalidate...` 推送帧；若是老旧 `RESP2` 连接则支持 `REDIRECT <id>` 转发给另一条专门订阅了 `__redis__:invalidate` 的辅助连接！",
+      "deep_note": "此外在 `BCAST` 模式下推送前还必须严格核验接收方客户端的 `ACL` 键读权限（PR `#15371`），防止低权限租户通过订阅宽泛前缀嗅探到无权访问的敏感键名变动！",
+      "lines": [
+        {
+          "no": 296,
+          "text": "if (c->resp > 2) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              14,
+              15,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 297,
+          "text": "    addReplyPushLen(c,2);",
+          "spans": [
+            [
+              4,
+              19,
+              2
+            ],
+            [
+              22,
+              23,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 298,
+          "text": "    addReplyBulkCBuffer(c,\"invalidate\",10);",
+          "spans": [
+            [
+              4,
+              23,
+              2
+            ],
+            [
+              26,
+              38,
+              4
+            ],
+            [
+              39,
+              41,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 299,
+          "text": "} else if (using_redirection && c->flags & CLIENT_PUBSUB) {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              43,
+              56,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 300,
+          "text": "    /* We use a static object to speedup things, however we assume",
+          "spans": [
+            [
+              4,
+              66,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 301,
+          "text": "     * that addReplyPubsubMessage() will not take a reference. */",
+          "spans": [
+            [
+              12,
+              33,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 302,
+          "text": "    addReplyPubsubMessage(c,TrackingChannelName,NULL,shared.messagebulk);",
+          "spans": [
+            [
+              4,
+              25,
+              2
+            ],
+            [
+              48,
+              52,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 303,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 304,
+          "text": "    /* If are here, the client is not using RESP3, nor is",
+          "spans": [
+            [
+              4,
+              57,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 305,
+          "text": "     * redirecting to another client. We can't send anything to",
+          "spans": [
+            [
+              30,
+              36,
+              3
+            ],
+            [
+              44,
+              63,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 306,
+          "text": "     * it since RESP2 does not support push messages in the same",
+          "spans": [
+            [
+              16,
+              21,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 307,
+          "text": "     * connection. */",
+          "spans": [
+            [
+              7,
+              17,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 308,
+          "text": "    if (!(old_flags & CLIENT_PUSHING)) c->flags &= ~CLIENT_PUSHING;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              22,
+              36,
+              3
+            ],
+            [
+              52,
+              66,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 309,
+          "text": "    goto done;",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 310,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_595540b98c",
+          "symbol": "ACLCheckAllPerm",
+          "shard": "s_3",
+          "scent": "失效广播同样严守多租户键名最小权限隔离红线"
+        }
+      ]
+    },
+    "sym_cfba8d5b73": {
+      "id": "sym_cfba8d5b73",
+      "symbol": "beforeSleep",
+      "file": "src/server.c",
+      "start_line": 2147,
+      "end_line": 2161,
+      "highlight_lines": [
+        2148,
+        2152,
+        2155
+      ],
+      "summary": "每次事件循环入睡前的黄金批处理枢纽：集中收割 I/O 线程已解析好的命令、执行 `ACTIVE_EXPIRE_CYCLE_FAST` 快速过期、将 `aof_buf` 刷入内核并将待写响应批量分发给 I/O 线程写回网卡。",
+      "deep_note": "许多工程师读 Redis 源码只看 `serverCron`，殊不知真正撑起几十万 QPS 低延迟吞吐的批处理魔法全藏在每轮循环跑一次的 `beforeSleep` 里！",
+      "lines": [
+        {
+          "no": 2147,
+          "text": "/* Handle writes with pending output buffers. */",
+          "spans": [
+            [
+              0,
+              48,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 2148,
+          "text": "handleClientsWithPendingWrites();",
+          "spans": [
+            [
+              0,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2149,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2150,
+          "text": "/* Check if IO thread replicas have any pending read or writes and send them",
+          "spans": [
+            [
+              0,
+              76,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 2151,
+          "text": " * back to their threads if so. */",
+          "spans": [
+            [
+              25,
+              27,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 2152,
+          "text": "putReplicasInPendingClientsToIOThreads();",
+          "spans": [
+            [
+              0,
+              38,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2153,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2154,
+          "text": "/* Let io thread to handle its pending clients. */",
+          "spans": [
+            [
+              0,
+              50,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 2155,
+          "text": "sendPendingClientsToIOThreads();",
+          "spans": [
+            [
+              0,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2156,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2157,
+          "text": "/* Record cron time in beforeSleep. This does not include the time consumed by AOF writing and IO writing above. */",
+          "spans": [
+            [
+              0,
+              115,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 2158,
+          "text": "monotime cron_start_time_after_write = getMonotonicUs();",
+          "spans": [
+            [
+              39,
+              53,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2159,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2160,
+          "text": "/* Close clients that need to be closed asynchronous */",
+          "spans": [
+            [
+              0,
+              55,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 2161,
+          "text": "freeClientsInAsyncFreeQueue();",
+          "spans": [
+            [
+              0,
+              27,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_c64c3017a1",
+          "symbol": "processClientsFromIOThread",
+          "shard": "s_1",
+          "scent": "主线程单点收割各 I/O 线程预解析好的命令串行落库"
+        },
+        {
+          "to": "sym_813ddba971",
+          "symbol": "flushAppendOnlyFile",
+          "shard": "s_b",
+          "scent": "将本轮累积的所有写命令一次性批量 write 进 AOF"
+        },
+        {
+          "to": "sym_ffee153a89",
+          "symbol": "writeToClient",
+          "shard": "s_c",
+          "scent": "批量刷出 clients_pending_write 响应缓冲"
+        }
+      ]
+    }
+  }
+}

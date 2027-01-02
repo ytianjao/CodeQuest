@@ -1,0 +1,1241 @@
+{
+  "shard_id": "s_3",
+  "symbols": {
+    "sym_222807de6d": {
+      "id": "sym_222807de6d",
+      "symbol": "sentinelSelectSlave",
+      "file": "src/sentinel.c",
+      "start_line": 5333,
+      "end_line": 5345,
+      "highlight_lines": [
+        5334,
+        5339,
+        5341
+      ],
+      "summary": "哨兵选新主四步漏斗：先剔除断连超时的病态从库及 `slave-priority == 0` 弃权节点，对健康候选从库严格按 **① `replica-priority` 优先级数值更小者胜 -> ② 复制偏移量 `repl_offset` 更大（数据最新丢数最少）者胜 -> ③ `runid` 字典序更小者兜底打破平局** 选出唯一新主！",
+      "deep_note": "如何防范**主从脑裂丢数据**（老主库被网络分区隔离在孤岛上，哨兵已在另一侧选出新主，但同在孤岛的旧客户端还在往老主库狂写，网络恢复后老主降级为从库清空重同步导致孤岛期新写数据全丢）？配置 `min-replicas-to-write 1` + `min-replicas-max-lag 10`：老主一旦发现连不上足够数量的健康从库，10 秒后立即拒绝客户端新写入，将脑裂丢数窗口死死锁在秒级上限内！",
+      "lines": [
+        {
+          "no": 5333,
+          "text": "        if (mstime() - slave->info_refresh > info_validity_time) continue;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              12,
+              18,
+              2
+            ],
+            [
+              65,
+              73,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 5334,
+          "text": "        if (slave->master_link_down_time > max_master_down_time) continue;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              65,
+              73,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 5335,
+          "text": "        instance[instances++] = slave;",
+          "spans": []
+        },
+        {
+          "no": 5336,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 5337,
+          "text": "    dictResetIterator(&di);",
+          "spans": [
+            [
+              4,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 5338,
+          "text": "    if (instances) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 5339,
+          "text": "        qsort(instance,instances,sizeof(sentinelRedisInstance*),",
+          "spans": [
+            [
+              8,
+              13,
+              2
+            ],
+            [
+              33,
+              39,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 5340,
+          "text": "            compareSlavesForPromotion);",
+          "spans": []
+        },
+        {
+          "no": 5341,
+          "text": "        selected = instance[0];",
+          "spans": [
+            [
+              28,
+              29,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 5342,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 5343,
+          "text": "    zfree(instance);",
+          "spans": [
+            [
+              4,
+              9,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 5344,
+          "text": "    return selected;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 5345,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_8ee5af4a03",
+          "symbol": "masterTryPartialResynchronization",
+          "shard": "s_a",
+          "scent": "新主执行 REPLICAOF NO ONE 保留老主 replid2 供兄弟从库增量归顺"
+        }
+      ]
+    },
+    "sym_41d2170fc3": {
+      "id": "sym_41d2170fc3",
+      "symbol": "trackingInvalidateKey",
+      "file": "src/tracking.c",
+      "start_line": 417,
+      "end_line": 431,
+      "highlight_lines": [
+        417,
+        421,
+        430
+      ],
+      "summary": "一次性触发并销毁（One-Shot Invalidation）：一旦某个 Key 被修改/删除/过期/淘汰（甚至 `FLUSHDB / SWAPDB` `#16305`），遍历通知所有曾读过它的客户端后**当场把该 Key 从 `TrackingTable` 抹除**（直到客户端下次重读才重新登记）！",
+      "deep_note": "注意第 417 行的细腻处理：如果触发失效的恰好是当前正在执行命令的客户端自身，必须把推送帧暂存延迟到当前命令正常回复发完之后再发，严防推送帧插进正常命令响应中间搞乱解析器！",
+      "lines": [
+        {
+          "no": 417,
+          "text": "        if (target == server.current_client && (server.current_client->flags & CLIENT_EXECUTING_COMMAND)) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              79,
+              103,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 418,
+          "text": "            incrRefCount(keyobj);",
+          "spans": [
+            [
+              12,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 419,
+          "text": "            listAddNodeTail(server.tracking_pending_keys, keyobj);",
+          "spans": [
+            [
+              12,
+              27,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 420,
+          "text": "        } else {",
+          "spans": [
+            [
+              10,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 421,
+          "text": "            sendTrackingMessage(target,(char *)keyobj->ptr,sdslen(keyobj->ptr),0);",
+          "spans": [
+            [
+              12,
+              31,
+              2
+            ],
+            [
+              40,
+              44,
+              3
+            ],
+            [
+              59,
+              65,
+              2
+            ],
+            [
+              79,
+              80,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 422,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 423,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 424,
+          "text": "    raxStop(&ri);",
+          "spans": [
+            [
+              4,
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 425,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 426,
+          "text": "    /* Free the tracking table: we'll create the radix tree and populate it",
+          "spans": [
+            [
+              4,
+              75,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 427,
+          "text": "     * again if more keys will be modified in this caching slot. */",
+          "spans": [
+            [
+              13,
+              15,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 428,
+          "text": "    TrackingTableTotalItems -= raxSize(ids);",
+          "spans": [
+            [
+              31,
+              38,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 429,
+          "text": "    raxFree(ids);",
+          "spans": [
+            [
+              4,
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 430,
+          "text": "    raxRemove(TrackingTable,(unsigned char*)key,keylen,NULL);",
+          "spans": [
+            [
+              4,
+              13,
+              2
+            ],
+            [
+              29,
+              37,
+              3
+            ],
+            [
+              38,
+              42,
+              3
+            ],
+            [
+              55,
+              59,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 431,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_b393f20e48",
+          "symbol": "sendTrackingMessage",
+          "shard": "s_e",
+          "scent": "按客户端协议版本走原生 RESP3 Push 帧或 RESP2 转发通道"
+        }
+      ]
+    },
+    "sym_530f18182a": {
+      "id": "sym_530f18182a",
+      "symbol": "VSIM_RedisCommand",
+      "file": "modules/vector-sets/vset.c",
+      "start_line": 1110,
+      "end_line": 1125,
+      "highlight_lines": [
+        1110,
+        1116,
+        1117
+      ],
+      "summary": "`VSIM` 混合向量语义检索：既可传查询向量也可直接传库内已有元素名 `ELE 'item_42'`（“找相似商品”一行搞定！），将 `FILTER '.price < 500 and .in_stock == 1'` 编译为紧凑栈式字节码，并自动派发到独立 `pthread` 工作线程并发检索不阻塞主线程！",
+      "deep_note": "做 AI RAG 知识库或电商推荐时，单独部署维护一套专用向量数据库往往带来双写不一致与运维重负；Redis 8 原生内置 `Vector Sets` 让百毫秒内的热缓存、会话记忆与百万级语义向量召回在同一个极简二进制内全部闭环！",
+      "lines": [
+        {
+          "no": 1110,
+          "text": "} else if (!strcasecmp(opt, \"FILTER\") && j+1 < argc) {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              12,
+              22,
+              2
+            ],
+            [
+              28,
+              36,
+              4
+            ],
+            [
+              43,
+              44,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1111,
+          "text": "    RedisModuleString *exprarg = argv[j+1];",
+          "spans": [
+            [
+              40,
+              41,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1112,
+          "text": "    size_t exprlen;",
+          "spans": [
+            [
+              4,
+              10,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1113,
+          "text": "    char *exprstr = (char*)RedisModule_StringPtrLen(exprarg,&exprlen);",
+          "spans": [
+            [
+              4,
+              8,
+              3
+            ],
+            [
+              21,
+              25,
+              3
+            ],
+            [
+              27,
+              51,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1114,
+          "text": "    int errpos;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1115,
+          "text": "    if (filter_expr) exprFree(filter_expr);",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              21,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1116,
+          "text": "    filter_expr = exprCompile(exprstr,&errpos);",
+          "spans": [
+            [
+              18,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1117,
+          "text": "    if (filter_expr == NULL) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              23,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1118,
+          "text": "        if ((size_t)errpos >= exprlen) errpos = 0;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              13,
+              19,
+              3
+            ],
+            [
+              48,
+              49,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1119,
+          "text": "        RedisModule_Free(vec);",
+          "spans": [
+            [
+              8,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1120,
+          "text": "        return RedisModule_ReplyWithErrorFormat(ctx,",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              47,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1121,
+          "text": "            \"ERR syntax error in FILTER expression near: %s\",",
+          "spans": [
+            [
+              12,
+              60,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1122,
+          "text": "                exprstr+errpos);",
+          "spans": []
+        },
+        {
+          "no": 1123,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1124,
+          "text": "    j += 2;",
+          "spans": [
+            [
+              9,
+              10,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1125,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_259854b500",
+          "symbol": "hnsw_search_with_filter",
+          "shard": "s_0",
+          "scent": "在后台工作线程内无锁并发遍历 HNSW 图并内联执行字节码过滤"
+        },
+        {
+          "to": "sym_8c307ede6c",
+          "symbol": "RM_GetThreadSafeContext",
+          "shard": "s_5",
+          "scent": "工作线程免持 GIL 序列化检索结果高效回包"
+        }
+      ]
+    },
+    "sym_595540b98c": {
+      "id": "sym_595540b98c",
+      "symbol": "ACLCheckAllPerm",
+      "file": "src/acl.c",
+      "start_line": 1975,
+      "end_line": 1987,
+      "highlight_lines": [
+        1981,
+        1985
+      ],
+      "summary": "生产安全最后防线（Redis 6~8 细粒度 `ACL` 权限控制）：摒弃全员共用一个裸奔 `requirepass` 超级密码的时代，按业务微服务颁发独立账号，通过 128/256 位命令位图 `O(1)` 禁用 `@dangerous` 高危命令集（`FLUSHALL / KEYS / CONFIG / SHUTDOWN / EVAL`），并结合 `%R~cache:*` / `%W~order:*` 实现**键前缀级读写分离隔离**！",
+      "deep_note": "再配合 `rename-command` 或直接 `ACL SETUSER app_order -@dangerous +@read +@write ~order:*`，哪怕某个业务容器代码出现配置泄露，也绝不可能用 `KEYS *` 打死全站或 `FLUSHALL` 删光其他业务线的数据；同时注意开启 `hide-user-data-from-log` 脱敏崩溃报告中的用户敏感载荷（PR `#16592`）。",
+      "lines": [
+        {
+          "no": 1975,
+          "text": "/* High level API for checking if a client can execute the queued up command.",
+          "spans": [
+            [
+              0,
+              77,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1976,
+          "text": " *",
+          "spans": []
+        },
+        {
+          "no": 1977,
+          "text": " * 'pcmd' is the pendingCommand that c->cmd / c->argv were populated from, and",
+          "spans": [
+            [
+              3,
+              9,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1978,
+          "text": " * is used to reuse its cached key extraction result. It may be NULL for clients",
+          "spans": [
+            [
+              64,
+              68,
+              3
+            ],
+            [
+              69,
+              72,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1979,
+          "text": " * that don't build pendingCommand structs (module and script fake clients), in",
+          "spans": [
+            [
+              11,
+              79,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1980,
+          "text": " * which case the keys are extracted from c->argv. */",
+          "spans": [
+            [
+              9,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1981,
+          "text": "int ACLCheckAllPerm(client *c, pendingCommand *pcmd, int *idxptr) {",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              4,
+              19,
+              2
+            ],
+            [
+              20,
+              26,
+              3
+            ],
+            [
+              53,
+              56,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1982,
+          "text": "    /* The cached key result holds key positions within pcmd->argv, so it is only",
+          "spans": [
+            [
+              4,
+              81,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1983,
+          "text": "     * usable for the command we are actually about to check. */",
+          "spans": [
+            [
+              14,
+              17,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1984,
+          "text": "    serverAssert(!pcmd || (pcmd->cmd == c->cmd));",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1985,
+          "text": "    return ACLCheckAllUserCommandPerm(c->user, c->cmd, c->argv, c->argc,",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              37,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1986,
+          "text": "                getClientCachedKeyResult(pcmd), idxptr);",
+          "spans": [
+            [
+              16,
+              40,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1987,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_e7501ed25a",
+          "symbol": "slowlogPushEntryIfNeeded",
+          "shard": "s_0",
+          "scent": "授权放行并执行完毕后进入纯执行耗时慢日志审计"
+        }
+      ]
+    },
+    "sym_6d8707000a": {
+      "id": "sym_6d8707000a",
+      "symbol": "acceptCommonHandler",
+      "file": "src/networking.c",
+      "start_line": 1812,
+      "end_line": 1826,
+      "highlight_lines": [
+        1813,
+        1826
+      ],
+      "summary": "客户端连接准入门卫：调用 createClient 初始化连接上下文，一旦当前总连接数超出 server.maxclients 则写回 `-ERR max number of clients reached` 并立即释放。",
+      "deep_note": "操作系统 `ulimit -n` 文件描述符不够时，Redis 启动会自动下调 `maxclients`（预留 32 个给持久化/监听/集群总线内部使用）。",
+      "lines": [
+        {
+          "no": 1812,
+          "text": "/* Create connection and client */",
+          "spans": [
+            [
+              0,
+              34,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1813,
+          "text": "if ((c = createClient(conn)) == NULL) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              9,
+              21,
+              2
+            ],
+            [
+              32,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1814,
+          "text": "    char addr[NET_ADDR_STR_LEN] = {0};",
+          "spans": [
+            [
+              4,
+              8,
+              3
+            ],
+            [
+              14,
+              30,
+              3
+            ],
+            [
+              35,
+              36,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1815,
+          "text": "    char laddr[NET_ADDR_STR_LEN] = {0};",
+          "spans": [
+            [
+              4,
+              8,
+              3
+            ],
+            [
+              15,
+              31,
+              3
+            ],
+            [
+              36,
+              37,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1816,
+          "text": "    connFormatAddr(conn, addr, sizeof(addr), 1);",
+          "spans": [
+            [
+              4,
+              18,
+              2
+            ],
+            [
+              31,
+              37,
+              1
+            ],
+            [
+              45,
+              46,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1817,
+          "text": "    connFormatAddr(conn, laddr, sizeof(laddr), 0);",
+          "spans": [
+            [
+              4,
+              18,
+              2
+            ],
+            [
+              32,
+              38,
+              1
+            ],
+            [
+              47,
+              48,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1818,
+          "text": "    serverLog(LL_WARNING,",
+          "spans": [
+            [
+              4,
+              13,
+              2
+            ],
+            [
+              14,
+              24,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1819,
+          "text": "              \"Error registering fd event for the new client connection: %s (addr=%s laddr=%s)\",",
+          "spans": [
+            [
+              14,
+              95,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1820,
+          "text": "              connGetLastError(conn), addr, laddr);",
+          "spans": [
+            [
+              14,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1821,
+          "text": "    connClose(conn); /* May be already closed, just ignore errors */",
+          "spans": [
+            [
+              4,
+              13,
+              2
+            ],
+            [
+              21,
+              68,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1822,
+          "text": "    return;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1823,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 1824,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1825,
+          "text": "/* Last chance to keep flags */",
+          "spans": [
+            [
+              0,
+              31,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1826,
+          "text": "c->flags |= flags;",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_913599bf04",
+          "symbol": "createClient",
+          "shard": "s_6",
+          "scent": "分配 client 结构体并绑定非阻塞可读事件"
+        }
+      ]
+    },
+    "sym_c8f3bc700e": {
+      "id": "sym_c8f3bc700e",
+      "symbol": "evictionPoolPopulate",
+      "file": "src/evict.c",
+      "start_line": 163,
+      "end_line": 178,
+      "highlight_lines": [
+        164,
+        173,
+        176
+      ],
+      "summary": "无链表近似 LRU/LFU 的核心巧思：维护一个全局常驻的 **16 槽有序候选池 `EvictionPoolLRU`**，每次仅随机抽样 `5~10` 个键，把比池里更冷的键留驻池中并淘汰池顶最冷键！",
+      "deep_note": "传统精确 LRU 要求给每个键加前后双向链表指针（1 亿键多烧 1.6GB 内存且每次读都要搬链表头）；而跨轮复用的 16 槽候选池用 **0 字节额外指针**就把淘汰精度推到了逼近全局真实 LRU！",
+      "lines": [
+        {
+          "no": 163,
+          "text": "if (server.maxmemory_policy & (MAXMEMORY_FLAG_LRU|MAXMEMORY_FLAG_LRM)) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              31,
+              49,
+              3
+            ],
+            [
+              50,
+              68,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 164,
+          "text": "    idle = estimateObjectIdleTime(kv);",
+          "spans": [
+            [
+              11,
+              33,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 165,
+          "text": "} else if (server.maxmemory_policy & MAXMEMORY_FLAG_LFU) {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              37,
+              55,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 166,
+          "text": "    /* When we use an LRU policy, we sort the keys by idle time",
+          "spans": [
+            [
+              4,
+              63,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 167,
+          "text": "     * so that we expire keys starting from greater idle time.",
+          "spans": []
+        },
+        {
+          "no": 168,
+          "text": "     * However when the policy is an LFU one, we have a frequency",
+          "spans": [
+            [
+              37,
+              40,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 169,
+          "text": "     * estimation, and we want to evict keys with lower frequency",
+          "spans": []
+        },
+        {
+          "no": 170,
+          "text": "     * first. So inside the pool we put objects using the inverted",
+          "spans": []
+        },
+        {
+          "no": 171,
+          "text": "     * frequency subtracting the actual frequency to the maximum",
+          "spans": []
+        },
+        {
+          "no": 172,
+          "text": "     * frequency of 255. */",
+          "spans": [
+            [
+              20,
+              24,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 173,
+          "text": "    idle = 255-LFUDecrAndReturn(kv);",
+          "spans": [
+            [
+              11,
+              14,
+              5
+            ],
+            [
+              15,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 174,
+          "text": "} else if (server.maxmemory_policy == MAXMEMORY_VOLATILE_TTL) {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              38,
+              60,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 175,
+          "text": "    /* In this case the sooner the expire the better. */",
+          "spans": [
+            [
+              4,
+              56,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 176,
+          "text": "    idle = ULLONG_MAX - kvobjGetExpire(kv);",
+          "spans": [
+            [
+              11,
+              21,
+              3
+            ],
+            [
+              24,
+              38,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 177,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 178,
+          "text": "    serverPanic(\"Unknown eviction policy in evictionPoolPopulate()\");",
+          "spans": [
+            [
+              4,
+              15,
+              2
+            ],
+            [
+              16,
+              67,
+              4
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_c3b4666726",
+          "symbol": "LFUDecrAndReturn",
+          "shard": "s_7",
+          "scent": "allkeys-lfu / volatile-lfu 策略下先做时间衰减再算反转冷度 255-freq"
+        }
+      ]
+    }
+  }
+}

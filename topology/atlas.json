@@ -1,0 +1,726 @@
+{
+  "canvas_height": 1820,
+  "nodes": [
+    {
+      "id": "m1",
+      "kind": "main",
+      "part": 1,
+      "x": 17.0,
+      "y": 4.5,
+      "title": "连上 6379 敲下首条 SET",
+      "mobile_title": "连上 6379 敲下首条 SET：建连、RESP 定长拆包与半包回写",
+      "short_sym": "createClient",
+      "full_sym": "createClient (src/networking.c)",
+      "symbol_id": "sym_913599bf04"
+    },
+    {
+      "id": "r_reply_buf",
+      "kind": "rumor",
+      "rumor_id": "r_reply_buf",
+      "parent_part": 1,
+      "x": 50.0,
+      "y": 4.5,
+      "title": "支线 · WIRE",
+      "mobile_title": "64KB 单轮回写配额与 sentlen 半包无损续传",
+      "short_sym": "writeToClient",
+      "full_sym": "writeToClient (src/networking.c)",
+      "symbol_id": "sym_ffee153a89"
+    },
+    {
+      "id": "m2",
+      "kind": "main",
+      "part": 2,
+      "x": 83.0,
+      "y": 4.5,
+      "title": "首页飙到十万并发",
+      "mobile_title": "首页飙到十万并发：单线程为何这么快？何时才开多线程 I/O？",
+      "short_sym": "aeProcessEvents",
+      "full_sym": "aeProcessEvents (src/ae.c)",
+      "symbol_id": "sym_2e7fbf2bbc"
+    },
+    {
+      "id": "m3",
+      "kind": "main",
+      "part": 3,
+      "x": 83.0,
+      "y": 11.5,
+      "title": "存验证码、计数器与 Token",
+      "mobile_title": "存验证码、计数器与 Token：SDS、共享整数与 44 字节 EMBSTR",
+      "short_sym": "createStringObject",
+      "full_sym": "createStringObject (src/object.c)",
+      "symbol_id": "sym_acb561f814"
+    },
+    {
+      "id": "r_sds_prealloc",
+      "kind": "rumor",
+      "rumor_id": "r_sds_prealloc",
+      "parent_part": 3,
+      "x": 50.0,
+      "y": 11.5,
+      "title": "支线 · SDS",
+      "mobile_title": "SDS <1MB 翻倍与 >=1MB 步进 +1MB 扩容法则",
+      "short_sym": "_sdsMakeRoomFor",
+      "full_sym": "_sdsMakeRoomFor (src/sds.c)",
+      "symbol_id": "sym_4672f3ff7c"
+    },
+    {
+      "id": "m4",
+      "kind": "main",
+      "part": 4,
+      "x": 17.0,
+      "y": 11.5,
+      "title": "做购物车与用户画像 (Hash)",
+      "mobile_title": "做购物车与用户画像 (Hash)：listpack 终结级联雪崩与渐进式 Rehash",
+      "short_sym": "hsetCommand",
+      "full_sym": "hsetCommand (src/t_hash.c)",
+      "symbol_id": "sym_2a33f27f44"
+    },
+    {
+      "id": "r_listpack",
+      "kind": "rumor",
+      "rumor_id": "r_listpack",
+      "parent_part": 4,
+      "x": 17.0,
+      "y": 18.5,
+      "title": "支线 · PACK",
+      "mobile_title": "listpack 尾部 backlen 如何终结 ziplist 级联雪崩",
+      "short_sym": "lpInsert",
+      "full_sym": "lpInsert (src/listpack.c)",
+      "symbol_id": "sym_75505bb90a"
+    },
+    {
+      "id": "m5",
+      "kind": "main",
+      "part": 5,
+      "x": 50.0,
+      "y": 18.5,
+      "title": "做秒杀排队与异步通知 (List)",
+      "mobile_title": "做秒杀排队与异步通知 (List)：quicklist 分段与 BLPOP 零轮询唤醒",
+      "short_sym": "quicklistPushHead",
+      "full_sym": "quicklistPushHead (src/quicklist.c)",
+      "symbol_id": "sym_dedd9e6568"
+    },
+    {
+      "id": "m6",
+      "kind": "main",
+      "part": 6,
+      "x": 83.0,
+      "y": 18.5,
+      "title": "做抽奖去重、共同好友与亿级签到 (Set + Bitmap)",
+      "mobile_title": "做抽奖去重、共同好友与亿级签到 (Set + Bitmap)：intset 与硬件位运算",
+      "short_sym": "setTypeAddAuxInline",
+      "full_sym": "setTypeAddAuxInline (src/t_set.c)",
+      "symbol_id": "sym_53a692cbcd"
+    },
+    {
+      "id": "m7",
+      "kind": "main",
+      "part": 7,
+      "x": 83.0,
+      "y": 25.5,
+      "title": "做实时热搜榜与延迟关单 (ZSet)",
+      "mobile_title": "做实时热搜榜与延迟关单 (ZSet)：跳表 span 排名与 Redis 8 压缩 B+ 树",
+      "short_sym": "zsetAdd",
+      "full_sym": "zsetAdd (src/t_zset.c)",
+      "symbol_id": "sym_f97103d6cb"
+    },
+    {
+      "id": "m8",
+      "kind": "main",
+      "part": 8,
+      "x": 50.0,
+      "y": 25.5,
+      "title": "做订单事件流、亿级 UV 与附近骑手",
+      "mobile_title": "做订单事件流、亿级 UV 与附近骑手：Stream、HyperLogLog 与 GEO",
+      "short_sym": "streamCreateCG",
+      "full_sym": "streamCreateCG (src/t_stream.c)",
+      "symbol_id": "sym_2f0e7b52f0"
+    },
+    {
+      "id": "r_geohash",
+      "kind": "rumor",
+      "rumor_id": "r_geohash",
+      "parent_part": 8,
+      "x": 17.0,
+      "y": 25.5,
+      "title": "支线 · GEO",
+      "mobile_title": "52 位 Geohash 折叠二维经纬度与九宫格破盲区",
+      "short_sym": "geoaddCommand",
+      "full_sym": "geoaddCommand (src/geo.c)",
+      "symbol_id": "sym_24bd4bd165"
+    },
+    {
+      "id": "m9",
+      "kind": "main",
+      "part": 9,
+      "x": 17.0,
+      "y": 32.5,
+      "title": "大促秒杀防超卖",
+      "mobile_title": "大促秒杀防超卖：从 MULTI/WATCH 踩坑到 Lua 原子脚本",
+      "short_sym": "execCommand",
+      "full_sym": "execCommand (src/multi.c)",
+      "symbol_id": "sym_b2a8834e9e"
+    },
+    {
+      "id": "m10",
+      "kind": "main",
+      "part": 10,
+      "x": 50.0,
+      "y": 32.5,
+      "title": "防重复扣款分布式锁",
+      "mobile_title": "防重复扣款分布式锁：SET NX PX、看门狗续期与主从丢锁论战",
+      "short_sym": "setGenericCommand",
+      "full_sym": "setGenericCommand (src/t_string.c)",
+      "symbol_id": "sym_90a9eaaba0"
+    },
+    {
+      "id": "m11",
+      "kind": "main",
+      "part": 11,
+      "x": 83.0,
+      "y": 32.5,
+      "title": "零点百万缓存集中过期",
+      "mobile_title": "零点百万缓存集中过期：三大缓存灾难、双写一致性与从库过期铁律",
+      "short_sym": "expireIfNeeded",
+      "full_sym": "expireIfNeeded (src/db.c)",
+      "symbol_id": "sym_11c1672654"
+    },
+    {
+      "id": "m12",
+      "kind": "main",
+      "part": 12,
+      "x": 83.0,
+      "y": 39.5,
+      "title": "内存飙满 100% 报警自救",
+      "mobile_title": "内存飙满 100% 报警自救：24-bit LFU 淘汰池、SCAN 与 UNLINK 治大 Key",
+      "short_sym": "performEvictions",
+      "full_sym": "performEvictions (src/evict.c)",
+      "symbol_id": "sym_f50cfad8a7"
+    },
+    {
+      "id": "r_scan_cursor",
+      "kind": "rumor",
+      "rumor_id": "r_scan_cursor",
+      "parent_part": 12,
+      "x": 50.0,
+      "y": 39.5,
+      "title": "支线 · SCAN",
+      "mobile_title": "SCAN 反向二进制游标抗扩容不漏键的数学之美",
+      "short_sym": "dictScanDefrag",
+      "full_sym": "dictScanDefrag (src/dict.c)",
+      "symbol_id": "sym_93894c6ece"
+    },
+    {
+      "id": "m13",
+      "kind": "main",
+      "part": 13,
+      "x": 17.0,
+      "y": 39.5,
+      "title": "定时备份内存快照 (RDB)",
+      "mobile_title": "定时备份内存快照 (RDB)：fork 写时复制 COW 与 Linux THP 透明大页惨案",
+      "short_sym": "rdbSaveBackground",
+      "full_sym": "rdbSaveBackground (src/rdb.c)",
+      "symbol_id": "sym_f9c7d76f10"
+    },
+    {
+      "id": "m14",
+      "kind": "main",
+      "part": 14,
+      "x": 17.0,
+      "y": 46.5,
+      "title": "每笔订单都不敢丢 (AOF)",
+      "mobile_title": "每笔订单都不敢丢 (AOF)：everysec 阻塞主线程真相与 MP-AOF 零缓冲重写",
+      "short_sym": "flushAppendOnlyFile",
+      "full_sym": "flushAppendOnlyFile (src/aof.c)",
+      "symbol_id": "sym_813ddba971"
+    },
+    {
+      "id": "m15",
+      "kind": "main",
+      "part": 15,
+      "x": 50.0,
+      "y": 46.5,
+      "title": "读写分离与跨机房容灾 (主从复制)",
+      "mobile_title": "读写分离与跨机房容灾 (主从复制)：PSYNC2 双 replid 与全局共享复制缓冲",
+      "short_sym": "masterTryPartialResync",
+      "full_sym": "masterTryPartialResynchronization (src/replication.c)",
+      "symbol_id": "sym_8ee5af4a03"
+    },
+    {
+      "id": "m16",
+      "kind": "main",
+      "part": 16,
+      "x": 83.0,
+      "y": 46.5,
+      "title": "凌晨三点主库死机 (Sentinel 哨兵)",
+      "mobile_title": "凌晨三点主库死机 (Sentinel 哨兵)：ODOWN、Raft 选主与脑裂丢数防护",
+      "short_sym": "sentinelCheckObjective",
+      "full_sym": "sentinelCheckObjectivelyDown (src/sentinel.c)",
+      "symbol_id": "sym_88e2ae645f"
+    },
+    {
+      "id": "m17",
+      "kind": "main",
+      "part": 17,
+      "x": 83.0,
+      "y": 53.5,
+      "title": "水平扩容至 300GB (Redis Cluster)",
+      "mobile_title": "水平扩容至 300GB (Redis Cluster)：16384 槽之谜、HashTag 与无损迁槽",
+      "short_sym": "getNodeByQuery",
+      "full_sym": "getNodeByQuery (src/cluster.c)",
+      "symbol_id": "sym_32dcf4898b"
+    },
+    {
+      "id": "m18",
+      "kind": "main",
+      "part": 18,
+      "x": 50.0,
+      "y": 53.5,
+      "title": "终局排障",
+      "mobile_title": "终局排障：P99 飙高但 SLOWLOG 却为空？八大隐形真凶、碎片整理与 ACL",
+      "short_sym": "slowlogPushEntryIfNeed",
+      "full_sym": "slowlogPushEntryIfNeeded (src/slowlog.c)",
+      "symbol_id": "sym_e7501ed25a"
+    },
+    {
+      "id": "r_acl_sec",
+      "kind": "rumor",
+      "rumor_id": "r_acl_sec",
+      "parent_part": 18,
+      "x": 17.0,
+      "y": 53.5,
+      "title": "支线 · ACL",
+      "mobile_title": "生产环境用 ACL 位图封杀 KEYS/FLUSHALL 与前缀越权",
+      "short_sym": "ACLCheckAllPerm",
+      "full_sym": "ACLCheckAllPerm (src/acl.c)",
+      "symbol_id": "sym_595540b98c"
+    },
+    {
+      "id": "m19",
+      "kind": "main",
+      "part": 19,
+      "x": 17.0,
+      "y": 60.5,
+      "title": "做直播弹幕与配置广播 (Pub/Sub)",
+      "mobile_title": "做直播弹幕与配置广播 (Pub/Sub)：频道字典、模式匹配与分片 SPUBLISH",
+      "short_sym": "pubsubPublishMessageIn",
+      "full_sym": "pubsubPublishMessageInternal (src/pubsub.c)",
+      "symbol_id": "sym_2a619fed4f"
+    },
+    {
+      "id": "r_ssubscribe",
+      "kind": "rumor",
+      "rumor_id": "r_ssubscribe",
+      "parent_part": 19,
+      "x": 50.0,
+      "y": 60.5,
+      "title": "支线 · SPUB",
+      "mobile_title": "分片订阅 SSUBSCRIBE 如何让集群广播带宽随节点数线性扩展",
+      "short_sym": "ssubscribeCommand",
+      "full_sym": "ssubscribeCommand (src/pubsub.c)",
+      "symbol_id": "sym_173d1ea6ff"
+    },
+    {
+      "id": "m20",
+      "kind": "main",
+      "part": 20,
+      "x": 83.0,
+      "y": 60.5,
+      "title": "想靠过期回调做超时关单？键空间通知 (Keyspace Notifications) 原理与生产大坑",
+      "mobile_title": "想靠过期回调做超时关单？键空间通知 (Keyspace Notifications) 原理与生产大坑",
+      "short_sym": "notifyKeyspaceEventImp",
+      "full_sym": "notifyKeyspaceEventImpl (src/notify.c)",
+      "symbol_id": "sym_6598516ff9"
+    },
+    {
+      "id": "m21",
+      "kind": "main",
+      "part": 21,
+      "x": 83.0,
+      "y": 67.5,
+      "title": "给商品列表按外挂权重分页排序 (SORT / SORT_RO)",
+      "mobile_title": "给商品列表按外挂权重分页排序 (SORT / SORT_RO)：部分快排剪枝与只读分离",
+      "short_sym": "sortCommandGeneric",
+      "full_sym": "sortCommandGeneric (src/sort.c)",
+      "symbol_id": "sym_eeb825518e"
+    },
+    {
+      "id": "m22",
+      "kind": "main",
+      "part": 22,
+      "x": 50.0,
+      "y": 67.5,
+      "title": "紧凑数值矩阵与百亿稀疏位图",
+      "mobile_title": "紧凑数值矩阵与百亿稀疏位图：BITFIELD 饱和防溢出与 Roaring Bitmap",
+      "short_sym": "bitfieldGeneric",
+      "full_sym": "bitfieldGeneric (src/bitops.c)",
+      "symbol_id": "sym_b7b5b809a4"
+    },
+    {
+      "id": "r_bitfield_ovf",
+      "kind": "rumor",
+      "rumor_id": "r_bitfield_ovf",
+      "parent_part": 22,
+      "x": 17.0,
+      "y": 67.5,
+      "title": "支线 · BITS",
+      "mobile_title": "BITFIELD 粘性 OVERFLOW 状态机如何用单条命令取代复杂限额 Lua",
+      "short_sym": "bitfieldParseOps",
+      "full_sym": "bitfieldParseOps (src/bitops.c)",
+      "symbol_id": "sym_43be694b91"
+    },
+    {
+      "id": "m23",
+      "kind": "main",
+      "part": 23,
+      "x": 17.0,
+      "y": 74.5,
+      "title": "多数据库隔离与跨节点搬家",
+      "mobile_title": "多数据库隔离与跨节点搬家：SELECT 弃用真相、RIO 统一流与 DUMP/RESTORE",
+      "short_sym": "rioWrite",
+      "full_sym": "rioWrite (src/rio.h)",
+      "symbol_id": "sym_396c0bf471"
+    },
+    {
+      "id": "m24",
+      "kind": "main",
+      "part": 24,
+      "x": 50.0,
+      "y": 74.5,
+      "title": "无哨兵集群怎么自己选新主？Gossip PFAIL->FAIL 与从库梯队拉票选举",
+      "mobile_title": "无哨兵集群怎么自己选新主？Gossip PFAIL->FAIL 与从库梯队拉票选举",
+      "short_sym": "markNodeAsFailingIfNee",
+      "full_sym": "markNodeAsFailingIfNeeded (src/cluster_legacy.c)",
+      "symbol_id": "sym_dba2786a0d"
+    },
+    {
+      "id": "r_cluster_vote",
+      "kind": "rumor",
+      "rumor_id": "r_cluster_vote",
+      "parent_part": 24,
+      "x": 83.0,
+      "y": 74.5,
+      "title": "支线 · VOTE",
+      "mobile_title": "主节点 lastVoteEpoch 一纪元一票如何从数学上封死双主脑裂",
+      "short_sym": "clusterSendFailoverAut",
+      "full_sym": "clusterSendFailoverAuthIfNeeded (src/cluster_legacy.c)",
+      "symbol_id": "sym_5bf391fddf"
+    },
+    {
+      "id": "m25",
+      "kind": "main",
+      "part": 25,
+      "x": 83.0,
+      "y": 81.5,
+      "title": "谁敲了 MONITOR 把主库打挂了？监控死穴、LATENCY DOCTOR 与原生 HOTKEYS",
+      "mobile_title": "谁敲了 MONITOR 把主库打挂了？监控死穴、LATENCY DOCTOR 与原生 HOTKEYS",
+      "short_sym": "replicationFeedMonitor",
+      "full_sym": "replicationFeedMonitors (src/replication.c)",
+      "symbol_id": "sym_0020faf2ff"
+    },
+    {
+      "id": "m26",
+      "kind": "main",
+      "part": 26,
+      "x": 50.0,
+      "y": 81.5,
+      "title": "《使用手册》四大经典组件实战",
+      "mobile_title": "《使用手册》四大经典组件实战：三代限流器、搜索框补全、加权信息流与信号量",
+      "short_sym": "genericZrangebylexComm",
+      "full_sym": "genericZrangebylexCommand (src/t_zset.c)",
+      "symbol_id": "sym_1ae62c0e23"
+    },
+    {
+      "id": "m27",
+      "kind": "main",
+      "part": 27,
+      "x": 17.0,
+      "y": 81.5,
+      "title": "30 万 QPS 热 Key 打爆网卡",
+      "mobile_title": "30 万 QPS 热 Key 打爆网卡：客户端缓存 (Client-Side Caching) 与 RESP3 推送",
+      "short_sym": "enableTracking",
+      "full_sym": "enableTracking (src/tracking.c)",
+      "symbol_id": "sym_4d8c941b3c"
+    },
+    {
+      "id": "m28",
+      "kind": "main",
+      "part": 28,
+      "x": 17.0,
+      "y": 88.5,
+      "title": "给购物车里的单件商品独立设过期",
+      "mobile_title": "给购物车里的单件商品独立设过期：Rax 基数树与 EBuckets 子字段过期引擎",
+      "short_sym": "raxLowWalk",
+      "full_sym": "raxLowWalk (src/rax.c)",
+      "symbol_id": "sym_0a509b29e0"
+    },
+    {
+      "id": "m29",
+      "kind": "main",
+      "part": 29,
+      "x": 50.0,
+      "y": 88.5,
+      "title": "告别客户端散装脚本",
+      "mobile_title": "告别客户端散装脚本：持久化函数库 Redis Functions 与 FCALL_RO 读扩展",
+      "short_sym": "functionLoadCommand",
+      "full_sym": "functionLoadCommand (src/functions.c)",
+      "symbol_id": "sym_efe437a286"
+    },
+    {
+      "id": "m30",
+      "kind": "main",
+      "part": 30,
+      "x": 83.0,
+      "y": 88.5,
+      "title": "给 AI 加上毫秒级语义记忆 (Vector Sets 上)",
+      "mobile_title": "给 AI 加上毫秒级语义记忆 (Vector Sets 上)：antirez 原生向量集与 Q8/二值量化",
+      "short_sym": "VADD_RedisCommand",
+      "full_sym": "VADD_RedisCommand (modules/vector-sets/vset.c)",
+      "symbol_id": "sym_c77778a587"
+    },
+    {
+      "id": "m31",
+      "kind": "main",
+      "part": 31,
+      "x": 83.0,
+      "y": 95.5,
+      "title": "向量相似还要带业务过滤 (Vector Sets 下)",
+      "mobile_title": "向量相似还要带业务过滤 (Vector Sets 下)：多层 HNSW 图导航与内联字节码剪枝",
+      "short_sym": "VSIM_RedisCommand",
+      "full_sym": "VSIM_RedisCommand (modules/vector-sets/vset.c)",
+      "symbol_id": "sym_530f18182a"
+    },
+    {
+      "id": "m32",
+      "kind": "main",
+      "part": 32,
+      "x": 50.0,
+      "y": 95.5,
+      "title": "从键值缓存到多模实时平台",
+      "mobile_title": "终章 · 从键值缓存到多模实时平台：Module 内核架构与四大内置引擎选型全景",
+      "short_sym": "RM_CreateDataType",
+      "full_sym": "RM_CreateDataType (src/module.c)",
+      "symbol_id": "sym_11e57a389b"
+    },
+    {
+      "id": "r_module_load",
+      "kind": "rumor",
+      "rumor_id": "r_module_load",
+      "parent_part": 32,
+      "x": 17.0,
+      "y": 95.5,
+      "title": "支线 · MOD",
+      "mobile_title": "Redis 8 如何把 JSON、Search、TimeSeries、Bloom 与 Vector Sets 融为一体",
+      "short_sym": "moduleLoad",
+      "full_sym": "moduleLoad (src/module.c)",
+      "symbol_id": "sym_d9012f5703"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m1",
+      "to": "m2",
+      "rumor": false
+    },
+    {
+      "from": "m2",
+      "to": "m3",
+      "rumor": false
+    },
+    {
+      "from": "m3",
+      "to": "m4",
+      "rumor": false
+    },
+    {
+      "from": "m4",
+      "to": "m5",
+      "rumor": false
+    },
+    {
+      "from": "m5",
+      "to": "m6",
+      "rumor": false
+    },
+    {
+      "from": "m6",
+      "to": "m7",
+      "rumor": false
+    },
+    {
+      "from": "m7",
+      "to": "m8",
+      "rumor": false
+    },
+    {
+      "from": "m8",
+      "to": "m9",
+      "rumor": false
+    },
+    {
+      "from": "m9",
+      "to": "m10",
+      "rumor": false
+    },
+    {
+      "from": "m10",
+      "to": "m11",
+      "rumor": false
+    },
+    {
+      "from": "m11",
+      "to": "m12",
+      "rumor": false
+    },
+    {
+      "from": "m12",
+      "to": "m13",
+      "rumor": false
+    },
+    {
+      "from": "m13",
+      "to": "m14",
+      "rumor": false
+    },
+    {
+      "from": "m14",
+      "to": "m15",
+      "rumor": false
+    },
+    {
+      "from": "m15",
+      "to": "m16",
+      "rumor": false
+    },
+    {
+      "from": "m16",
+      "to": "m17",
+      "rumor": false
+    },
+    {
+      "from": "m17",
+      "to": "m18",
+      "rumor": false
+    },
+    {
+      "from": "m18",
+      "to": "m19",
+      "rumor": false
+    },
+    {
+      "from": "m19",
+      "to": "m20",
+      "rumor": false
+    },
+    {
+      "from": "m20",
+      "to": "m21",
+      "rumor": false
+    },
+    {
+      "from": "m21",
+      "to": "m22",
+      "rumor": false
+    },
+    {
+      "from": "m22",
+      "to": "m23",
+      "rumor": false
+    },
+    {
+      "from": "m23",
+      "to": "m24",
+      "rumor": false
+    },
+    {
+      "from": "m24",
+      "to": "m25",
+      "rumor": false
+    },
+    {
+      "from": "m25",
+      "to": "m26",
+      "rumor": false
+    },
+    {
+      "from": "m26",
+      "to": "m27",
+      "rumor": false
+    },
+    {
+      "from": "m27",
+      "to": "m28",
+      "rumor": false
+    },
+    {
+      "from": "m28",
+      "to": "m29",
+      "rumor": false
+    },
+    {
+      "from": "m29",
+      "to": "m30",
+      "rumor": false
+    },
+    {
+      "from": "m30",
+      "to": "m31",
+      "rumor": false
+    },
+    {
+      "from": "m31",
+      "to": "m32",
+      "rumor": false
+    },
+    {
+      "from": "m1",
+      "to": "r_reply_buf",
+      "rumor": true
+    },
+    {
+      "from": "m3",
+      "to": "r_sds_prealloc",
+      "rumor": true
+    },
+    {
+      "from": "m4",
+      "to": "r_listpack",
+      "rumor": true
+    },
+    {
+      "from": "m8",
+      "to": "r_geohash",
+      "rumor": true
+    },
+    {
+      "from": "m12",
+      "to": "r_scan_cursor",
+      "rumor": true
+    },
+    {
+      "from": "m18",
+      "to": "r_acl_sec",
+      "rumor": true
+    },
+    {
+      "from": "m19",
+      "to": "r_ssubscribe",
+      "rumor": true
+    },
+    {
+      "from": "m22",
+      "to": "r_bitfield_ovf",
+      "rumor": true
+    },
+    {
+      "from": "m24",
+      "to": "r_cluster_vote",
+      "rumor": true
+    },
+    {
+      "from": "m32",
+      "to": "r_module_load",
+      "rumor": true
+    }
+  ]
+}

@@ -1,0 +1,1710 @@
+{
+  "shard_id": "s_6",
+  "symbols": {
+    "sym_533e12aa7d": {
+      "id": "sym_533e12aa7d",
+      "symbol": "selectCommand",
+      "file": "src/db.c",
+      "start_line": 1608,
+      "end_line": 1622,
+      "highlight_lines": [
+        1608,
+        1614,
+        1617
+      ],
+      "summary": "《设计与实现》第 9 章多数据库切换 `SELECT 0..15`：在 Cluster 模式下被硬性禁止（仅允许 `db 0`），单机模式下切换非 0 库也会递增 `stat_cluster_incompatible_ops` 不兼容告警计数。",
+      "deep_note": "为什么现代生产强烈反对同一实例用 `SELECT 0/1/2` 混跑多套业务？① 仍在同一个单线程里互相抢 CPU、一个慢查询拖死全部 16 个库；② 无法按库精细配置不同 `maxmemory`；③ 日后一旦数据涨大想平滑迁往 `Redis Cluster` 会直接卡死在多库改造上！",
+      "lines": [
+        {
+          "no": 1608,
+          "text": "    if (server.cluster_enabled && id != 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              40,
+              41,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1609,
+          "text": "        addReplyError(c,\"SELECT is not allowed in cluster mode\");",
+          "spans": [
+            [
+              8,
+              21,
+              2
+            ],
+            [
+              24,
+              63,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1610,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1611,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1612,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1613,
+          "text": "    if (id != 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              14,
+              15,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1614,
+          "text": "        server.stat_cluster_incompatible_ops++;",
+          "spans": []
+        },
+        {
+          "no": 1615,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1616,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1617,
+          "text": "    if (selectDb(c,id) == C_ERR) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              16,
+              2
+            ],
+            [
+              26,
+              31,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1618,
+          "text": "        addReplyError(c,\"DB index is out of range\");",
+          "spans": [
+            [
+              8,
+              21,
+              2
+            ],
+            [
+              24,
+              50,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1619,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1620,
+          "text": "        addReply(c,shared.ok);",
+          "spans": [
+            [
+              8,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1621,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1622,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_cea60a21de",
+          "symbol": "restoreCommand",
+          "shard": "s_4",
+          "scent": "跨实例数据搬迁靠基于 RIO + RDB 格式的 DUMP/RESTORE/MIGRATE"
+        }
+      ]
+    },
+    "sym_5bf391fddf": {
+      "id": "sym_5bf391fddf",
+      "symbol": "clusterSendFailoverAuthIfNeeded",
+      "file": "src/cluster_legacy.c",
+      "start_line": 4296,
+      "end_line": 4311,
+      "highlight_lines": [
+        4296,
+        4306,
+        4311
+      ],
+      "summary": "主节点类 Raft 投票防双主铁律：存活主节点检查 `lastVoteEpoch == currentEpoch`——**在同一个配置纪元 `epoch` 内每个主节点严格只能投出 1 张赞成票**（先到先得，也就是数据最新先发车的 `rank 0` 从库拿走选票），从数学上杜绝同一主库下两个从库同时拿到过半数选票双双称王！",
+      "deep_note": "这与第 16 章 Sentinel 领头哨兵选举异曲同工，都是分布式共识算法『单任期单选票 + 多数派 Quorum』在工业界最经典的落地。",
+      "lines": [
+        {
+          "no": 4296,
+          "text": "if (requestCurrentEpoch < server.cluster->currentEpoch) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4297,
+          "text": "    serverLog(LL_WARNING,",
+          "spans": [
+            [
+              4,
+              13,
+              2
+            ],
+            [
+              14,
+              24,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4298,
+          "text": "        \"Failover auth denied to %.40s (%s): reqEpoch (%llu) < curEpoch(%llu)\",",
+          "spans": [
+            [
+              8,
+              78,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 4299,
+          "text": "        node->name, node->human_nodename,",
+          "spans": []
+        },
+        {
+          "no": 4300,
+          "text": "        (unsigned long long) requestCurrentEpoch,",
+          "spans": [
+            [
+              9,
+              17,
+              3
+            ],
+            [
+              18,
+              22,
+              3
+            ],
+            [
+              23,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4301,
+          "text": "        (unsigned long long) server.cluster->currentEpoch);",
+          "spans": [
+            [
+              9,
+              17,
+              3
+            ],
+            [
+              18,
+              22,
+              3
+            ],
+            [
+              23,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4302,
+          "text": "    return;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4303,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 4304,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 4305,
+          "text": "/* I already voted for this epoch? Return ASAP. */",
+          "spans": [
+            [
+              0,
+              50,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4306,
+          "text": "if (server.cluster->lastVoteEpoch == server.cluster->currentEpoch) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4307,
+          "text": "    serverLog(LL_WARNING,",
+          "spans": [
+            [
+              4,
+              13,
+              2
+            ],
+            [
+              14,
+              24,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4308,
+          "text": "            \"Failover auth denied to %.40s (%s): already voted for epoch %llu\",",
+          "spans": [
+            [
+              12,
+              78,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 4309,
+          "text": "            node->name, node->human_nodename,",
+          "spans": []
+        },
+        {
+          "no": 4310,
+          "text": "            (unsigned long long) server.cluster->currentEpoch);",
+          "spans": [
+            [
+              13,
+              21,
+              3
+            ],
+            [
+              22,
+              26,
+              3
+            ],
+            [
+              27,
+              31,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4311,
+          "text": "    return;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_32dcf4898b",
+          "symbol": "getNodeByQuery",
+          "shard": "s_f",
+          "scent": "晋升广播 PONG 刷新全网槽位表，后续请求经 -MOVED 收敛至新主"
+        }
+      ]
+    },
+    "sym_60f3f62d8f": {
+      "id": "sym_60f3f62d8f",
+      "symbol": "clusterGetSlaveRank",
+      "file": "src/cluster_legacy.c",
+      "start_line": 4393,
+      "end_line": 4408,
+      "highlight_lines": [
+        4402,
+        4406,
+        4407
+      ],
+      "summary": "从库竞选起跑线排位赛：将自己的复制偏移量 `repl_offset` 与挂在同一死机主库下的其他兄弟从库逐一比对——数据最新（offset 最大）的从库获得 **`rank = 0`** 头排发车位，落后越多 rank 数值越大！",
+      "deep_note": "不需要像哨兵那样由外部裁判点将，而是把『谁数据最新谁先举手拉票』编码进了分布式时间退避公式里！",
+      "lines": [
+        {
+          "no": 4393,
+          "text": "int clusterGetSlaveRank(void) {",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              4,
+              23,
+              2
+            ],
+            [
+              24,
+              28,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4394,
+          "text": "    long long myoffset;",
+          "spans": [
+            [
+              4,
+              8,
+              3
+            ],
+            [
+              9,
+              13,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4395,
+          "text": "    int j, rank = 0;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ],
+            [
+              18,
+              19,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4396,
+          "text": "    clusterNode *master;",
+          "spans": []
+        },
+        {
+          "no": 4397,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 4398,
+          "text": "    serverAssert(nodeIsSlave(myself));",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ],
+            [
+              17,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4399,
+          "text": "    master = myself->slaveof;",
+          "spans": []
+        },
+        {
+          "no": 4400,
+          "text": "    if (master == NULL) return 0; /* Never called by slaves without master. */",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              18,
+              22,
+              3
+            ],
+            [
+              24,
+              30,
+              1
+            ],
+            [
+              31,
+              32,
+              5
+            ],
+            [
+              34,
+              78,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4401,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 4402,
+          "text": "    myoffset = replicationGetSlaveOffset();",
+          "spans": [
+            [
+              15,
+              40,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4403,
+          "text": "    for (j = 0; j < master->numslaves; j++)",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              13,
+              14,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4404,
+          "text": "        if (master->slaves[j] != myself &&",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4405,
+          "text": "            !nodeCantFailover(master->slaves[j]) &&",
+          "spans": [
+            [
+              13,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4406,
+          "text": "            master->slaves[j]->repl_offset > myoffset) rank++;",
+          "spans": []
+        },
+        {
+          "no": 4407,
+          "text": "    return rank;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4408,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_667220000b",
+          "symbol": "clusterHandleSlaveFailover",
+          "shard": "s_2",
+          "scent": "将算出的 rank 换算成梯队延迟毫秒数错峰发起拉票"
+        }
+      ]
+    },
+    "sym_769a7251b1": {
+      "id": "sym_769a7251b1",
+      "symbol": "latencyAddSample",
+      "file": "src/latency.c",
+      "start_line": 79,
+      "end_line": 93,
+      "highlight_lines": [
+        81,
+        83,
+        88
+      ],
+      "summary": "`LATENCY DOCTOR` 内核时序环形缓冲：当 `command / fast-command / fork / aof-fsync-always / aof-write / expire-cycle` 等内部事件耗时超阈值时，记入固定 160 槽环形数组，且**同一秒内的多次毛刺自动合并只保留最大峰值**！",
+      "deep_note": "按秒取最大值合并的设计极其聪明：既把内存死死钉在几 KB 常量级，又防止 1 秒内 500 次突发小毛刺把前几分钟的关键历史现场冲刷挤掉，完美填补了第 18 章 `SLOWLOG` 看不见 `fork` 和 `aof-write` 的盲区！",
+      "lines": [
+        {
+          "no": 79,
+          "text": "    /* If the previous sample is in the same second, we update our old sample",
+          "spans": [
+            [
+              4,
+              77,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 80,
+          "text": "     * if this latency is > of the old one, or just return. */",
+          "spans": [
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              52,
+              58,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 81,
+          "text": "    prev = (ts->idx + LATENCY_TS_LEN - 1) % LATENCY_TS_LEN;",
+          "spans": [
+            [
+              22,
+              36,
+              3
+            ],
+            [
+              39,
+              40,
+              5
+            ],
+            [
+              44,
+              58,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 82,
+          "text": "    if (ts->samples[prev].time == now) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 83,
+          "text": "        if (latency > ts->samples[prev].latency)",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 84,
+          "text": "            ts->samples[prev].latency = latency;",
+          "spans": []
+        },
+        {
+          "no": 85,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 86,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 87,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 88,
+          "text": "    ts->samples[ts->idx].time = now;",
+          "spans": []
+        },
+        {
+          "no": 89,
+          "text": "    ts->samples[ts->idx].latency = latency;",
+          "spans": []
+        },
+        {
+          "no": 90,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 91,
+          "text": "    ts->idx++;",
+          "spans": []
+        },
+        {
+          "no": 92,
+          "text": "    if (ts->idx == LATENCY_TS_LEN) ts->idx = 0;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              19,
+              33,
+              3
+            ],
+            [
+              45,
+              46,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 93,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_e850efbca9",
+          "symbol": "hotkeyStatsUpdateCurrentCmd",
+          "shard": "s_9",
+          "scent": "搭配 Redis 8 原生 HeavyKeeper 采样定位吃光 CPU/带宽的热点 Key"
+        }
+      ]
+    },
+    "sym_913599bf04": {
+      "id": "sym_913599bf04",
+      "symbol": "createClient",
+      "file": "src/networking.c",
+      "start_line": 133,
+      "end_line": 147,
+      "highlight_lines": [
+        134,
+        137,
+        145
+      ],
+      "summary": "为新连接开启非阻塞模式与 `TCP_NODELAY`（禁用 Nagle 攒包延迟），注册可读回调 `readQueryFromClient`，初始绑定在主线程上。",
+      "deep_note": "禁用 Nagle 算法是缓存亚毫秒级响应的前提，否则小包回复会在内核协议栈憋几十毫秒等 ACK。",
+      "lines": [
+        {
+          "no": 133,
+          "text": "if (conn) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 134,
+          "text": "    connEnableTcpNoDelay(conn);",
+          "spans": [
+            [
+              4,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 135,
+          "text": "    if (server.tcpkeepalive)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 136,
+          "text": "        connKeepAlive(conn,server.tcpkeepalive);",
+          "spans": [
+            [
+              8,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 137,
+          "text": "    connSetReadHandler(conn, readQueryFromClient);",
+          "spans": [
+            [
+              4,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 138,
+          "text": "    connSetPrivateData(conn, c);",
+          "spans": [
+            [
+              4,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 139,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 140,
+          "text": "c->buf = zmalloc_usable(PROTO_REPLY_CHUNK_BYTES, &c->buf_usable_size);",
+          "spans": [
+            [
+              9,
+              23,
+              2
+            ],
+            [
+              24,
+              47,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 141,
+          "text": "selectDb(c,0);",
+          "spans": [
+            [
+              0,
+              8,
+              2
+            ],
+            [
+              11,
+              12,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 142,
+          "text": "uint64_t client_id;",
+          "spans": [
+            [
+              0,
+              8,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 143,
+          "text": "atomicGetIncr(server.next_client_id, client_id, 1);",
+          "spans": [
+            [
+              0,
+              13,
+              2
+            ],
+            [
+              48,
+              49,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 144,
+          "text": "c->id = client_id;",
+          "spans": []
+        },
+        {
+          "no": 145,
+          "text": "c->tid = IOTHREAD_MAIN_THREAD_ID;",
+          "spans": [
+            [
+              9,
+              32,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 146,
+          "text": "c->running_tid = IOTHREAD_MAIN_THREAD_ID;",
+          "spans": [
+            [
+              17,
+              40,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 147,
+          "text": "if (conn) server.io_threads_clients_num[c->tid]++;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ef877c3979",
+          "symbol": "readQueryFromClient",
+          "shard": "s_0",
+          "scent": "Socket 字节到达后触发非阻塞读取与缓冲水位审计"
+        }
+      ]
+    },
+    "sym_9bbe3168d2": {
+      "id": "sym_9bbe3168d2",
+      "symbol": "handleClientsBlockedOnKeys",
+      "file": "src/blocked.c",
+      "start_line": 373,
+      "end_line": 387,
+      "highlight_lines": [
+        375,
+        379,
+        381
+      ],
+      "summary": "为什么 `LPUSH` 发现有阻塞客户端时不直接当场喂数据，而是先塞进 `server.ready_keys` 等当前命令/事务/Lua 脚本跑完后统一在此处重放唤醒？",
+      "deep_note": "绝妙的事务隔离设计！假设生产者跑 `MULTI; LPUSH q a; LPOP q; EXEC`——如果在 `LPUSH` 那一瞬间就抢先喂给隔壁 `BLPOP` 客户端，后面紧跟的 `LPOP` 就拿不到自己刚塞进去的 `a` 了！推迟到 `EXEC` 结束后在 `handleClientsBlockedOnKeys` 重新调用原阻塞客户端的 `cmd->proc`（PR `#11012`）才保证了严格的原子先来后到（FIFO）！",
+      "lines": [
+        {
+          "no": 373,
+          "text": "while(listLength(l) != 0) {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              6,
+              16,
+              2
+            ],
+            [
+              23,
+              24,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 374,
+          "text": "    listNode *ln = listFirst(l);",
+          "spans": [
+            [
+              19,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 375,
+          "text": "    readyList *rl = ln->value;",
+          "spans": []
+        },
+        {
+          "no": 376,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 377,
+          "text": "    /* First of all remove this key from db->ready_keys so that",
+          "spans": [
+            [
+              4,
+              63,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 378,
+          "text": "     * we can safely call signalKeyAsReady() against this key. */",
+          "spans": [
+            [
+              26,
+              42,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 379,
+          "text": "    dictDelete(rl->db->ready_keys,rl->key);",
+          "spans": [
+            [
+              4,
+              14,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 380,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 381,
+          "text": "    handleClientsBlockedOnKey(rl);",
+          "spans": [
+            [
+              4,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 382,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 383,
+          "text": "    /* Free this item. */",
+          "spans": [
+            [
+              4,
+              25,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 384,
+          "text": "    decrRefCount(rl->key);",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 385,
+          "text": "    zfree(rl);",
+          "spans": [
+            [
+              4,
+              9,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 386,
+          "text": "    listDelNode(l,ln);",
+          "spans": [
+            [
+              4,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 387,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_05587dfbb5",
+          "symbol": "blockForKeys",
+          "shard": "s_8",
+          "scent": "若唤醒时尚未满足条件或需继续阻塞则重新安全挂回"
+        }
+      ]
+    },
+    "sym_c3e80b2615": {
+      "id": "sym_c3e80b2615",
+      "symbol": "processInputBuffer",
+      "file": "src/networking.c",
+      "start_line": 3905,
+      "end_line": 3920,
+      "highlight_lines": [
+        3908,
+        3918,
+        3919
+      ],
+      "summary": "循环从 `querybuf` 连续切出 Pipeline 中的多条命令帧；若遇 TCP 半包字节未收齐则立即 `break` 保留 `qb_pos` 游标现场等待下次 `EPOLLIN`。",
+      "deep_note": "未通过 AUTH 鉴权的连接预读深度 `lookahead` 被强锁为 1，防止未授权攻击者发巨型 Pipeline 白耗解析 CPU。",
+      "lines": [
+        {
+          "no": 3905,
+          "text": "        pcmd = acquirePendingCommand();",
+          "spans": [
+            [
+              15,
+              36,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3906,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 3907,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 3908,
+          "text": "    if (processMultibulkBuffer(c, pcmd) == C_ERR && !pcmd->read_error) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              30,
+              2
+            ],
+            [
+              43,
+              48,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3909,
+          "text": "        /* If it fails but there are no errors, it means that it might just be",
+          "spans": [
+            [
+              8,
+              78,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3910,
+          "text": "         * that the desired content cannot be parsed. At this point, we exit and wait for the next time. */",
+          "spans": [
+            [
+              86,
+              89,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3911,
+          "text": "        freePendingCommand(c, pcmd);",
+          "spans": [
+            [
+              8,
+              26,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3912,
+          "text": "        break;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3913,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 3914,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3915,
+          "text": "    serverPanic(\"Unknown request type\");",
+          "spans": [
+            [
+              4,
+              15,
+              2
+            ],
+            [
+              16,
+              38,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 3916,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 3917,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 3918,
+          "text": "addPendingCommand(&c->pending_cmds, pcmd);",
+          "spans": [
+            [
+              0,
+              17,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3919,
+          "text": "if (unlikely(pcmd->read_error || (pcmd->flags & PENDING_CMD_FLAG_INCOMPLETE)))",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              12,
+              2
+            ],
+            [
+              48,
+              75,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3920,
+          "text": "    break;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2603772b6f",
+          "symbol": "processMultibulkBuffer",
+          "shard": "s_8",
+          "scent": "按 *N 参数个数与 $len 精确字节长度切片二进制安全参数"
+        },
+        {
+          "to": "sym_f89e6d0371",
+          "symbol": "processCommand",
+          "shard": "s_b",
+          "scent": "单条完整命令凑齐后送入命令执行总闸"
+        }
+      ]
+    },
+    "sym_f50cfad8a7": {
+      "id": "sym_f50cfad8a7",
+      "symbol": "performEvictions",
+      "file": "src/evict.c",
+      "start_line": 615,
+      "end_line": 627,
+      "highlight_lines": [
+        617,
+        621,
+        625
+      ],
+      "summary": "内存触顶 `maxmemory` 自救引擎：计算实际占用时**必须刨除主从复制输出缓冲与 AOF 缓冲**，按策略抽样驱逐键（跳过 Redis 8 `BLESS` 免死金牌保护键 PR `#15649`），若单轮驱逐耗时超限则挂起后台继续淘汰防卡死主循环。",
+      "deep_note": "为什么算 `maxmemory` 必须刨除复制缓冲区？否则每淘汰 1 个键就会生成 1 条 `DEL` 写进复制缓冲区涨内存，导致『越淘汰内存越高、一口气把整库删空』的恐怖正反馈死循环！",
+      "lines": [
+        {
+          "no": 615,
+          "text": "while (l--) {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 616,
+          "text": "    int candidates = 0;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ],
+            [
+              21,
+              22,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 617,
+          "text": "    int sampled = evictionPoolPopulate(db, kvs, pool, &candidates);",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ],
+            [
+              18,
+              38,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 618,
+          "text": "    /* Count only evictable (non-blessed) keys toward the budget,",
+          "spans": [
+            [
+              4,
+              65,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 619,
+          "text": "     * so slots full of NO-EVICT keys don't starve the sampling",
+          "spans": [
+            [
+              24,
+              26,
+              3
+            ],
+            [
+              27,
+              32,
+              3
+            ],
+            [
+              41,
+              63,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 620,
+          "text": "     * and stop us from reaching slots that still have victims. */",
+          "spans": []
+        },
+        {
+          "no": 621,
+          "text": "    sampled_keys += candidates;",
+          "spans": []
+        },
+        {
+          "no": 622,
+          "text": "    total_sampled_keys += sampled;",
+          "spans": []
+        },
+        {
+          "no": 623,
+          "text": "    total_candidates += candidates;",
+          "spans": []
+        },
+        {
+          "no": 624,
+          "text": "    /* We have sampled enough evictable keys in the current db. */",
+          "spans": [
+            [
+              4,
+              66,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 625,
+          "text": "    if (sampled_keys >= (unsigned long) server.maxmemory_samples)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              25,
+              33,
+              3
+            ],
+            [
+              34,
+              38,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 626,
+          "text": "        break;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 627,
+          "text": "    /* If there are not a lot of keys in the current db, dict/s may be very",
+          "spans": [
+            [
+              4,
+              75,
+              6
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_c8f3bc700e",
+          "symbol": "evictionPoolPopulate",
+          "shard": "s_3",
+          "scent": "抽样 maxmemory-samples 个键塞入跨轮次 16 槽候选淘汰池"
+        },
+        {
+          "to": "sym_23a00687da",
+          "symbol": "freeObjAsync",
+          "shard": "s_4",
+          "scent": "开启 lazyfree-lazy-eviction 时将大对象交由 BIO 线程异步释放"
+        }
+      ]
+    },
+    "sym_f97103d6cb": {
+      "id": "sym_f97103d6cb",
+      "symbol": "zsetAdd",
+      "file": "src/t_zset.c",
+      "start_line": 1885,
+      "end_line": 1899,
+      "highlight_lines": [
+        1886,
+        1895,
+        1898
+      ],
+      "summary": "`ZADD` 排行榜双引擎同步更新：小 ZSet（`<=128` 项且单值 `<=64B`）存单块 `listpack`；升级后在 `zset` 结构体内**同时维护一张 `dict`（查单人分数 `ZSCORE` `O(1)`）与一棵有序结构（范围/排名 `O(log N)`）**，两者共享同一份成员 SDS 指针零双倍字符串浪费！",
+      "deep_note": "Redis 8.12 最新重磅进化（PR `#15635`）：除了经典的 `zskiplist` 跳表编码外，新增了 `OBJ_ENCODING_BTREE` 紧凑内存 B+ 树可选编码，通过多路连续数组节点消除跳表每节点多层指针开销，让百万级超大 ZSet 内存直降约 40%！",
+      "lines": [
+        {
+          "no": 1885,
+          "text": "    if (score != curscore) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1886,
+          "text": "        zslUpdateScore(zs->zsl, znode, score);",
+          "spans": [
+            [
+              8,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1887,
+          "text": "        /* Note that we did not remove the original element from",
+          "spans": [
+            [
+              8,
+              64,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1888,
+          "text": "         * the hash table representing the sorted set, so we don't",
+          "spans": [
+            [
+              64,
+              66,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1889,
+          "text": "         * need to update the dict - the node pointer stays the same. */",
+          "spans": [
+            [
+              30,
+              34,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1890,
+          "text": "        *out_flags |= ZADD_OUT_UPDATED;",
+          "spans": [
+            [
+              22,
+              38,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1891,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1892,
+          "text": "    return 1;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              12,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1893,
+          "text": "} else if (!xx) {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1894,
+          "text": "    /* Element doesn't exist - create node with embedded sds and add to skiplist */",
+          "spans": [
+            [
+              4,
+              83,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1895,
+          "text": "    znode = zslInsert(zs->zsl, score, ele);",
+          "spans": [
+            [
+              12,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1896,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1897,
+          "text": "    /* Add node pointer to dict using the bucket we already found */",
+          "spans": [
+            [
+              4,
+              68,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1898,
+          "text": "    dictSetKeyAtLink(zs->dict, znode, &bucket, 1);",
+          "spans": [
+            [
+              4,
+              20,
+              2
+            ],
+            [
+              25,
+              29,
+              3
+            ],
+            [
+              47,
+              48,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1899,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_edf81f794d",
+          "symbol": "zslInsert",
+          "shard": "s_4",
+          "scent": "当分数变更时先删旧分位再插入新分位维持跳表全局有序"
+        }
+      ]
+    }
+  }
+}

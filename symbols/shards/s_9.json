@@ -1,0 +1,1681 @@
+{
+  "shard_id": "s_9",
+  "symbols": {
+    "sym_0a509b29e0": {
+      "id": "sym_0a509b29e0",
+      "symbol": "raxLowWalk",
+      "file": "src/rax.c",
+      "start_line": 650,
+      "end_line": 665,
+      "highlight_lines": [
+        650,
+        652,
+        660
+      ],
+      "summary": "支撑 Redis 半壁江山的前缀压缩基数树 `Rax` 寻路核心：单分叉公共前缀链（如 100 万个 `'order:20270102:...'`）被压缩合并进单个 `iscompr` 连续字节节点无需每字符建一层指针；多分叉节点则先快速比对末尾最大子键（单调时间戳快路径）再走 SIMD `memchr` 定位！",
+      "deep_note": "相比哈希表，`Rax` 不仅天然按字典序全局有序（支持前缀范围扫描与找最小时间戳），而且共享长前缀的百万个 Key 只存一份公共前缀字节！",
+      "lines": [
+        {
+          "no": 650,
+          "text": "if (h->iscompr) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 651,
+          "text": "    for (j = 0; j < h->size && i < len; j++, i++) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              13,
+              14,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 652,
+          "text": "        if (v[j] != s[i]) break;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              26,
+              31,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 653,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 654,
+          "text": "    if (j != h->size) break;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              22,
+              27,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 655,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 656,
+          "text": "    /* Children are sorted. Check the last child first: for",
+          "spans": [
+            [
+              4,
+              59,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 657,
+          "text": "     * sequential inserts the match is almost always at the end,",
+          "spans": [
+            [
+              30,
+              35,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 658,
+          "text": "     * and for random keys the extra compare is negligible vs",
+          "spans": [
+            [
+              11,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 659,
+          "text": "     * the O(n) scan that follows on miss. */",
+          "spans": [
+            [
+              11,
+              12,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 660,
+          "text": "    if (v[h->size - 1] == s[i]) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              20,
+              21,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 661,
+          "text": "        j = h->size - 1;",
+          "spans": [
+            [
+              22,
+              23,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 662,
+          "text": "    } else if (s[i] > v[h->size - 1]) {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              34,
+              35,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 663,
+          "text": "        j = h->size;",
+          "spans": []
+        },
+        {
+          "no": 664,
+          "text": "        break;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 665,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_0bf739580e",
+          "symbol": "ebAdd (EBuckets Subfield TTL)",
+          "shard": "s_9",
+          "scent": "作为 Redis 7.4/8 子字段级过期引擎 ebuckets 的时间分桶骨架"
+        }
+      ]
+    },
+    "sym_0bf739580e": {
+      "id": "sym_0bf739580e",
+      "symbol": "ebAdd (EBuckets Subfield TTL)",
+      "file": "src/ebuckets.c",
+      "start_line": 1433,
+      "end_line": 1448,
+      "highlight_lines": [
+        1435,
+        1437,
+        1442
+      ],
+      "summary": "Redis 7.4~8.12 子字段过期黑科技 `ebuckets`：当一个 Hash 里只有零星几个字段设了 TTL 时，直接串成**零额外节点内存的侵入式有序短链表**；当带 TTL 的字段变多时，自动晋升为**按时间区间聚合的 `Rax` 树 + 叶节点紧凑 `Segment` 段**！",
+      "deep_note": "算一笔内存账：如果给 Hash 里的每个字段都单独塞进一颗 `Rax` 叶节点，每个叶子要花 ~40B 元数据；而 `ebuckets` 把相近毫秒到期的几十个字段打包塞进同一个叶子的 `Segment` 里，平摊下来每个带 TTL 的字段仅多花 **~8 字节**！",
+      "lines": [
+        {
+          "no": 1433,
+          "text": "    if (ebIsList(*eb) || (ebIsEmpty(*eb))) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              16,
+              2
+            ],
+            [
+              26,
+              35,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1434,
+          "text": "        /* Try add item to list */",
+          "spans": [
+            [
+              8,
+              34,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1435,
+          "text": "        if ( (res = ebAddToList(eb, type, item)) == 1) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              20,
+              31,
+              2
+            ],
+            [
+              52,
+              53,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1436,
+          "text": "            /* Failed to add since list reached maximum size. Convert to rax */",
+          "spans": [
+            [
+              12,
+              79,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1437,
+          "text": "            *eb = ebConvertListToRax(ebGetListPtr(type, *eb), type);",
+          "spans": [
+            [
+              18,
+              36,
+              2
+            ],
+            [
+              37,
+              49,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1438,
+          "text": "            res = ebAddToRax(eb, type, item, expireTime);",
+          "spans": [
+            [
+              18,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1439,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 1440,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1441,
+          "text": "        /* Add item to rax */",
+          "spans": [
+            [
+              8,
+              29,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1442,
+          "text": "        res = ebAddToRax(eb, type, item, expireTime);",
+          "spans": [
+            [
+              14,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1443,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1444,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1445,
+          "text": "    EB_VALIDATE_STRUCTURE(*eb, type);",
+          "spans": [
+            [
+              4,
+              25,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1446,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1447,
+          "text": "    return res;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1448,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2648f31231",
+          "symbol": "ebExpire",
+          "shard": "s_1",
+          "scent": "到期巡检时直奔最早时间桶 O(1) 判定，彻底告别盲目随机抽样"
+        }
+      ]
+    },
+    "sym_24bd4bd165": {
+      "id": "sym_24bd4bd165",
+      "symbol": "geoaddCommand",
+      "file": "src/geo.c",
+      "start_line": 506,
+      "end_line": 520,
+      "highlight_lines": [
+        508,
+        509,
+        519
+      ],
+      "summary": "`GEOADD` 附近骑手定位真相：将二维 WGS84 经纬度交替位编码（Bit Interleaving）压缩为一个 **52 位整数 Geohash**（恰好可无损塞入 IEEE-754 双精度浮点数 `double` 的 53 位尾数精度），然后**直接组装成 `ZADD` 存入普通 `ZSet`**！",
+      "deep_note": "因为 `GEO` 底层 100% 就是 `ZSet`，所以删除骑手位置直接调 `ZREM`！而 `GEOSEARCH` 查附近 3 公里时会同时计算中心格及**周围 8 个相邻九宫格**的 Geohash 范围做多次 `ZSet` 区间扫描，彻底解决『两人仅隔 10 米却恰好站在相邻网格分割线两侧』的突变盲区！",
+      "lines": [
+        {
+          "no": 506,
+          "text": "        /* Turn the coordinates into the score of the element. */",
+          "spans": [
+            [
+              8,
+              65,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 507,
+          "text": "        GeoHashBits hash;",
+          "spans": []
+        },
+        {
+          "no": 508,
+          "text": "        geohashEncodeWGS84(xy[0], xy[1], GEO_STEP_MAX, &hash);",
+          "spans": [
+            [
+              8,
+              26,
+              2
+            ],
+            [
+              30,
+              31,
+              5
+            ],
+            [
+              37,
+              38,
+              5
+            ],
+            [
+              41,
+              53,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 509,
+          "text": "        GeoHashFix52Bits bits = geohashAlign52Bits(hash);",
+          "spans": [
+            [
+              32,
+              50,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 510,
+          "text": "        robj *score = createStringObjectFromLongLongWithSds(bits);",
+          "spans": [
+            [
+              8,
+              12,
+              3
+            ],
+            [
+              22,
+              59,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 511,
+          "text": "        robj *val = c->argv[longidx + i * 3 + 2];",
+          "spans": [
+            [
+              8,
+              12,
+              3
+            ],
+            [
+              42,
+              43,
+              5
+            ],
+            [
+              46,
+              47,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 512,
+          "text": "        argv[longidx+i*2] = score;",
+          "spans": [
+            [
+              23,
+              24,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 513,
+          "text": "        argv[longidx+1+i*2] = val;",
+          "spans": [
+            [
+              21,
+              22,
+              5
+            ],
+            [
+              25,
+              26,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 514,
+          "text": "        incrRefCount(val);",
+          "spans": [
+            [
+              8,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 515,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 516,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 517,
+          "text": "    /* Finally call ZADD that will do the work for us. */",
+          "spans": [
+            [
+              4,
+              57,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 518,
+          "text": "    replaceClientCommandVector(c,argc,argv);",
+          "spans": [
+            [
+              4,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 519,
+          "text": "    zaddCommand(c);",
+          "spans": [
+            [
+              4,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 520,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_f97103d6cb",
+          "symbol": "zsetAdd",
+          "shard": "s_6",
+          "scent": "将 52-bit Geohash 作为 score 直接写入底层 ZSet"
+        }
+      ]
+    },
+    "sym_4672f3ff7c": {
+      "id": "sym_4672f3ff7c",
+      "symbol": "_sdsMakeRoomFor",
+      "file": "src/sds.c",
+      "start_line": 288,
+      "end_line": 301,
+      "highlight_lines": [
+        295,
+        296,
+        298
+      ],
+      "summary": "SDS 扩容预分配黄金法则：扩容后新长度若 `< 1MB`（`SDS_MAX_PREALLOC`）则直接多给 **2 倍空间**；若 `>= 1MB` 则每次固定多给 **1MB** 冗余，把连续 N 次追加的 `realloc` 次数从 `O(N)` 压到 `O(log N)`。",
+      "deep_note": "同时兼具惰性空间释放：缩短字符串时只改 `len` 不立刻 `realloc` 归还，留待下次增长复用（内存紧张时也可由 `activedefrag` 或显式 trim 回收）。",
+      "lines": [
+        {
+          "no": 288,
+          "text": "if (avail >= addlen) return s;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              21,
+              27,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 289,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 290,
+          "text": "len = sdslen(s);",
+          "spans": [
+            [
+              6,
+              12,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 291,
+          "text": "sh = (char*)s-sdsHdrSize(oldtype);",
+          "spans": [
+            [
+              6,
+              10,
+              3
+            ],
+            [
+              14,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 292,
+          "text": "reqlen = newlen = (len+addlen);",
+          "spans": []
+        },
+        {
+          "no": 293,
+          "text": "assert(newlen > len);   /* Catch size_t overflow */",
+          "spans": [
+            [
+              0,
+              6,
+              2
+            ],
+            [
+              24,
+              51,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 294,
+          "text": "if (greedy == 1) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              14,
+              15,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 295,
+          "text": "    if (newlen < SDS_MAX_PREALLOC)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              33,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 296,
+          "text": "        newlen *= 2;",
+          "spans": [
+            [
+              18,
+              19,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 297,
+          "text": "    else",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 298,
+          "text": "        newlen += SDS_MAX_PREALLOC;",
+          "spans": [
+            [
+              18,
+              34,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 299,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 300,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 301,
+          "text": "type = sdsReqType(newlen);",
+          "spans": [
+            [
+              7,
+              17,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_acb561f814",
+          "symbol": "createStringObject",
+          "shard": "s_d",
+          "scent": "配合对象层按长度分流 INT / EMBSTR / RAW 三种编码"
+        }
+      ]
+    },
+    "sym_6598516ff9": {
+      "id": "sym_6598516ff9",
+      "symbol": "notifyKeyspaceEventImpl",
+      "file": "src/notify.c",
+      "start_line": 175,
+      "end_line": 190,
+      "highlight_lines": [
+        177,
+        182,
+        188
+      ],
+      "summary": "键空间事件通知分发器：先核对 `notify-keyspace-events` 位掩码（默认关闭 0 开销），开启 `K` 则发往 `__keyspace@<db>__:<key>`（查某键发生了啥），开启 `E` 则发往 `__keyevent@<db>__:<event>`（查所有发生了 expired/del 的键）。",
+      "deep_note": "生产铁律：千万别拿 `__keyevent@0__:expired` 做订单超时关单或定时任务！一是因为底层走 Pub/Sub 消费者重启闪断期间的事件 100% 永久丢失；二是过期靠惰性访问+后台抽样，大库里 Key 到期后可能延迟几分钟才被扫到发出通知！",
+      "lines": [
+        {
+          "no": 175,
+          "text": "    chan = sdscatsds(chan, key->ptr);",
+          "spans": [
+            [
+              11,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 176,
+          "text": "    chanobj = createObject(OBJ_STRING, chan);",
+          "spans": [
+            [
+              14,
+              26,
+              2
+            ],
+            [
+              27,
+              37,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 177,
+          "text": "    pubsubPublishMessage(chanobj, eventobj, 0);",
+          "spans": [
+            [
+              4,
+              24,
+              2
+            ],
+            [
+              44,
+              45,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 178,
+          "text": "    decrRefCount(chanobj);",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 179,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 180,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 181,
+          "text": "/* __keyevent@<db>__:<event> <key> notifications. */",
+          "spans": [
+            [
+              0,
+              52,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 182,
+          "text": "if (server.notify_keyspace_events & NOTIFY_KEYEVENT) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              36,
+              51,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 183,
+          "text": "    chan = sdsnewlen(\"__keyevent@\",11);",
+          "spans": [
+            [
+              11,
+              20,
+              2
+            ],
+            [
+              21,
+              34,
+              4
+            ],
+            [
+              35,
+              37,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 184,
+          "text": "    chan = sdscatlen(chan, buf, len);",
+          "spans": [
+            [
+              11,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 185,
+          "text": "    chan = sdscatlen(chan, \"__:\", 3);",
+          "spans": [
+            [
+              11,
+              20,
+              2
+            ],
+            [
+              27,
+              32,
+              4
+            ],
+            [
+              34,
+              35,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 186,
+          "text": "    chan = sdscatsds(chan, eventobj->ptr);",
+          "spans": [
+            [
+              11,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 187,
+          "text": "    chanobj = createObject(OBJ_STRING, chan);",
+          "spans": [
+            [
+              14,
+              26,
+              2
+            ],
+            [
+              27,
+              37,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 188,
+          "text": "    pubsubPublishMessage(chanobj, key, 0);",
+          "spans": [
+            [
+              4,
+              24,
+              2
+            ],
+            [
+              39,
+              40,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 189,
+          "text": "    decrRefCount(chanobj);",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 190,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2a619fed4f",
+          "symbol": "pubsubPublishMessageInternal",
+          "shard": "s_e",
+          "scent": "组装频道名后直接调用 Pub/Sub 内核广播事件"
+        }
+      ]
+    },
+    "sym_dedd9e6568": {
+      "id": "sym_dedd9e6568",
+      "symbol": "quicklistPushHead",
+      "file": "src/quicklist.c",
+      "start_line": 619,
+      "end_line": 633,
+      "highlight_lines": [
+        620,
+        622,
+        630
+      ],
+      "summary": "`LPUSH` 底层引擎：`List` 并非单纯双向链表（每节点前后双指针浪费 16B 且内存碎片极碎），也不是一整块巨型 `listpack`（大表插入搬移太慢），而是**双向链表串起一段段固定 8KB 的 `listpack` 分块（`quicklist`）**！",
+      "deep_note": "若头节点 `listpack` 未满 8KB（`list-max-listpack-size -2`）直接原地头插；满了才新建一个链表分片节点，兼得数组局部性与链表 `O(1)` 伸缩（小 List 在 Redis 7/8 更直接退化为单块 `listpack` 省掉外层链表头，见 PR `#11303`），两端以外的冷中间节点甚至支持 LZF 透明无损压缩！",
+      "lines": [
+        {
+          "no": 619,
+          "text": "if (likely(",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              10,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 620,
+          "text": "        _quicklistNodeAllowInsert(quicklist->head, quicklist->fill, sz))) {",
+          "spans": [
+            [
+              8,
+              33,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 621,
+          "text": "    size_t oldsize = quicklist->head->sz;",
+          "spans": [
+            [
+              4,
+              10,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 622,
+          "text": "    quicklist->head->entry = lpPrepend(quicklist->head->entry, value, sz);",
+          "spans": [
+            [
+              29,
+              38,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 623,
+          "text": "    quicklistNodeUpdateSz(quicklist->head);",
+          "spans": [
+            [
+              4,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 624,
+          "text": "    quicklistUpdateAllocSize(quicklist, quicklist->head->sz, oldsize);",
+          "spans": [
+            [
+              4,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 625,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 626,
+          "text": "    quicklistNode *node = quicklistCreateNode(quicklist);",
+          "spans": [
+            [
+              26,
+              45,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 627,
+          "text": "    node->entry = lpPrepend(lpNew(0), value, sz);",
+          "spans": [
+            [
+              18,
+              27,
+              2
+            ],
+            [
+              28,
+              33,
+              2
+            ],
+            [
+              34,
+              35,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 628,
+          "text": "    quicklistNodeUpdateSz(node);",
+          "spans": [
+            [
+              4,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 629,
+          "text": "    quicklistUpdateAllocSize(quicklist, node->sz, 0);",
+          "spans": [
+            [
+              4,
+              28,
+              2
+            ],
+            [
+              50,
+              51,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 630,
+          "text": "    _quicklistInsertNodeBefore(quicklist, quicklist->head, node);",
+          "spans": [
+            [
+              4,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 631,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 632,
+          "text": "quicklist->count++;",
+          "spans": []
+        },
+        {
+          "no": 633,
+          "text": "quicklist->head->count++;",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_e65ed6253f",
+          "symbol": "_quicklistNodeAllowInsert",
+          "shard": "s_c",
+          "scent": "依据 fill 因子核验当前分块节点是否允许继续塞入元素"
+        },
+        {
+          "to": "sym_9bbe3168d2",
+          "symbol": "handleClientsBlockedOnKeys",
+          "shard": "s_6",
+          "scent": "空队列推入首个元素后登记 ready_keys 唤醒等待的 BLPOP 客户端"
+        }
+      ]
+    },
+    "sym_e850efbca9": {
+      "id": "sym_e850efbca9",
+      "symbol": "hotkeyStatsUpdateCurrentCmd",
+      "file": "src/hotkeys.c",
+      "start_line": 147,
+      "end_line": 162,
+      "highlight_lines": [
+        150,
+        154,
+        159
+      ],
+      "summary": "Redis 8 全新内置 `HOTKEYS START METRICS CPU NET` 引擎：无需像老版 `redis-cli --hotkeys` 那样全表 `SCAN` 几千万键读 LFU，直接在命令执行路径按采样率将单条命令耗费的 **微秒级 CPU 时间与网络字节数** 实时打入定长概率 `HeavyKeeper Top-K` 结构！",
+      "deep_note": "不仅能抓访问次数多的 HotKey，还能一针见血抓出『虽然每秒只调 50 次，但每次 `LRANGE 0 -1` 吐 10MB 把网卡和 CPU 吃光』的**隐形重型热 Key**！",
+      "lines": [
+        {
+          "no": 147,
+          "text": "robj **argv = c->original_argv ? c->original_argv : c->argv;",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 148,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 149,
+          "text": "/* Add all keys to topK structure */",
+          "spans": [
+            [
+              0,
+              36,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 150,
+          "text": "for (int i = 0; i < numkeys; ++i) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              8,
+              3
+            ],
+            [
+              13,
+              14,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 151,
+          "text": "    int pos = hotkeys->keys_result.keys[i].pos;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 152,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 153,
+          "text": "    if (hotkeys->tracked_metrics & HOTKEYS_TRACK_CPU) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              35,
+              52,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 154,
+          "text": "        sds ret = chkTopKUpdate(hotkeys->cpu, argv[pos]->ptr, sdslen(argv[pos]->ptr), duration_per_key);",
+          "spans": [
+            [
+              8,
+              11,
+              3
+            ],
+            [
+              18,
+              31,
+              2
+            ],
+            [
+              62,
+              68,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 155,
+          "text": "        if (ret) sdsfree(ret);",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              17,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 156,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 157,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 158,
+          "text": "    if (hotkeys->tracked_metrics & HOTKEYS_TRACK_NET) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              35,
+              52,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 159,
+          "text": "        sds ret = chkTopKUpdate(hotkeys->net, argv[pos]->ptr, sdslen(argv[pos]->ptr), bytes_per_key);",
+          "spans": [
+            [
+              8,
+              11,
+              3
+            ],
+            [
+              18,
+              31,
+              2
+            ],
+            [
+              62,
+              68,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 160,
+          "text": "        if (ret) sdsfree(ret);",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              17,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 161,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 162,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_4d8c941b3c",
+          "symbol": "enableTracking",
+          "shard": "s_e",
+          "scent": "抓出高频只读 HotKey 后，用客户端缓存 Tracking 彻底把读流量挡在应用本地"
+        }
+      ]
+    },
+    "sym_fe6dc462ed": {
+      "id": "sym_fe6dc462ed",
+      "symbol": "redisPopcount",
+      "file": "src/bitops.c",
+      "start_line": 100,
+      "end_line": 112,
+      "highlight_lines": [
+        101,
+        109,
+        111
+      ],
+      "summary": "`BITCOUNT` 亿级日活极速统计核心：以 28 字节（4 个 64 位无符号长整型）为步长循环展开，配合 `__builtin_prefetch` 硬件缓存预取与单条 CPU 指令 `__builtin_popcountll` 并行计数！",
+      "deep_note": "1 亿用户一天的签到状态用 Bitmap 仅占 `10^8 / 8 ≈ 11.9MB` 内存，`BITCOUNT` 数完 1 亿位只需不到 1 毫秒！若用户 ID 极度稀疏（如只有尾号 10 亿的单个用户打卡导致前面补 120MB 零字节），则应按百万分段拆 Key 或采用 Redis 8 原生压缩稀疏位图 Roaring Bitmap（PR `#15331`）。",
+      "lines": [
+        {
+          "no": 100,
+          "text": "while (count >= 32) {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              16,
+              18,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 101,
+          "text": "    cnt[0] += __builtin_popcountll(*(uint64_t*)(p));",
+          "spans": [
+            [
+              8,
+              9,
+              5
+            ],
+            [
+              14,
+              34,
+              2
+            ],
+            [
+              37,
+              45,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 102,
+          "text": "    cnt[1] += __builtin_popcountll(*(uint64_t*)(p + 8));",
+          "spans": [
+            [
+              8,
+              9,
+              5
+            ],
+            [
+              14,
+              34,
+              2
+            ],
+            [
+              37,
+              45,
+              3
+            ],
+            [
+              52,
+              53,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 103,
+          "text": "    cnt[2] += __builtin_popcountll(*(uint64_t*)(p + 16));",
+          "spans": [
+            [
+              8,
+              9,
+              5
+            ],
+            [
+              14,
+              34,
+              2
+            ],
+            [
+              37,
+              45,
+              3
+            ],
+            [
+              52,
+              54,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 104,
+          "text": "    cnt[3] += __builtin_popcountll(*(uint64_t*)(p + 24));",
+          "spans": [
+            [
+              8,
+              9,
+              5
+            ],
+            [
+              14,
+              34,
+              2
+            ],
+            [
+              37,
+              45,
+              3
+            ],
+            [
+              52,
+              54,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 105,
+          "text": "    count -= 32;",
+          "spans": [
+            [
+              13,
+              15,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 106,
+          "text": "    p += 32;",
+          "spans": [
+            [
+              9,
+              11,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 107,
+          "text": "    /* Prefetch with 2K stride is just enough to overlap L3 miss latency effectively",
+          "spans": [
+            [
+              4,
+              84,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 108,
+          "text": "     * without causing pressure on lower memory hierarchy or polluting L1/L2 */",
+          "spans": [
+            [
+              71,
+              73,
+              3
+            ],
+            [
+              74,
+              76,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 109,
+          "text": "    redis_prefetch_read(p + 2048);",
+          "spans": [
+            [
+              4,
+              23,
+              2
+            ],
+            [
+              28,
+              32,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 110,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 111,
+          "text": "bits += cnt[0] + cnt[1] + cnt[2] + cnt[3];",
+          "spans": [
+            [
+              12,
+              13,
+              5
+            ],
+            [
+              21,
+              22,
+              5
+            ],
+            [
+              30,
+              31,
+              5
+            ],
+            [
+              39,
+              40,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 112,
+          "text": "goto remain;",
+          "spans": [
+            [
+              0,
+              4,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_963516d4b5",
+          "symbol": "hllDenseAdd",
+          "shard": "s_8",
+          "scent": "若无需查单个用户是否打卡、仅统计亿级去重 UV 则换用 12KB HyperLogLog"
+        }
+      ]
+    }
+  }
+}

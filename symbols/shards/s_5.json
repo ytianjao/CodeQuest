@@ -1,0 +1,595 @@
+{
+  "shard_id": "s_5",
+  "symbols": {
+    "sym_8b16842cc0": {
+      "id": "sym_8b16842cc0",
+      "symbol": "commandCheckArity",
+      "file": "src/server.c",
+      "start_line": 4669,
+      "end_line": 4679,
+      "highlight_lines": [
+        4670,
+        4673
+      ],
+      "summary": "参数个数门卫：命令表 `arity > 0` 要求 `argc == arity`；`arity < 0`（如 `-3`）代表变参要求 `argc >= 3`（含命令名自身）。入队期不满足即给客户端打上 `CLIENT_DIRTY_EXEC`。",
+      "deep_note": "区分『入队编译期语法错』与『EXEC 运行期类型错』是答对 Redis 事务面试题的关键钥匙。",
+      "lines": [
+        {
+          "no": 4669,
+          "text": "int commandCheckArity(struct redisCommand *cmd, int argc, sds *err) {",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              4,
+              21,
+              2
+            ],
+            [
+              22,
+              28,
+              1
+            ],
+            [
+              29,
+              41,
+              3
+            ],
+            [
+              48,
+              51,
+              3
+            ],
+            [
+              58,
+              61,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4670,
+          "text": "    if ((cmd->arity > 0 && cmd->arity != argc) || (argc < -cmd->arity)) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              22,
+              23,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4671,
+          "text": "        if (err) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4672,
+          "text": "            *err = sdsnew(NULL);",
+          "spans": [
+            [
+              19,
+              25,
+              2
+            ],
+            [
+              26,
+              30,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4673,
+          "text": "            *err = sdscatprintf(*err, \"wrong number of arguments for '%s' command\", cmd->fullname);",
+          "spans": [
+            [
+              19,
+              31,
+              2
+            ],
+            [
+              38,
+              82,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 4674,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 4675,
+          "text": "        return 0;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              16,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4676,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 4677,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 4678,
+          "text": "    return 1;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              12,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4679,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_b2a8834e9e",
+          "symbol": "execCommand",
+          "shard": "s_4",
+          "scent": "EXEC 提交时统一核查 DIRTY_EXEC 与 DIRTY_CAS 标记"
+        }
+      ]
+    },
+    "sym_8c307ede6c": {
+      "id": "sym_8c307ede6c",
+      "symbol": "RM_GetThreadSafeContext",
+      "file": "src/module.c",
+      "start_line": 9404,
+      "end_line": 9419,
+      "highlight_lines": [
+        9404,
+        9411,
+        9415
+      ],
+      "summary": "模块多线程并发不卡主循环的秘诀：允许 `Vector Sets` 与 `RediSearch` 的后台工作线程在不抢全局互斥锁（GIL-Free）的前提下直接向池化的线程安全客户端上下文序列化写回大批量结果，仅在必须触碰全局键字典的那一微秒才按需短暂加锁！",
+      "deep_note": "兼顾了核心单线程键值状态机的简洁安全与重计算 AI/搜索查询的多核线性扩展能力（PR `#15775 / #16105`）。",
+      "lines": [
+        {
+          "no": 9404,
+          "text": "    moduleCreateContext(ctx, module, flags);",
+          "spans": [
+            [
+              4,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 9405,
+          "text": "    /* Even when the context is associated with a blocked client, we can't",
+          "spans": [
+            [
+              4,
+              74,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 9406,
+          "text": "     * access it safely from another thread, so we use a fake client here",
+          "spans": [
+            [
+              62,
+              68,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 9407,
+          "text": "     * in order to keep things like the currently selected database and similar",
+          "spans": []
+        },
+        {
+          "no": 9408,
+          "text": "     * things. */",
+          "spans": []
+        },
+        {
+          "no": 9409,
+          "text": "    if (bc) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 9410,
+          "text": "        ctx->blocked_client = bc;",
+          "spans": []
+        },
+        {
+          "no": 9411,
+          "text": "        ctx->client = bc->thread_safe_ctx_client;",
+          "spans": [
+            [
+              13,
+              19,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 9412,
+          "text": "        selectDb(ctx->client,bc->dbid);",
+          "spans": [
+            [
+              8,
+              16,
+              2
+            ],
+            [
+              22,
+              28,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 9413,
+          "text": "        if (bc->client) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              16,
+              22,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 9414,
+          "text": "            ctx->client->id = bc->client->id;",
+          "spans": [
+            [
+              17,
+              23,
+              3
+            ],
+            [
+              34,
+              40,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 9415,
+          "text": "            ctx->client->resp = bc->client->resp;",
+          "spans": [
+            [
+              17,
+              23,
+              3
+            ],
+            [
+              36,
+              42,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 9416,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 9417,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 9418,
+          "text": "    return ctx;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 9419,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_c64c3017a1",
+          "symbol": "processClientsFromIOThread",
+          "shard": "s_1",
+          "scent": "与核心多线程网络 I/O 协同榨干现代多核服务器算力"
+        }
+      ]
+    },
+    "sym_c910a94b94": {
+      "id": "sym_c910a94b94",
+      "symbol": "hexpireGenericCommand",
+      "file": "src/t_hash.c",
+      "start_line": 6633,
+      "end_line": 6648,
+      "highlight_lines": [
+        6636,
+        6638,
+        6648
+      ],
+      "summary": "`HEXPIRE / HPEXPIRE / HEXPIREAT`（支持 `NX / XX / GT / LT` 条件更新）统一入口：自动将小 `Hash` 转为挂载 `ebuckets` 的增强字典，精确记录实际变更字段用于触发子键通知（`hexpire / hdel`）与最小化主从 AOF 传播。",
+      "deep_note": "过去为了给用户的每张优惠券或每个设备 Session 单独设过期，被迫放弃省内存的 `Hash` 拆成几千万个顶层 String Key；现在一个 `Hash + HEXPIRE` 鱼与熊掌兼得！",
+      "lines": [
+        {
+          "no": 6633,
+          "text": "for (int i = 0; i < args.fieldCount; i++) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              8,
+              3
+            ],
+            [
+              13,
+              14,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 6634,
+          "text": "    int fieldPos = args.firstFieldPos + i;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 6635,
+          "text": "    sds field = c->argv[fieldPos]->ptr;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 6636,
+          "text": "    SetExRes res = hashTypeSetEx(hashObj, field, args.expireTime, &exCtx);",
+          "spans": [
+            [
+              19,
+              32,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 6637,
+          "text": "    if (res == HSETEX_OK) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              15,
+              24,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 6638,
+          "text": "        vecPush(vupdated, c->argv[fieldPos]);",
+          "spans": [
+            [
+              8,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 6639,
+          "text": "    } else if (res == HSETEX_DELETED) {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              22,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 6640,
+          "text": "        vecPush(vdeleted, c->argv[fieldPos]);",
+          "spans": [
+            [
+              8,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 6641,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 6642,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 6643,
+          "text": "    if (unlikely(res != HSETEX_OK)) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              16,
+              2
+            ],
+            [
+              24,
+              33,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 6644,
+          "text": "        if (fieldsToRemove == NULL) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              30,
+              34,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 6645,
+          "text": "            fieldsToRemove = zmalloc(sizeof(int) * (args.fieldCount > 0 ? args.fieldCount : 1));",
+          "spans": [
+            [
+              29,
+              36,
+              2
+            ],
+            [
+              37,
+              43,
+              1
+            ],
+            [
+              44,
+              47,
+              3
+            ],
+            [
+              70,
+              71,
+              5
+            ],
+            [
+              92,
+              93,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 6646,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 6647,
+          "text": "        /* Remember this field position for later removal from propagation */",
+          "spans": [
+            [
+              8,
+              77,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 6648,
+          "text": "        fieldsToRemove[removeCount++] = fieldPos;",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_0bf739580e",
+          "symbol": "ebAdd (EBuckets Subfield TTL)",
+          "shard": "s_9",
+          "scent": "将目标 Hash 字段挂载进分层时间桶 ebuckets"
+        }
+      ]
+    }
+  }
+}

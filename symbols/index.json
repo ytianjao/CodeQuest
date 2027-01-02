@@ -1,0 +1,753 @@
+{
+  "entries": {
+    "sym_0020faf2ff": {
+      "symbol": "replicationFeedMonitors",
+      "file": "src/replication.c",
+      "start_line": 856,
+      "end_line": 871,
+      "shard": "s_e"
+    },
+    "sym_05587dfbb5": {
+      "symbol": "blockForKeys",
+      "file": "src/blocked.c",
+      "start_line": 418,
+      "end_line": 431,
+      "shard": "s_8"
+    },
+    "sym_0a509b29e0": {
+      "symbol": "raxLowWalk",
+      "file": "src/rax.c",
+      "start_line": 650,
+      "end_line": 665,
+      "shard": "s_9"
+    },
+    "sym_0bf739580e": {
+      "symbol": "ebAdd (EBuckets Subfield TTL)",
+      "file": "src/ebuckets.c",
+      "start_line": 1433,
+      "end_line": 1448,
+      "shard": "s_9"
+    },
+    "sym_0de4e7e78c": {
+      "symbol": "hashTypeSet",
+      "file": "src/t_hash.c",
+      "start_line": 2325,
+      "end_line": 2338,
+      "shard": "s_4"
+    },
+    "sym_11c1672654": {
+      "symbol": "expireIfNeeded",
+      "file": "src/db.c",
+      "start_line": 3176,
+      "end_line": 3189,
+      "shard": "s_0"
+    },
+    "sym_11e57a389b": {
+      "symbol": "RM_CreateDataType",
+      "file": "src/module.c",
+      "start_line": 7811,
+      "end_line": 7825,
+      "shard": "s_1"
+    },
+    "sym_169f7bd57c": {
+      "symbol": "serverCron",
+      "file": "src/server.c",
+      "start_line": 1725,
+      "end_line": 1740,
+      "shard": "s_2"
+    },
+    "sym_16c87131de": {
+      "symbol": "hashTypeConvertListpack",
+      "file": "src/t_hash.c",
+      "start_line": 3328,
+      "end_line": 3338,
+      "shard": "s_e"
+    },
+    "sym_173d1ea6ff": {
+      "symbol": "ssubscribeCommand",
+      "file": "src/pubsub.c",
+      "start_line": 978,
+      "end_line": 990,
+      "shard": "s_1"
+    },
+    "sym_18a36d6b3a": {
+      "symbol": "zslInsertNode",
+      "file": "src/t_zset.c",
+      "start_line": 275,
+      "end_line": 286,
+      "shard": "s_a"
+    },
+    "sym_1ae62c0e23": {
+      "symbol": "genericZrangebylexCommand",
+      "file": "src/t_zset.c",
+      "start_line": 4555,
+      "end_line": 4570,
+      "shard": "s_d"
+    },
+    "sym_222807de6d": {
+      "symbol": "sentinelSelectSlave",
+      "file": "src/sentinel.c",
+      "start_line": 5333,
+      "end_line": 5345,
+      "shard": "s_3"
+    },
+    "sym_23a00687da": {
+      "symbol": "freeObjAsync",
+      "file": "src/lazyfree.c",
+      "start_line": 213,
+      "end_line": 225,
+      "shard": "s_4"
+    },
+    "sym_24bd4bd165": {
+      "symbol": "geoaddCommand",
+      "file": "src/geo.c",
+      "start_line": 506,
+      "end_line": 520,
+      "shard": "s_9"
+    },
+    "sym_259854b500": {
+      "symbol": "hnsw_search_with_filter",
+      "file": "modules/vector-sets/hnsw.c",
+      "start_line": 1236,
+      "end_line": 1250,
+      "shard": "s_0"
+    },
+    "sym_2603772b6f": {
+      "symbol": "processMultibulkBuffer",
+      "file": "src/networking.c",
+      "start_line": 3509,
+      "end_line": 3523,
+      "shard": "s_8"
+    },
+    "sym_2648f31231": {
+      "symbol": "ebExpire",
+      "file": "src/ebuckets.c",
+      "start_line": 1495,
+      "end_line": 1510,
+      "shard": "s_1"
+    },
+    "sym_2a33f27f44": {
+      "symbol": "hsetCommand",
+      "file": "src/t_hash.c",
+      "start_line": 4300,
+      "end_line": 4313,
+      "shard": "s_7"
+    },
+    "sym_2a619fed4f": {
+      "symbol": "pubsubPublishMessageInternal",
+      "file": "src/pubsub.c",
+      "start_line": 746,
+      "end_line": 761,
+      "shard": "s_e"
+    },
+    "sym_2e7fbf2bbc": {
+      "symbol": "aeProcessEvents",
+      "file": "src/ae.c",
+      "start_line": 392,
+      "end_line": 405,
+      "shard": "s_b"
+    },
+    "sym_2f0e7b52f0": {
+      "symbol": "streamCreateCG",
+      "file": "src/t_stream.c",
+      "start_line": 3733,
+      "end_line": 3746,
+      "shard": "s_4"
+    },
+    "sym_32dcf4898b": {
+      "symbol": "getNodeByQuery",
+      "file": "src/cluster.c",
+      "start_line": 1478,
+      "end_line": 1487,
+      "shard": "s_f"
+    },
+    "sym_396c0bf471": {
+      "symbol": "rioWrite",
+      "file": "src/rio.h",
+      "start_line": 123,
+      "end_line": 137,
+      "shard": "s_0"
+    },
+    "sym_41d2170fc3": {
+      "symbol": "trackingInvalidateKey",
+      "file": "src/tracking.c",
+      "start_line": 417,
+      "end_line": 431,
+      "shard": "s_3"
+    },
+    "sym_43be694b91": {
+      "symbol": "bitfieldParseOps",
+      "file": "src/bitops.c",
+      "start_line": 2628,
+      "end_line": 2643,
+      "shard": "s_f"
+    },
+    "sym_4672f3ff7c": {
+      "symbol": "_sdsMakeRoomFor",
+      "file": "src/sds.c",
+      "start_line": 288,
+      "end_line": 301,
+      "shard": "s_9"
+    },
+    "sym_48308c1818": {
+      "symbol": "bitroarFromRaw (Roaring Bitmap)",
+      "file": "src/bitroar.c",
+      "start_line": 210,
+      "end_line": 225,
+      "shard": "s_4"
+    },
+    "sym_4a3e485b99": {
+      "symbol": "evalGenericCommand",
+      "file": "src/eval.c",
+      "start_line": 624,
+      "end_line": 638,
+      "shard": "s_d"
+    },
+    "sym_4ab628529e": {
+      "symbol": "rewriteAppendOnlyFileBackground",
+      "file": "src/aof.c",
+      "start_line": 3354,
+      "end_line": 3368,
+      "shard": "s_7"
+    },
+    "sym_4c86cf4b61": {
+      "symbol": "_writeToClientNonSlave",
+      "file": "src/networking.c",
+      "start_line": 2872,
+      "end_line": 2883,
+      "shard": "s_e"
+    },
+    "sym_4d8c941b3c": {
+      "symbol": "enableTracking",
+      "file": "src/tracking.c",
+      "start_line": 166,
+      "end_line": 180,
+      "shard": "s_e"
+    },
+    "sym_5277a1f1b1": {
+      "symbol": "activeExpireCycle",
+      "file": "src/expire.c",
+      "start_line": 446,
+      "end_line": 455,
+      "shard": "s_0"
+    },
+    "sym_530f18182a": {
+      "symbol": "VSIM_RedisCommand",
+      "file": "modules/vector-sets/vset.c",
+      "start_line": 1110,
+      "end_line": 1125,
+      "shard": "s_3"
+    },
+    "sym_533e12aa7d": {
+      "symbol": "selectCommand",
+      "file": "src/db.c",
+      "start_line": 1608,
+      "end_line": 1622,
+      "shard": "s_6"
+    },
+    "sym_53a692cbcd": {
+      "symbol": "setTypeAddAuxInline",
+      "file": "src/t_set.c",
+      "start_line": 259,
+      "end_line": 273,
+      "shard": "s_4"
+    },
+    "sym_595540b98c": {
+      "symbol": "ACLCheckAllPerm",
+      "file": "src/acl.c",
+      "start_line": 1975,
+      "end_line": 1987,
+      "shard": "s_3"
+    },
+    "sym_5aee105bbf": {
+      "symbol": "streamAppendItem",
+      "file": "src/t_stream.c",
+      "start_line": 828,
+      "end_line": 841,
+      "shard": "s_e"
+    },
+    "sym_5bf391fddf": {
+      "symbol": "clusterSendFailoverAuthIfNeeded",
+      "file": "src/cluster_legacy.c",
+      "start_line": 4296,
+      "end_line": 4311,
+      "shard": "s_6"
+    },
+    "sym_5de56d7ba5": {
+      "symbol": "dbGenericDelete",
+      "file": "src/db.c",
+      "start_line": 948,
+      "end_line": 960,
+      "shard": "s_1"
+    },
+    "sym_60da145cc7": {
+      "symbol": "aeApiPoll",
+      "file": "src/ae_epoll.c",
+      "start_line": 89,
+      "end_line": 104,
+      "shard": "s_c"
+    },
+    "sym_60f3f62d8f": {
+      "symbol": "clusterGetSlaveRank",
+      "file": "src/cluster_legacy.c",
+      "start_line": 4393,
+      "end_line": 4408,
+      "shard": "s_6"
+    },
+    "sym_6598516ff9": {
+      "symbol": "notifyKeyspaceEventImpl",
+      "file": "src/notify.c",
+      "start_line": 175,
+      "end_line": 190,
+      "shard": "s_9"
+    },
+    "sym_667220000b": {
+      "symbol": "clusterHandleSlaveFailover",
+      "file": "src/cluster_legacy.c",
+      "start_line": 4600,
+      "end_line": 4615,
+      "shard": "s_2"
+    },
+    "sym_69389ac492": {
+      "symbol": "fcallCommandGeneric",
+      "file": "src/functions.c",
+      "start_line": 641,
+      "end_line": 656,
+      "shard": "s_f"
+    },
+    "sym_6a0cb90b89": {
+      "symbol": "luaRegisterFunction",
+      "file": "src/function_lua.c",
+      "start_line": 403,
+      "end_line": 418,
+      "shard": "s_e"
+    },
+    "sym_6d8707000a": {
+      "symbol": "acceptCommonHandler",
+      "file": "src/networking.c",
+      "start_line": 1812,
+      "end_line": 1826,
+      "shard": "s_3"
+    },
+    "sym_731a0ac63a": {
+      "symbol": "keyHashSlot",
+      "file": "src/cluster.h",
+      "start_line": 66,
+      "end_line": 79,
+      "shard": "s_b"
+    },
+    "sym_75505bb90a": {
+      "symbol": "lpInsert",
+      "file": "src/listpack.c",
+      "start_line": 1090,
+      "end_line": 1101,
+      "shard": "s_c"
+    },
+    "sym_769a7251b1": {
+      "symbol": "latencyAddSample",
+      "file": "src/latency.c",
+      "start_line": 79,
+      "end_line": 93,
+      "shard": "s_6"
+    },
+    "sym_77cd5b9818": {
+      "symbol": "incrDecrCommand",
+      "file": "src/t_string.c",
+      "start_line": 922,
+      "end_line": 937,
+      "shard": "s_8"
+    },
+    "sym_7817510ff0": {
+      "symbol": "addReply",
+      "file": "src/networking.c",
+      "start_line": 649,
+      "end_line": 663,
+      "shard": "s_8"
+    },
+    "sym_813ddba971": {
+      "symbol": "flushAppendOnlyFile",
+      "file": "src/aof.c",
+      "start_line": 1486,
+      "end_line": 1501,
+      "shard": "s_b"
+    },
+    "sym_870b5cb0ff": {
+      "symbol": "intsetUpgradeAndAdd",
+      "file": "src/intset.c",
+      "start_line": 171,
+      "end_line": 185,
+      "shard": "s_2"
+    },
+    "sym_88e2ae645f": {
+      "symbol": "sentinelCheckObjectivelyDown",
+      "file": "src/sentinel.c",
+      "start_line": 4856,
+      "end_line": 4868,
+      "shard": "s_d"
+    },
+    "sym_893d1398ec": {
+      "symbol": "hashTypeTryConversion",
+      "file": "src/t_hash.c",
+      "start_line": 1989,
+      "end_line": 2001,
+      "shard": "s_7"
+    },
+    "sym_89d9527bdd": {
+      "symbol": "queueMultiCommand",
+      "file": "src/multi.c",
+      "start_line": 35,
+      "end_line": 47,
+      "shard": "s_4"
+    },
+    "sym_8b16842cc0": {
+      "symbol": "commandCheckArity",
+      "file": "src/server.c",
+      "start_line": 4669,
+      "end_line": 4679,
+      "shard": "s_5"
+    },
+    "sym_8c307ede6c": {
+      "symbol": "RM_GetThreadSafeContext",
+      "file": "src/module.c",
+      "start_line": 9404,
+      "end_line": 9419,
+      "shard": "s_5"
+    },
+    "sym_8ee5af4a03": {
+      "symbol": "masterTryPartialResynchronization",
+      "file": "src/replication.c",
+      "start_line": 1066,
+      "end_line": 1078,
+      "shard": "s_a"
+    },
+    "sym_90a9eaaba0": {
+      "symbol": "setGenericCommand",
+      "file": "src/t_string.c",
+      "start_line": 103,
+      "end_line": 114,
+      "shard": "s_e"
+    },
+    "sym_913599bf04": {
+      "symbol": "createClient",
+      "file": "src/networking.c",
+      "start_line": 133,
+      "end_line": 147,
+      "shard": "s_6"
+    },
+    "sym_93894c6ece": {
+      "symbol": "dictScanDefrag",
+      "file": "src/dict.c",
+      "start_line": 1640,
+      "end_line": 1652,
+      "shard": "s_b"
+    },
+    "sym_963516d4b5": {
+      "symbol": "hllDenseAdd",
+      "file": "src/hyperloglog.c",
+      "start_line": 515,
+      "end_line": 526,
+      "shard": "s_8"
+    },
+    "sym_97aedf32d3": {
+      "symbol": "_pqsort (Partial QuickSort)",
+      "file": "src/pqsort.c",
+      "start_line": 157,
+      "end_line": 172,
+      "shard": "s_1"
+    },
+    "sym_9bbe3168d2": {
+      "symbol": "handleClientsBlockedOnKeys",
+      "file": "src/blocked.c",
+      "start_line": 373,
+      "end_line": 387,
+      "shard": "s_6"
+    },
+    "sym_9f82164b3e": {
+      "symbol": "luaCallFunction",
+      "file": "src/script_lua.c",
+      "start_line": 1695,
+      "end_line": 1707,
+      "shard": "s_4"
+    },
+    "sym_acb561f814": {
+      "symbol": "createStringObject",
+      "file": "src/object.c",
+      "start_line": 346,
+      "end_line": 354,
+      "shard": "s_d"
+    },
+    "sym_b106854f03": {
+      "symbol": "zunionInterDiffGenericCommand",
+      "file": "src/t_zset.c",
+      "start_line": 3513,
+      "end_line": 3526,
+      "shard": "s_0"
+    },
+    "sym_b2a8834e9e": {
+      "symbol": "execCommand",
+      "file": "src/multi.c",
+      "start_line": 150,
+      "end_line": 159,
+      "shard": "s_4"
+    },
+    "sym_b393f20e48": {
+      "symbol": "sendTrackingMessage",
+      "file": "src/tracking.c",
+      "start_line": 296,
+      "end_line": 310,
+      "shard": "s_e"
+    },
+    "sym_b7b5b809a4": {
+      "symbol": "bitfieldGeneric",
+      "file": "src/bitops.c",
+      "start_line": 2929,
+      "end_line": 2944,
+      "shard": "s_f"
+    },
+    "sym_bc61188287": {
+      "symbol": "trackingRememberKeys",
+      "file": "src/tracking.c",
+      "start_line": 228,
+      "end_line": 243,
+      "shard": "s_c"
+    },
+    "sym_bd22a00a16": {
+      "symbol": "sdshdr8",
+      "file": "src/sds.h",
+      "start_line": 32,
+      "end_line": 43,
+      "shard": "s_1"
+    },
+    "sym_c20db6f580": {
+      "symbol": "activeDefragCycle",
+      "file": "src/defrag.c",
+      "start_line": 2302,
+      "end_line": 2312,
+      "shard": "s_2"
+    },
+    "sym_c3b4666726": {
+      "symbol": "LFUDecrAndReturn",
+      "file": "src/evict.c",
+      "start_line": 312,
+      "end_line": 319,
+      "shard": "s_7"
+    },
+    "sym_c3e80b2615": {
+      "symbol": "processInputBuffer",
+      "file": "src/networking.c",
+      "start_line": 3905,
+      "end_line": 3920,
+      "shard": "s_6"
+    },
+    "sym_c5d6ce10f4": {
+      "symbol": "setTypeCreate",
+      "file": "src/t_set.c",
+      "start_line": 169,
+      "end_line": 180,
+      "shard": "s_1"
+    },
+    "sym_c64c3017a1": {
+      "symbol": "processClientsFromIOThread",
+      "file": "src/iothread.c",
+      "start_line": 688,
+      "end_line": 699,
+      "shard": "s_1"
+    },
+    "sym_c77778a587": {
+      "symbol": "VADD_RedisCommand",
+      "file": "modules/vector-sets/vset.c",
+      "start_line": 623,
+      "end_line": 636,
+      "shard": "s_7"
+    },
+    "sym_c8f3bc700e": {
+      "symbol": "evictionPoolPopulate",
+      "file": "src/evict.c",
+      "start_line": 163,
+      "end_line": 178,
+      "shard": "s_3"
+    },
+    "sym_c910a94b94": {
+      "symbol": "hexpireGenericCommand",
+      "file": "src/t_hash.c",
+      "start_line": 6633,
+      "end_line": 6648,
+      "shard": "s_5"
+    },
+    "sym_cea60a21de": {
+      "symbol": "restoreCommand",
+      "file": "src/cluster.c",
+      "start_line": 272,
+      "end_line": 285,
+      "shard": "s_4"
+    },
+    "sym_cfba8d5b73": {
+      "symbol": "beforeSleep",
+      "file": "src/server.c",
+      "start_line": 2147,
+      "end_line": 2161,
+      "shard": "s_e"
+    },
+    "sym_d0fccd24af": {
+      "symbol": "dictRehash",
+      "file": "src/dict.c",
+      "start_line": 423,
+      "end_line": 437,
+      "shard": "s_c"
+    },
+    "sym_d9012f5703": {
+      "symbol": "moduleLoad",
+      "file": "src/module.c",
+      "start_line": 14112,
+      "end_line": 14127,
+      "shard": "s_c"
+    },
+    "sym_dba2786a0d": {
+      "symbol": "markNodeAsFailingIfNeeded",
+      "file": "src/cluster_legacy.c",
+      "start_line": 1944,
+      "end_line": 1959,
+      "shard": "s_a"
+    },
+    "sym_dedd9e6568": {
+      "symbol": "quicklistPushHead",
+      "file": "src/quicklist.c",
+      "start_line": 619,
+      "end_line": 633,
+      "shard": "s_9"
+    },
+    "sym_e17ae7ae1b": {
+      "symbol": "pubsubSubscribeChannel",
+      "file": "src/pubsub.c",
+      "start_line": 476,
+      "end_line": 490,
+      "shard": "s_d"
+    },
+    "sym_e65ed6253f": {
+      "symbol": "_quicklistNodeAllowInsert",
+      "file": "src/quicklist.c",
+      "start_line": 547,
+      "end_line": 559,
+      "shard": "s_c"
+    },
+    "sym_e7501ed25a": {
+      "symbol": "slowlogPushEntryIfNeeded",
+      "file": "src/slowlog.c",
+      "start_line": 114,
+      "end_line": 126,
+      "shard": "s_0"
+    },
+    "sym_e850efbca9": {
+      "symbol": "hotkeyStatsUpdateCurrentCmd",
+      "file": "src/hotkeys.c",
+      "start_line": 147,
+      "end_line": 162,
+      "shard": "s_9"
+    },
+    "sym_ecc7e2bb8d": {
+      "symbol": "kvstoreScan",
+      "file": "src/kvstore.c",
+      "start_line": 355,
+      "end_line": 370,
+      "shard": "s_7"
+    },
+    "sym_edca654cca": {
+      "symbol": "tryObjectEncodingEx",
+      "file": "src/object.c",
+      "start_line": 988,
+      "end_line": 1000,
+      "shard": "s_4"
+    },
+    "sym_edf81f794d": {
+      "symbol": "zslInsert",
+      "file": "src/t_zset.c",
+      "start_line": 326,
+      "end_line": 339,
+      "shard": "s_4"
+    },
+    "sym_eeb825518e": {
+      "symbol": "sortCommandGeneric",
+      "file": "src/sort.c",
+      "start_line": 639,
+      "end_line": 652,
+      "shard": "s_1"
+    },
+    "sym_ef877c3979": {
+      "symbol": "readQueryFromClient",
+      "file": "src/networking.c",
+      "start_line": 4180,
+      "end_line": 4193,
+      "shard": "s_0"
+    },
+    "sym_efe437a286": {
+      "symbol": "functionLoadCommand",
+      "file": "src/functions.c",
+      "start_line": 1071,
+      "end_line": 1086,
+      "shard": "s_b"
+    },
+    "sym_f3db24955c": {
+      "symbol": "verifyDumpPayload",
+      "file": "src/cluster.c",
+      "start_line": 177,
+      "end_line": 192,
+      "shard": "s_f"
+    },
+    "sym_f50cfad8a7": {
+      "symbol": "performEvictions",
+      "file": "src/evict.c",
+      "start_line": 615,
+      "end_line": 627,
+      "shard": "s_6"
+    },
+    "sym_f580b4e07a": {
+      "symbol": "touchWatchedKey",
+      "file": "src/multi.c",
+      "start_line": 425,
+      "end_line": 437,
+      "shard": "s_d"
+    },
+    "sym_f89e6d0371": {
+      "symbol": "processCommand",
+      "file": "src/server.c",
+      "start_line": 5125,
+      "end_line": 5140,
+      "shard": "s_b"
+    },
+    "sym_f97103d6cb": {
+      "symbol": "zsetAdd",
+      "file": "src/t_zset.c",
+      "start_line": 1885,
+      "end_line": 1899,
+      "shard": "s_6"
+    },
+    "sym_f9c7d76f10": {
+      "symbol": "rdbSaveBackground",
+      "file": "src/rdb.c",
+      "start_line": 2361,
+      "end_line": 2372,
+      "shard": "s_0"
+    },
+    "sym_fd3e4a4652": {
+      "symbol": "connSocketAcceptHandler",
+      "file": "src/socket.c",
+      "start_line": 308,
+      "end_line": 321,
+      "shard": "s_d"
+    },
+    "sym_fe6dc462ed": {
+      "symbol": "redisPopcount",
+      "file": "src/bitops.c",
+      "start_line": 100,
+      "end_line": 112,
+      "shard": "s_9"
+    },
+    "sym_ffee153a89": {
+      "symbol": "writeToClient",
+      "file": "src/networking.c",
+      "start_line": 3038,
+      "end_line": 3052,
+      "shard": "s_c"
+    }
+  }
+}

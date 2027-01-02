@@ -1,0 +1,739 @@
+{
+  "shard_id": "s_2",
+  "symbols": {
+    "sym_169f7bd57c": {
+      "id": "sym_169f7bd57c",
+      "symbol": "serverCron",
+      "file": "src/server.c",
+      "start_line": 1725,
+      "end_line": 1740,
+      "highlight_lines": [
+        1725,
+        1728,
+        1739
+      ],
+      "summary": "单线程周期性管家（默认 `hz 10` 每 100ms 一次，负载高时 `dynamic-hz` 自动提频）：负责客户端空闲超时清退、`databasesCron`（主动过期与空闲渐进 Rehash）、收割结束的 RDB/AOF 子进程，并错峰拉起排队中的后台持久化任务。",
+      "deep_note": "严禁同时跑两个磁盘密集型持久化子进程：若 `BGSAVE` 正在跑时触发了 AOF 自动重写，只置 `aof_rewrite_scheduled = 1` 排队，等 RDB 子进程收工后再拉起。",
+      "lines": [
+        {
+          "no": 1725,
+          "text": "clientsCron();",
+          "spans": [
+            [
+              0,
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1726,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1727,
+          "text": "/* Handle background operations on Redis databases. */",
+          "spans": [
+            [
+              0,
+              54,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1728,
+          "text": "databasesCron();",
+          "spans": [
+            [
+              0,
+              13,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1729,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1730,
+          "text": "backupCron();",
+          "spans": [
+            [
+              0,
+              10,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1731,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1732,
+          "text": "/* Start a scheduled AOF rewrite if this was requested while another state",
+          "spans": [
+            [
+              0,
+              74,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1733,
+          "text": " * prevented it earlier. */",
+          "spans": []
+        },
+        {
+          "no": 1734,
+          "text": "if (!hasActiveChildProcess() &&",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              5,
+              26,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1735,
+          "text": "    server.aof_rewrite_scheduled &&",
+          "spans": []
+        },
+        {
+          "no": 1736,
+          "text": "    !backupIsInProgress() &&",
+          "spans": [
+            [
+              5,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1737,
+          "text": "    !aofRewriteLimited())",
+          "spans": [
+            [
+              5,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1738,
+          "text": "{",
+          "spans": []
+        },
+        {
+          "no": 1739,
+          "text": "    rewriteAppendOnlyFileBackground();",
+          "spans": [
+            [
+              4,
+              35,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1740,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_5277a1f1b1",
+          "symbol": "activeExpireCycle",
+          "shard": "s_0",
+          "scent": "驱动 SLOW 模式主动过期键巡检"
+        },
+        {
+          "to": "sym_4ab628529e",
+          "symbol": "rewriteAppendOnlyFileBackground",
+          "shard": "s_7",
+          "scent": "无活跃子进程时拉起排队的 MP-AOF 重写"
+        }
+      ]
+    },
+    "sym_667220000b": {
+      "id": "sym_667220000b",
+      "symbol": "clusterHandleSlaveFailover",
+      "file": "src/cluster_legacy.c",
+      "start_line": 4600,
+      "end_line": 4615,
+      "highlight_lines": [
+        4601,
+        4606,
+        4610
+      ],
+      "summary": "Cluster 从库自举故障转移核心公式：`failover_auth_time = now + 500ms + random(0..500ms) + rank * 1000ms`！前 500ms 等 `FAIL` 消息传遍全集群主节点；`rank = 0` 的最新从库最先广播 `FAILOVER_AUTH_REQUEST` 拉票，凑够过半数主节点选票即篡位接管槽位！（手动无损切换 `CLUSTER FAILOVER` 则 0 延迟直飞！）",
+      "deep_note": "如果 `rank = 0` 的从库拉票成功晋升，落后 1000ms 的 `rank = 1` 兄弟从库还没来得及张嘴就已经收到新主广播乖乖归顺了，极大降低了分票流选概率（Redis 8.12 更在 PR `#16534/#16559` 进一步错峰多主同时宕机时的选举冲突）！",
+      "lines": [
+        {
+          "no": 4600,
+          "text": "if (auth_age > auth_retry_time) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4601,
+          "text": "    server.cluster->failover_auth_time = mstime() +",
+          "spans": [
+            [
+              41,
+              47,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4602,
+          "text": "        500 + /* Fixed delay of 500 milliseconds, let FAIL msg propagate. */",
+          "spans": [
+            [
+              8,
+              11,
+              5
+            ],
+            [
+              14,
+              76,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4603,
+          "text": "        random() % 500; /* Random delay between 0 and 500 milliseconds. */",
+          "spans": [
+            [
+              8,
+              14,
+              2
+            ],
+            [
+              19,
+              22,
+              5
+            ],
+            [
+              24,
+              74,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4604,
+          "text": "    server.cluster->failover_auth_count = 0;",
+          "spans": [
+            [
+              42,
+              43,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4605,
+          "text": "    server.cluster->failover_auth_sent = 0;",
+          "spans": [
+            [
+              41,
+              42,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4606,
+          "text": "    server.cluster->failover_auth_rank = clusterGetSlaveRank();",
+          "spans": [
+            [
+              41,
+              60,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4607,
+          "text": "    /* We add another delay that is proportional to the slave rank.",
+          "spans": [
+            [
+              4,
+              67,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4608,
+          "text": "     * Specifically 1 second * rank. This way slaves that have a probably",
+          "spans": [
+            [
+              20,
+              21,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4609,
+          "text": "     * less updated replication offset, are penalized. */",
+          "spans": []
+        },
+        {
+          "no": 4610,
+          "text": "    server.cluster->failover_auth_time +=",
+          "spans": []
+        },
+        {
+          "no": 4611,
+          "text": "        server.cluster->failover_auth_rank * 1000;",
+          "spans": [
+            [
+              45,
+              49,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4612,
+          "text": "    /* However if this is a manual failover, no delay is needed. */",
+          "spans": [
+            [
+              4,
+              67,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4613,
+          "text": "    if (server.cluster->mf_end) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4614,
+          "text": "        server.cluster->failover_auth_time = mstime();",
+          "spans": [
+            [
+              45,
+              51,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4615,
+          "text": "        server.cluster->failover_auth_rank = 0;",
+          "spans": [
+            [
+              45,
+              46,
+              5
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_5bf391fddf",
+          "symbol": "clusterSendFailoverAuthIfNeeded",
+          "shard": "s_6",
+          "scent": "向全集群存活主节点请求当前配置纪元 currentEpoch 的唯一选票"
+        }
+      ]
+    },
+    "sym_870b5cb0ff": {
+      "id": "sym_870b5cb0ff",
+      "symbol": "intsetUpgradeAndAdd",
+      "file": "src/intset.c",
+      "start_line": 171,
+      "end_line": 185,
+      "highlight_lines": [
+        173,
+        179,
+        183
+      ],
+      "summary": "`intset` 位宽按需升级：原本全存 `int16_t` 时每个数字仅占 2 字节；一旦插入一个 `100000`（需 `int32_t`），才 `realloc` 翻倍并**从后往前逆向搬移**原有元素（防止正向搬移覆盖尚未读出的旧数据）！",
+      "deep_note": "由于导致升级的这个新数字必定比原数组所有数都大（插在最尾）或都小（插在最头），函数直接通过 `prepend` 头尾一步就位，连二分查找都省了。",
+      "lines": [
+        {
+          "no": 171,
+          "text": "/* First set new encoding and resize */",
+          "spans": [
+            [
+              0,
+              39,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 172,
+          "text": "is->encoding = intrev32ifbe(newenc);",
+          "spans": [
+            [
+              15,
+              27,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 173,
+          "text": "is = intsetResize(is,intrev32ifbe(is->length)+1);",
+          "spans": [
+            [
+              5,
+              17,
+              2
+            ],
+            [
+              21,
+              33,
+              2
+            ],
+            [
+              46,
+              47,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 174,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 175,
+          "text": "/* Upgrade back-to-front so we don't overwrite values.",
+          "spans": [
+            [
+              0,
+              54,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 176,
+          "text": " * Note that the \"prepend\" variable is used to make sure we have an empty",
+          "spans": [
+            [
+              17,
+              26,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 177,
+          "text": " * space at either the beginning or the end of the intset. */",
+          "spans": []
+        },
+        {
+          "no": 178,
+          "text": "while(length--)",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 179,
+          "text": "    _intsetSet(is,length+prepend,_intsetGetEncoded(is,length,curenc));",
+          "spans": [
+            [
+              4,
+              14,
+              2
+            ],
+            [
+              33,
+              50,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 180,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 181,
+          "text": "/* Set the value at the beginning or the end. */",
+          "spans": [
+            [
+              0,
+              48,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 182,
+          "text": "if (prepend)",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 183,
+          "text": "    _intsetSet(is,0,value);",
+          "spans": [
+            [
+              4,
+              14,
+              2
+            ],
+            [
+              18,
+              19,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 184,
+          "text": "else",
+          "spans": [
+            [
+              0,
+              4,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 185,
+          "text": "    _intsetSet(is,intrev32ifbe(is->length),value);",
+          "spans": [
+            [
+              4,
+              14,
+              2
+            ],
+            [
+              18,
+              30,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_fe6dc462ed",
+          "symbol": "redisPopcount",
+          "shard": "s_9",
+          "scent": "当集合场景为亿级连续数字用户签到打卡时，进一步降维至 Bitmap 位运算"
+        }
+      ]
+    },
+    "sym_c20db6f580": {
+      "id": "sym_c20db6f580",
+      "symbol": "activeDefragCycle",
+      "file": "src/defrag.c",
+      "start_line": 2302,
+      "end_line": 2312,
+      "highlight_lines": [
+        2303,
+        2309,
+        2311
+      ],
+      "summary": "免重启在线内存碎片整理（`activedefrag yes`）：当大量变长键值修改或删掉巨型缓存后，`used_memory` 降了但操作系统物理驻留集 `used_memory_rss` 居高不下（`mem_fragmentation_ratio > 1.5`），主线程在严格限定 CPU 占比（如 `1%~25%`）窗口内渐进扫描字典与容器，借助 `jemalloc` 询问哪些指针落在高碎片页，分配紧凑新页拷过去并替换指针，让整块空闲物理页归还操作系统！",
+      "deep_note": "注意：若 `mem_fragmentation_ratio < 1.0`（即物理 RSS 竟然比 Redis 申请的 `used_memory` 还小），说明**部分 Redis 内存已经被操作系统挤进磁盘 Swap 交换分区了**！一旦内存数据库落入磁盘 Swap，每次读写都会慢上万倍，必须立即扩容或禁用 Swap 切流抢救！",
+      "lines": [
+        {
+          "no": 2302,
+          "text": "void activeDefragCycle(void) {",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              5,
+              22,
+              2
+            ],
+            [
+              23,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2303,
+          "text": "    if (!server.active_defrag_enabled) return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              39,
+              45,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 2304,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2305,
+          "text": "    /* Defrag gets paused while a child process is active. So there's no point in starting a new",
+          "spans": [
+            [
+              4,
+              96,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 2306,
+          "text": "     * cycle or adjusting the CPU percentage for an existing cycle. */",
+          "spans": [
+            [
+              30,
+              33,
+              3
+            ],
+            [
+              45,
+              48,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 2307,
+          "text": "    if (hasActiveChildProcess()) return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              29,
+              2
+            ],
+            [
+              33,
+              39,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 2308,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2309,
+          "text": "    computeDefragCycles();",
+          "spans": [
+            [
+              4,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2310,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2311,
+          "text": "    if (server.active_defrag_running > 0 && !defragIsRunning()) beginDefragCycle();",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              39,
+              40,
+              5
+            ],
+            [
+              45,
+              60,
+              2
+            ],
+            [
+              64,
+              80,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2312,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_93894c6ece",
+          "symbol": "dictScanDefrag",
+          "shard": "s_b",
+          "scent": "通过游标分批扫描键值指针原地完成高碎片页腾挪"
+        }
+      ]
+    }
+  }
+}

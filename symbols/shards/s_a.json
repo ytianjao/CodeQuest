@@ -1,0 +1,548 @@
+{
+  "shard_id": "s_a",
+  "symbols": {
+    "sym_18a36d6b3a": {
+      "id": "sym_18a36d6b3a",
+      "symbol": "zslInsertNode",
+      "file": "src/t_zset.c",
+      "start_line": 275,
+      "end_line": 286,
+      "highlight_lines": [
+        279,
+        281,
+        284
+      ],
+      "summary": "`ZRANK` 为什么能 `O(log N)` 算出某人排第几名？跳表每条前进指针 `level[i].forward` 旁都存着一个整数跨度 **`span`**（代表这一步跳过了多少个底层节点）：自顶向下查找时顺路把走过的 `span` 加进 `rank[i]`，找到目标瞬间排名就已经算出来了！",
+      "deep_note": "如果用红黑树实现 `ZRANK`，还必须在每个树节点额外维护子树大小 `size` 并在每次左旋右旋调整平衡时逐层重算回溯，代码复杂度远高于跳表 `span`！",
+      "lines": [
+        {
+          "no": 275,
+          "text": "/* Find the position where this node should be inserted */",
+          "spans": [
+            [
+              0,
+              58,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 276,
+          "text": "x = zsl->header;",
+          "spans": []
+        },
+        {
+          "no": 277,
+          "text": "for (i = zsl->level-1; i >= 0; i--) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              20,
+              21,
+              5
+            ],
+            [
+              28,
+              29,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 278,
+          "text": "    /* store rank that is crossed to reach the insert position */",
+          "spans": [
+            [
+              4,
+              65,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 279,
+          "text": "    rank[i] = i == (zsl->level-1) ? 0 : rank[i+1];",
+          "spans": [
+            [
+              31,
+              32,
+              5
+            ],
+            [
+              36,
+              37,
+              5
+            ],
+            [
+              47,
+              48,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 280,
+          "text": "    while (zslCompareWithNode(score, ele, x->level[i].forward) > 0) {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              11,
+              29,
+              2
+            ],
+            [
+              65,
+              66,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 281,
+          "text": "        rank[i] += zslGetNodeSpanAtLevel(x, i);",
+          "spans": [
+            [
+              19,
+              40,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 282,
+          "text": "        x = x->level[i].forward;",
+          "spans": []
+        },
+        {
+          "no": 283,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 284,
+          "text": "    update[i] = x;",
+          "spans": []
+        },
+        {
+          "no": 285,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 286,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_24bd4bd165",
+          "symbol": "geoaddCommand",
+          "shard": "s_9",
+          "scent": "直接复用于支撑 GEO 附近的人经纬度索引底层"
+        }
+      ]
+    },
+    "sym_8ee5af4a03": {
+      "id": "sym_8ee5af4a03",
+      "symbol": "masterTryPartialResynchronization",
+      "file": "src/replication.c",
+      "start_line": 1066,
+      "end_line": 1078,
+      "highlight_lines": [
+        1067,
+        1068,
+        1069
+      ],
+      "summary": "`PSYNC2` 断点增量复制裁判：同时比对主库当前 `replid` 与**故障晋升前继承自老主库的 `replid2`**（且不晚于切换位点 `second_replid_offset`），再核对从库汇报的 `psync_offset` 是否仍在全局共享环形积压缓冲 `repl_backlog` 窗口内——命中则发 `+CONTINUE` 仅补发断连差量字节！",
+      "deep_note": "两大救命设计：① 双 `replid` 让哨兵切主后其余兄弟从库改认新主时无需全量重传 RDB；② 全局共享复制缓冲区（PR `#9166`）让 5 个从库与 `repl_backlog` 共享同一份底层引用计数内存块，终结了早年 `N + 1` 倍复制缓冲内存爆炸；生产务必把 `repl-backlog-size` 调大到能覆盖数分钟网络闪断峰值写流量！",
+      "lines": [
+        {
+          "no": 1066,
+          "text": "/* We still have the data our slave is asking for? */",
+          "spans": [
+            [
+              0,
+              53,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1067,
+          "text": "if (!server.repl_backlog ||",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1068,
+          "text": "    psync_offset < server.repl_backlog->offset ||",
+          "spans": []
+        },
+        {
+          "no": 1069,
+          "text": "    psync_offset > (server.repl_backlog->offset + server.repl_backlog->histlen))",
+          "spans": []
+        },
+        {
+          "no": 1070,
+          "text": "{",
+          "spans": []
+        },
+        {
+          "no": 1071,
+          "text": "    serverLog(LL_NOTICE,",
+          "spans": [
+            [
+              4,
+              13,
+              2
+            ],
+            [
+              14,
+              23,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1072,
+          "text": "        \"Unable to partial resync with replica %s for lack of backlog (Replica request was: %lld).\", replicationGetSlaveName(c), psync_offset);",
+          "spans": [
+            [
+              8,
+              99,
+              4
+            ],
+            [
+              101,
+              124,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1073,
+          "text": "    if (psync_offset > server.master_repl_offset) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1074,
+          "text": "        serverLog(LL_WARNING,",
+          "spans": [
+            [
+              8,
+              17,
+              2
+            ],
+            [
+              18,
+              28,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1075,
+          "text": "            \"Warning: replica %s tried to PSYNC with an offset that is greater than the master replication offset.\", replicationGetSlaveName(c));",
+          "spans": [
+            [
+              12,
+              115,
+              4
+            ],
+            [
+              117,
+              140,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1076,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1077,
+          "text": "    goto need_full_resync;",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1078,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_88e2ae645f",
+          "symbol": "sentinelCheckObjectivelyDown",
+          "shard": "s_d",
+          "scent": "主库失联时由独立哨兵集群接管故障探测与选主切换"
+        }
+      ]
+    },
+    "sym_dba2786a0d": {
+      "id": "sym_dba2786a0d",
+      "symbol": "markNodeAsFailingIfNeeded",
+      "file": "src/cluster_legacy.c",
+      "start_line": 1944,
+      "end_line": 1959,
+      "highlight_lines": [
+        1944,
+        1952,
+        1959
+      ],
+      "summary": "《设计与实现》第 17 章无哨兵集群故障确认：单节点 PING 超时先标疑似下线 `PFAIL`；通过 Gossip 心跳收集其他主节点发来的下线报告，唯有赞同主节点数达到全集群主节点**严格过半数 `(size / 2) + 1`** 时，才翻转为客观 `FAIL` 并全网广播 `FAIL` 包！",
+      "deep_note": "注意：在 Cluster 中只有持有槽位的 **Master 主节点** 才拥有判定 `FAIL` 和给从库晋升投票的选票权，从节点没有投票权！这也是为什么一个最小高可用 Redis Cluster **至少需要 3 主 3 从（6 个实例）**——如果只有 2 个主节点，挂掉 1 个后剩 1 个永远凑不够 `2/2 + 1 = 2` 票过半数，无法自动故障切换！",
+      "lines": [
+        {
+          "no": 1944,
+          "text": "int needed_quorum = (server.cluster->size / 2) + 1;",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              44,
+              45,
+              5
+            ],
+            [
+              49,
+              50,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1945,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1946,
+          "text": "if (!nodeTimedOut(node)) return; /* We can reach it. */",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              5,
+              17,
+              2
+            ],
+            [
+              25,
+              31,
+              1
+            ],
+            [
+              33,
+              55,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1947,
+          "text": "if (nodeFailed(node)) return; /* Already FAILing. */",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              14,
+              2
+            ],
+            [
+              22,
+              28,
+              1
+            ],
+            [
+              30,
+              52,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1948,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1949,
+          "text": "failures = clusterNodeFailureReportsCount(node);",
+          "spans": [
+            [
+              11,
+              41,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1950,
+          "text": "/* Also count myself as a voter if I'm a master. */",
+          "spans": [
+            [
+              0,
+              51,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1951,
+          "text": "if (clusterNodeIsMaster(myself)) failures++;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1952,
+          "text": "if (failures < needed_quorum) return; /* No weak agreement from masters. */",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              30,
+              36,
+              1
+            ],
+            [
+              38,
+              75,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1953,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1954,
+          "text": "serverLog(LL_NOTICE,",
+          "spans": [
+            [
+              0,
+              9,
+              2
+            ],
+            [
+              10,
+              19,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1955,
+          "text": "    \"Marking node %.40s (%s) as failing (quorum reached).\", node->name, node->human_nodename);",
+          "spans": [
+            [
+              4,
+              58,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1956,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1957,
+          "text": "/* Mark the node as failing. */",
+          "spans": [
+            [
+              0,
+              31,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1958,
+          "text": "node->flags &= ~CLUSTER_NODE_PFAIL;",
+          "spans": [
+            [
+              16,
+              34,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1959,
+          "text": "node->flags |= CLUSTER_NODE_FAIL;",
+          "spans": [
+            [
+              15,
+              32,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_60f3f62d8f",
+          "symbol": "clusterGetSlaveRank",
+          "shard": "s_6",
+          "scent": "主节点广播 FAIL 后，其麾下从节点立即核算自身数据新旧排名准备竞选"
+        }
+      ]
+    }
+  }
+}

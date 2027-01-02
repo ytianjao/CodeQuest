@@ -1,0 +1,1549 @@
+{
+  "shard_id": "s_0",
+  "symbols": {
+    "sym_11c1672654": {
+      "id": "sym_11c1672654",
+      "symbol": "expireIfNeeded",
+      "file": "src/db.c",
+      "start_line": 3176,
+      "end_line": 3189,
+      "highlight_lines": [
+        3177,
+        3178,
+        3188
+      ],
+      "summary": "双轨过期第一轨（读写前惰性拦截）与主从一致性生死线：**主库**发现过期立即物理删除（或 `lazyfree` 异步删）并向从库和 AOF 显式广播一条 `DEL`；**从库绝不擅自物理删除任何过期键**——面对客户端读请求只返回 `KEY_EXPIRED` 逻辑隐藏，面对主库复制流（`CLIENT_MASTER`）则无条件放行听主库号令！",
+      "deep_note": "如果允许从库按自己的机器时钟擅自物理删键，几十毫秒时钟漂移就会导致主从数据与 Lua 分支彻底分裂（见历史 PR `#9572` / `#16219`）！",
+      "lines": [
+        {
+          "no": 3176,
+          "text": "if (server.masterhost != NULL || server.cluster_enabled) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              25,
+              29,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3177,
+          "text": "    if (server.current_client && (server.current_client->flags & CLIENT_MASTER)) return KEY_VALID;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              65,
+              78,
+              3
+            ],
+            [
+              81,
+              87,
+              1
+            ],
+            [
+              88,
+              97,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3178,
+          "text": "    if (server.masterhost != NULL && !(flags & EXPIRE_FORCE_DELETE_EXPIRED)) return KEY_EXPIRED;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              29,
+              33,
+              3
+            ],
+            [
+              47,
+              74,
+              3
+            ],
+            [
+              77,
+              83,
+              1
+            ],
+            [
+              84,
+              95,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3179,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 3180,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 3181,
+          "text": "/* Check if user configuration disables lazy-expire deletions in current state.",
+          "spans": [
+            [
+              0,
+              79,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3182,
+          "text": " * This will only apply if the server doesn't mandate key deletion to operate correctly (write commands). */",
+          "spans": [
+            [
+              24,
+              26,
+              1
+            ],
+            [
+              43,
+              108,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 3183,
+          "text": "if (!(flags & EXPIRE_FORCE_DELETE_EXPIRED) && !confAllowsExpireDel())",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              14,
+              41,
+              3
+            ],
+            [
+              47,
+              66,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3184,
+          "text": "    return KEY_EXPIRED;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              22,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3185,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 3186,
+          "text": "/* In some cases we're explicitly instructed to return an indication of a",
+          "spans": [
+            [
+              0,
+              73,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3187,
+          "text": " * missing key without actually deleting it, even on masters. */",
+          "spans": []
+        },
+        {
+          "no": 3188,
+          "text": "if (flags & EXPIRE_AVOID_DELETE_EXPIRED)",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              12,
+              39,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3189,
+          "text": "    return KEY_EXPIRED;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              22,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_5277a1f1b1",
+          "symbol": "activeExpireCycle",
+          "shard": "s_0",
+          "scent": "搭配周期性主动抽样清理冷过期键防内存暗漏"
+        }
+      ]
+    },
+    "sym_259854b500": {
+      "id": "sym_259854b500",
+      "symbol": "hnsw_search_with_filter",
+      "file": "modules/vector-sets/hnsw.c",
+      "start_line": 1236,
+      "end_line": 1250,
+      "highlight_lines": [
+        1237,
+        1241,
+        1247
+      ],
+      "summary": "HNSW（分层导航小世界图）检索核心（神似二维空间的“跳表”！）：先在顶层稀疏高速公路用 `ef=1` 贪心俯冲快速逼近目标街区，落到底层第 0 层稠密图后展开 `ef=k` 候选束搜索，并**在图游走每一步内联执行 `FILTER` 谓词剪枝**！",
+      "deep_note": "两大硬核工程优化：① 传统图搜索每次查询要 `malloc/memset` 一张百万节点的 `visited` 位图，antirez 在每个节点内嵌了 32 个线程槽的递增纪元号 `visited_epoch[slot]`，实现**零内存分配的多达 32 路多线程无锁并发图检索**；② **边走图边过滤（In-Graph Filtering）** 彻底解决了传统“先搜 Top 10 再按条件过滤结果变成 0 条”的后置过滤饥饿难题！",
+      "lines": [
+        {
+          "no": 1236,
+          "text": "for (int lc = index->max_level; lc > 0; lc--) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              8,
+              3
+            ],
+            [
+              37,
+              38,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1237,
+          "text": "    pqueue *results = search_layer(index, &query, curr_ep, 1, lc, slot);",
+          "spans": [
+            [
+              22,
+              34,
+              2
+            ],
+            [
+              59,
+              60,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1238,
+          "text": "    if (!results) continue;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              18,
+              26,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1239,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1240,
+          "text": "    if (results->count > 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              25,
+              26,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1241,
+          "text": "        curr_ep = pq_get_node(results,0);",
+          "spans": [
+            [
+              18,
+              29,
+              2
+            ],
+            [
+              38,
+              39,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1242,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1243,
+          "text": "    pq_free(results);",
+          "spans": [
+            [
+              4,
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1244,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 1245,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1246,
+          "text": "/* Search bottom layer (the most densely populated) with ef = k */",
+          "spans": [
+            [
+              0,
+              66,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1247,
+          "text": "pqueue *results = search_layer_with_filter(",
+          "spans": [
+            [
+              18,
+              42,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1248,
+          "text": "                    index, &query, curr_ep, k, 0, slot, filter_callback,",
+          "spans": [
+            [
+              47,
+              48,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1249,
+          "text": "                    filter_privdata, max_candidates);",
+          "spans": []
+        },
+        {
+          "no": 1250,
+          "text": "if (!results) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_18a36d6b3a",
+          "symbol": "zslInsertNode",
+          "shard": "s_a",
+          "scent": "与一维有序跳表 ZSet 共享『高层稀疏远跳、底层精细局部搜索』的算法美学"
+        }
+      ]
+    },
+    "sym_396c0bf471": {
+      "id": "sym_396c0bf471",
+      "symbol": "rioWrite",
+      "file": "src/rio.h",
+      "start_line": 123,
+      "end_line": 137,
+      "highlight_lines": [
+        126,
+        127,
+        128
+      ],
+      "summary": "Redis I/O 统一流抽象层（`RIO`）：将内存 SDS 缓冲（`DUMP`）、本地磁盘文件（`BGSAVE` 带 `autosync` 防大块脏页冲垮磁盘）、管道与主从多路无盘 Socket 全部抽象为同一个 `rioWrite`，并在每次分块写入时顺手调用 `update_cksum` 增量算出 64 位 `CRC64` 校验和！",
+      "deep_note": "一套 `rdbSaveObject` 序列化代码一字不改就能同时干『落盘 RDB、无盘主从直传 Socket、单键 DUMP 导出、集群在线 MIGRATE 迁键』四件事，C 语言面向对象接口设计的教科书典范（Redis 8 更用 `PCLMULQDQ` 指令集硬件加速了 CRC64 PR `#15732`）！",
+      "lines": [
+        {
+          "no": 123,
+          "text": "static inline size_t rioWrite(rio *r, const void *buf, size_t len) {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              13,
+              1
+            ],
+            [
+              14,
+              20,
+              3
+            ],
+            [
+              21,
+              29,
+              2
+            ],
+            [
+              38,
+              43,
+              3
+            ],
+            [
+              44,
+              48,
+              3
+            ],
+            [
+              55,
+              61,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 124,
+          "text": "    if (r->flags & (RIO_FLAG_WRITE_ERROR)) return 0;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              20,
+              40,
+              3
+            ],
+            [
+              43,
+              49,
+              1
+            ],
+            [
+              50,
+              51,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 125,
+          "text": "    while (len) {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 126,
+          "text": "        size_t bytes_to_write = (r->max_processing_chunk && r->max_processing_chunk < len) ? r->max_processing_chunk : len;",
+          "spans": [
+            [
+              8,
+              14,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 127,
+          "text": "        if (r->update_cksum) r->update_cksum(r,buf,bytes_to_write);",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              32,
+              44,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 128,
+          "text": "        if (r->write(r,buf,bytes_to_write) == 0) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              15,
+              20,
+              2
+            ],
+            [
+              46,
+              47,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 129,
+          "text": "            r->flags |= RIO_FLAG_WRITE_ERROR;",
+          "spans": [
+            [
+              24,
+              44,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 130,
+          "text": "            return 0;",
+          "spans": [
+            [
+              12,
+              18,
+              1
+            ],
+            [
+              19,
+              20,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 131,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 132,
+          "text": "        buf = (char*)buf + bytes_to_write;",
+          "spans": [
+            [
+              15,
+              19,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 133,
+          "text": "        len -= bytes_to_write;",
+          "spans": []
+        },
+        {
+          "no": 134,
+          "text": "        r->processed_bytes += bytes_to_write;",
+          "spans": []
+        },
+        {
+          "no": 135,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 136,
+          "text": "    return 1;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              12,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 137,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_f3db24955c",
+          "symbol": "verifyDumpPayload",
+          "shard": "s_f",
+          "scent": "写入末尾封入 RDB 版本号与 8 字节小端 CRC64 供目标端验真"
+        }
+      ]
+    },
+    "sym_5277a1f1b1": {
+      "id": "sym_5277a1f1b1",
+      "symbol": "activeExpireCycle",
+      "file": "src/expire.c",
+      "start_line": 446,
+      "end_line": 455,
+      "highlight_lines": [
+        446,
+        447
+      ],
+      "summary": "双轨过期第二轨（时间受限主动抽样）：在 `serverCron`（SLOW 模式）与 `beforeSleep`（FAST 模式）中渐进抽样带 TTL 的子字典——本批过期率高于阈值（10%）则继续抽下一批，但一旦耗满微秒级 CPU 时间红线（最高占 25% CPU）立即刹车让路！",
+      "deep_note": "注意：如果业务把 200 万个活动 Key 设在同一秒零点集中到期，即便有 25% CPU 上限，主线程每轮循环也都会打满过期时间片引发线上 P99 尖刺，因此业务 TTL 必须加随机抖动打散！",
+      "lines": [
+        {
+          "no": 446,
+          "text": "while (data.sampled < num && checked_buckets < max_buckets) {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 447,
+          "text": "    db->expires_cursor = kvstoreScan(db->expires, db->expires_cursor, -1, expireScanCallback, expirySamplingShouldSkipDict, &data);",
+          "spans": [
+            [
+              25,
+              36,
+              2
+            ],
+            [
+              71,
+              72,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 448,
+          "text": "    if (db->expires_cursor == 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              30,
+              31,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 449,
+          "text": "        db_done = 1;",
+          "spans": [
+            [
+              18,
+              19,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 450,
+          "text": "        break;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 451,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 452,
+          "text": "    checked_buckets++;",
+          "spans": []
+        },
+        {
+          "no": 453,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 454,
+          "text": "total_expired += data.expired;",
+          "spans": []
+        },
+        {
+          "no": 455,
+          "text": "total_sampled += data.sampled;",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ecc7e2bb8d",
+          "symbol": "kvstoreScan",
+          "shard": "s_7",
+          "scent": "基于无状态游标渐进遍历各非空槽的 expires 字典"
+        }
+      ]
+    },
+    "sym_b106854f03": {
+      "id": "sym_b106854f03",
+      "symbol": "zunionInterDiffGenericCommand",
+      "file": "src/t_zset.c",
+      "start_line": 3513,
+      "end_line": 3526,
+      "highlight_lines": [
+        3520,
+        3523,
+        3524
+      ],
+      "summary": "《使用手册》多维加权排行榜与社交信息流聚合器（`ZINTERSTORE / ZUNIONSTORE`）：先将输入集合**按基数从小到大排序**加速求交，再对每个成员分数乘上 `WEIGHTS` 权重系数并按 `SUM / MIN / MAX` 聚合（如：`综合热度 = 点赞榜×1 + 评论榜×3 + 转发榜×5`）！",
+      "deep_note": "Redis 8.12 更针对全新的紧凑 B+ 树 ZSet 做了批量哈希探查加速（PR `#16259`），并对临时结果集支持 `lazyfree` 异步销毁（PR `#12229`）。",
+      "lines": [
+        {
+          "no": 3513,
+          "text": "    if (src[j].subject == src[0].subject) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              30,
+              31,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3514,
+          "text": "        value = zuiWeightedScore(zval.score, src[j].weight, aggregate);",
+          "spans": [
+            [
+              16,
+              32,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3515,
+          "text": "        zunionInterAggregate(&score,value,aggregate);",
+          "spans": [
+            [
+              8,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3516,
+          "text": "        continue;",
+          "spans": [
+            [
+              8,
+              16,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3517,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 3518,
+          "text": "    /* ZINTERCARD needs membership only. */",
+          "spans": [
+            [
+              4,
+              43,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3519,
+          "text": "    double *target = cardinality_only ? NULL : &value;",
+          "spans": [
+            [
+              4,
+              10,
+              3
+            ],
+            [
+              40,
+              44,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3520,
+          "text": "    int found = zuiFind(&src[j], &zval, target, reuse_hash);",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ],
+            [
+              16,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3521,
+          "text": "    if (!found) break;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              16,
+              21,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3522,
+          "text": "    if (!cardinality_only) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3523,
+          "text": "        value = zuiWeightedScore(value, src[j].weight, aggregate);",
+          "spans": [
+            [
+              16,
+              32,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3524,
+          "text": "        zunionInterAggregate(&score,value,aggregate);",
+          "spans": [
+            [
+              8,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3525,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 3526,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_f97103d6cb",
+          "symbol": "zsetAdd",
+          "shard": "s_6",
+          "scent": "将聚合计算出的新排行榜写入目标键缓存供前端高频分页拉取"
+        }
+      ]
+    },
+    "sym_e7501ed25a": {
+      "id": "sym_e7501ed25a",
+      "symbol": "slowlogPushEntryIfNeeded",
+      "file": "src/slowlog.c",
+      "start_line": 114,
+      "end_line": 126,
+      "highlight_lines": [
+        116,
+        117,
+        121
+      ],
+      "summary": "线上排障最大的认知盲区：`SLOWLOG` 统计的 `duration` **仅仅是单线程在内存里执行 `c->cmd->proc(c)` 那一步的纯 CPU 时间**！它**完全不包含**：客户端排队等待前序慢动作的时间、网络收发与协议解析、`beforeSleep` 里的 **AOF `fsync` 磁盘锁阻塞**、`serverCron` 里的 **`fork()` 页表拷贝耗时**、集中主动过期 `activeExpireCycle` 以及操作系统 **Swap 换页**！",
+      "deep_note": "这就是为什么高级面试官最爱问：*『业务监控报 Redis 超时飙到 500ms，但 `SLOWLOG GET` 一条记录都没有，你按什么顺序排查？』*——不懂 `slowlogPushEntryIfNeeded` 的计时边界就永远答不到点子上！",
+      "lines": [
+        {
+          "no": 114,
+          "text": "int slowlogPushEntryIfNeeded(client *c, robj **argv, int argc, long long duration,",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              4,
+              28,
+              2
+            ],
+            [
+              29,
+              35,
+              3
+            ],
+            [
+              40,
+              44,
+              3
+            ],
+            [
+              53,
+              56,
+              3
+            ],
+            [
+              63,
+              67,
+              3
+            ],
+            [
+              68,
+              72,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 115,
+          "text": "                              long long cpu_duration) {",
+          "spans": [
+            [
+              30,
+              34,
+              3
+            ],
+            [
+              35,
+              39,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 116,
+          "text": "    if (slowlogWouldLog(duration)) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 117,
+          "text": "        listAddNodeHead(server.slowlog,",
+          "spans": [
+            [
+              8,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 118,
+          "text": "                        slowlogCreateEntry(c,argv,argc,duration,cpu_duration));",
+          "spans": [
+            [
+              24,
+              42,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 119,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 120,
+          "text": "        /* Remove old entries if needed. */",
+          "spans": [
+            [
+              8,
+              43,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 121,
+          "text": "        while (listLength(server.slowlog) > server.slowlog_max_len)",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              15,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 122,
+          "text": "            listDelNode(server.slowlog,listLast(server.slowlog));",
+          "spans": [
+            [
+              12,
+              23,
+              2
+            ],
+            [
+              39,
+              47,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 123,
+          "text": "        return 1;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              16,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 124,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 125,
+          "text": "    return 0;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              12,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 126,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_c20db6f580",
+          "symbol": "activeDefragCycle",
+          "shard": "s_2",
+          "scent": "排查内存碎片率 mem_fragmentation_ratio > 1.5 时的在线碎片整理"
+        }
+      ]
+    },
+    "sym_ef877c3979": {
+      "id": "sym_ef877c3979",
+      "symbol": "readQueryFromClient",
+      "file": "src/networking.c",
+      "start_line": 4180,
+      "end_line": 4193,
+      "highlight_lines": [
+        4181,
+        4185,
+        4192
+      ],
+      "summary": "读取 Socket 字节进 `querybuf` 并严查输入缓冲上限（普通连接 1GB、未登录连接 1MB 铁律，且计入 MULTI 排队参数总和），超限立即异步断连防 OOM。",
+      "deep_note": "将 `c->mstate.argv_len_sums` 一并纳入阈值计算，堵死了利用 MULTI 无限攒大参数绕过 `querybuf` 水位线的内存炸弹漏洞。",
+      "lines": [
+        {
+          "no": 4180,
+          "text": "     * For unauthenticated clients, the query buffer cannot exceed 1MB at most. */",
+          "spans": [
+            [
+              67,
+              68,
+              5
+            ],
+            [
+              68,
+              70,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4181,
+          "text": "    (c->mstate.argv_len_sums + sdslen(c->querybuf) > server.client_max_querybuf_len ||",
+          "spans": [
+            [
+              31,
+              37,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4182,
+          "text": "     (c->mstate.argv_len_sums + sdslen(c->querybuf) > 1024*1024 && authRequired(c))))",
+          "spans": [
+            [
+              32,
+              38,
+              2
+            ],
+            [
+              54,
+              58,
+              5
+            ],
+            [
+              59,
+              63,
+              5
+            ],
+            [
+              67,
+              79,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4183,
+          "text": "{",
+          "spans": []
+        },
+        {
+          "no": 4184,
+          "text": "    c->read_error = CLIENT_READ_REACHED_MAX_QUERYBUF;",
+          "spans": [
+            [
+              20,
+              52,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4185,
+          "text": "    freeClientAsync(c);",
+          "spans": [
+            [
+              4,
+              19,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4186,
+          "text": "    atomicIncr(server.stat_client_qbuf_limit_disconnections, 1);",
+          "spans": [
+            [
+              4,
+              14,
+              2
+            ],
+            [
+              61,
+              62,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4187,
+          "text": "    goto done;",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4188,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 4189,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 4190,
+          "text": "/* There is more data in the client input buffer, continue parsing it",
+          "spans": [
+            [
+              0,
+              69,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4191,
+          "text": " * and check if there is a full command to execute. */",
+          "spans": [
+            [
+              13,
+              15,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4192,
+          "text": "if (processInputBuffer(c) == C_ERR)",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              22,
+              2
+            ],
+            [
+              29,
+              34,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 4193,
+          "text": "     c = NULL;",
+          "spans": [
+            [
+              9,
+              13,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_c3e80b2615",
+          "symbol": "processInputBuffer",
+          "shard": "s_6",
+          "scent": "水位安全过检 · 进入 RESP 流式粘包/半包切帧循环"
+        },
+        {
+          "to": "sym_c64c3017a1",
+          "symbol": "processClientsFromIOThread",
+          "shard": "s_1",
+          "scent": "若在 I/O 线程预解析完毕则标记移交主线程串行执行"
+        }
+      ]
+    },
+    "sym_f9c7d76f10": {
+      "id": "sym_f9c7d76f10",
+      "symbol": "rdbSaveBackground",
+      "file": "src/rdb.c",
+      "start_line": 2361,
+      "end_line": 2372,
+      "highlight_lines": [
+        2361,
+        2367,
+        2369
+      ],
+      "summary": "`BGSAVE` 非阻塞内存快照：主线程调用操作系统 `fork()` 派生子进程生成 `.rdb` 并原子 `rename` 覆盖旧档。`fork()` 并不拷贝 64GB 物理数据内存，仅复制页表映射并把物理页标为只读——父进程后续改写哪一页，内核才触发缺页异常复制那一个 **4KB** 物理页（Copy-on-Write 写时复制）！",
+      "deep_note": "两大生产血泪坑：① 64GB 实例仅复制页表本身在虚拟机上也可能阻塞主线程 **200~500ms**；② 若宿主机开启了 Linux **THP（Transparent Huge Pages 透明大页 2MB）**，改 1 个字节的字符串就会连坐拷贝整块 **2MB** 大页（放大 512 倍），高写入下几秒钟就把机器物理内存撑爆 OOM！因此生产部署 Redis **必须关闭内核 THP**！",
+      "lines": [
+        {
+          "no": 2361,
+          "text": "if ((childpid = redisFork(CHILD_TYPE_RDB)) == 0) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              16,
+              25,
+              2
+            ],
+            [
+              26,
+              40,
+              3
+            ],
+            [
+              46,
+              47,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2362,
+          "text": "    int retval;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2363,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 2364,
+          "text": "    /* Child */",
+          "spans": [
+            [
+              4,
+              15,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 2365,
+          "text": "    redisSetProcTitle(\"redis-rdb-bgsave\");",
+          "spans": [
+            [
+              4,
+              21,
+              2
+            ],
+            [
+              22,
+              40,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 2366,
+          "text": "    redisSetCpuAffinity(server.bgsave_cpulist);",
+          "spans": [
+            [
+              4,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2367,
+          "text": "    retval = rdbSave(req, filename,rsi,rdbflags);",
+          "spans": [
+            [
+              13,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 2368,
+          "text": "    if (retval == C_OK) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              18,
+              22,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 2369,
+          "text": "        sendChildCowInfo(CHILD_INFO_TYPE_RDB_COW_SIZE, \"RDB\");",
+          "spans": [
+            [
+              8,
+              24,
+              2
+            ],
+            [
+              25,
+              53,
+              3
+            ],
+            [
+              55,
+              60,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 2370,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 2371,
+          "text": "    exitFromChild((retval == C_OK) ? 0 : 1, 0);",
+          "spans": [
+            [
+              4,
+              17,
+              2
+            ],
+            [
+              29,
+              33,
+              3
+            ],
+            [
+              37,
+              38,
+              5
+            ],
+            [
+              41,
+              42,
+              5
+            ],
+            [
+              44,
+              45,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 2372,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_169f7bd57c",
+          "symbol": "serverCron",
+          "shard": "s_2",
+          "scent": "子进程落盘退出后由父进程 serverCron 收割状态并记录 COW 峰值"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1243 @@
+{
+  "shard_id": "s_7",
+  "symbols": {
+    "sym_2a33f27f44": {
+      "id": "sym_2a33f27f44",
+      "symbol": "hsetCommand",
+      "file": "src/t_hash.c",
+      "start_line": 4300,
+      "end_line": 4313,
+      "highlight_lines": [
+        4300,
+        4304,
+        4312
+      ],
+      "summary": "`HSET` 购物车/用户画像写入入口：先查找或按默认紧凑 `listpack` 创建新 Hash，紧接着调用 `hashTypeTryConversion` 预检本次批量写入中是否有超大字段需要先一步升级为 `dict` 哈希表。",
+      "deep_note": "在单键多字段的购物车场景下，小 `Hash` 比拆成几十个独立 String Key 能省下 60%~80% 的外层字典元数据开销（Redis 7.4+ 甚至连单个 Hash Field 都原生支持独立 `HEXPIRE` 过期时间了！）。",
+      "lines": [
+        {
+          "no": 4300,
+          "text": "if ((kv = hashTypeLookupWriteOrCreate(c,c->argv[1])) == NULL) return;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              10,
+              37,
+              2
+            ],
+            [
+              48,
+              49,
+              5
+            ],
+            [
+              56,
+              60,
+              3
+            ],
+            [
+              62,
+              68,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4301,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 4302,
+          "text": "if (server.memory_tracking_enabled)",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 4303,
+          "text": "    oldsize = kvobjAllocSize(kv);",
+          "spans": [
+            [
+              14,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 4304,
+          "text": "hashTypeTryConversion(c->db, kv, c->argv, 2, c->argc-1);",
+          "spans": [
+            [
+              0,
+              21,
+              2
+            ],
+            [
+              42,
+              43,
+              5
+            ],
+            [
+              53,
+              54,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4305,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 4306,
+          "text": "int numfields = (c->argc - 2) / 2;",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              27,
+              28,
+              5
+            ],
+            [
+              32,
+              33,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4307,
+          "text": "/* The fresh-build fast path pays for a transient dedup dict, which only pays",
+          "spans": [
+            [
+              0,
+              77,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4308,
+          "text": " * off once the field count is large enough; 5 fields is a reasonable",
+          "spans": [
+            [
+              45,
+              46,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4309,
+          "text": " * threshold, below it the per-field loop is cheaper. */",
+          "spans": []
+        },
+        {
+          "no": 4310,
+          "text": "if (kv->encoding == OBJ_ENCODING_LISTPACK && numfields >= 5 && lpLength(kv->ptr) == 0) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              20,
+              41,
+              3
+            ],
+            [
+              58,
+              59,
+              5
+            ],
+            [
+              63,
+              71,
+              2
+            ],
+            [
+              84,
+              85,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4311,
+          "text": "    /* Fresh wide build: single dict pass (last-wins) + one batch append. */",
+          "spans": [
+            [
+              4,
+              76,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 4312,
+          "text": "    created = hashTypeBuildFreshListpack(kv, c->argv + 2, numfields);",
+          "spans": [
+            [
+              14,
+              40,
+              2
+            ],
+            [
+              55,
+              56,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 4313,
+          "text": "} else if (hashTypeIsTemplate(kv)) {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              11,
+              29,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_893d1398ec",
+          "symbol": "hashTypeTryConversion",
+          "shard": "s_7",
+          "scent": "预检新写入的 field/value 长度是否超过 64 字节上限"
+        },
+        {
+          "to": "sym_0de4e7e78c",
+          "symbol": "hashTypeSet",
+          "shard": "s_4",
+          "scent": "写入键值并在元素数突破 512 时触发 listpack -> ht 升级"
+        }
+      ]
+    },
+    "sym_4ab628529e": {
+      "id": "sym_4ab628529e",
+      "symbol": "rewriteAppendOnlyFileBackground",
+      "file": "src/aof.c",
+      "start_line": 3354,
+      "end_line": 3368,
+      "highlight_lines": [
+        3354,
+        3365
+      ],
+      "summary": "Redis 7/8 `MP-AOF`（Multi-Part AOF）里程碑架构：确认旧缓冲刷净后，父进程直接旋转打开全新的增量文件 `appendonly.aof.N.incr.aof` 继续顺序写新流量，同时 `fork` 子进程基于内存快照直接生成紧凑二进制+指令混合 `BASE` 底包，重写完原子更新 `manifest` 清单文件即可！",
+      "deep_note": "彻底扫进了历史垃圾堆的设计：Redis 6 及更早版本重写期间父进程必须把所有新写命令**双写拷进内存 `aof_rewrite_buf` 链表并通过管道喂给子进程**，既浪费数 GB 内存又拖累主线程收尾追写（见历史里程碑 PR `#9788`）。",
+      "lines": [
+        {
+          "no": 3354,
+          "text": "if (sdslen(server.aof_buf) != 0) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              10,
+              2
+            ],
+            [
+              30,
+              31,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3355,
+          "text": "    serverLog(LL_WARNING,",
+          "spans": [
+            [
+              4,
+              13,
+              2
+            ],
+            [
+              14,
+              24,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3356,
+          "text": "        \"Can't flush the AOF buffer to disk. Background AOF rewrite aborted.\");",
+          "spans": [
+            [
+              8,
+              77,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 3357,
+          "text": "    server.aof_lastbgrewrite_status = C_ERR;",
+          "spans": [
+            [
+              38,
+              43,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3358,
+          "text": "    /* Count it as a failure so that scheduled / automatic rewrites back",
+          "spans": [
+            [
+              4,
+              72,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3359,
+          "text": "     * off via aofRewriteLimited() instead of retrying on every cron tick",
+          "spans": [
+            [
+              15,
+              32,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3360,
+          "text": "     * while the write error persists. */",
+          "spans": [
+            [
+              7,
+              12,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3361,
+          "text": "    server.stat_aofrw_consecutive_failures++;",
+          "spans": []
+        },
+        {
+          "no": 3362,
+          "text": "    return C_ERR;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              16,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3363,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 3364,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 3365,
+          "text": "if (openNewIncrAofForAppend() != C_OK) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              27,
+              2
+            ],
+            [
+              33,
+              37,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3366,
+          "text": "    server.aof_lastbgrewrite_status = C_ERR;",
+          "spans": [
+            [
+              38,
+              43,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3367,
+          "text": "    return C_ERR;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              16,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3368,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_813ddba971",
+          "symbol": "flushAppendOnlyFile",
+          "shard": "s_b",
+          "scent": "打开新 INCR 分片前必须保证旧 aof_buf 0 字节残留 (#16175)"
+        }
+      ]
+    },
+    "sym_893d1398ec": {
+      "id": "sym_893d1398ec",
+      "symbol": "hashTypeTryConversion",
+      "file": "src/t_hash.c",
+      "start_line": 1989,
+      "end_line": 2001,
+      "highlight_lines": [
+        1996,
+        1997
+      ],
+      "summary": "Hash 编码升级条件一（单字段体积红线）：遍历即将写入的参数，只要任意 field 或 value 字节长度 `> server.hash_max_listpack_value`（默认 **64 字节**），立即升级为 `OBJ_ENCODING_HT` 字典！",
+      "deep_note": "防止大文本把连续内存 `listpack` 撑得过大导致每次线性查找与插入 `realloc` 拷贝过多字节。注意：**编码升级是单向不可逆的**，哪怕后来把大字段 `HDEL` 删掉也不会退回 `listpack`！",
+      "lines": [
+        {
+          "no": 1989,
+          "text": "size_t sum = 0;",
+          "spans": [
+            [
+              0,
+              6,
+              3
+            ],
+            [
+              13,
+              14,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1990,
+          "text": "for (int i = start; i <= end; i++) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              8,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1991,
+          "text": "    if (tmpl_lp && ((i - start) % 2 == 0))",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              34,
+              35,
+              5
+            ],
+            [
+              39,
+              40,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1992,
+          "text": "        continue;",
+          "spans": [
+            [
+              8,
+              16,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1993,
+          "text": "    if (!sdsEncodedObject(argv[i]))",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              9,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1994,
+          "text": "        continue;",
+          "spans": [
+            [
+              8,
+              16,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1995,
+          "text": "    size_t len = sdslen(argv[i]->ptr);",
+          "spans": [
+            [
+              4,
+              10,
+              3
+            ],
+            [
+              17,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1996,
+          "text": "    if (len > server.hash_max_listpack_value) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1997,
+          "text": "        hashTypeConvert(db, o, target_enc);",
+          "spans": [
+            [
+              8,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1998,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1999,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 2000,
+          "text": "    sum += len;",
+          "spans": []
+        },
+        {
+          "no": 2001,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_16c87131de",
+          "symbol": "hashTypeConvertListpack",
+          "shard": "s_e",
+          "scent": "将连续 listpack 条目逐对迁入 O(1) 哈希字典"
+        }
+      ]
+    },
+    "sym_c3b4666726": {
+      "id": "sym_c3b4666726",
+      "symbol": "LFUDecrAndReturn",
+      "file": "src/evict.c",
+      "start_line": 312,
+      "end_line": 319,
+      "highlight_lines": [
+        313,
+        314,
+        315
+      ],
+      "summary": "把 `robj` 头部仅有的 **24 bit** `lru` 字段玩出花的近似 LFU：**高 16 位**存分钟级最近衰减时间戳，**低 8 位**（`0..255`）存 Morris 概率对数访问计数器——每次读取时先按闲置分钟数线性扣减热度，彻底解决『去年双十一爆款老键今年没人看却因历史总次数高死占内存不退』的经典 LFU 污染缺陷！",
+      "deep_note": "新写入的键低 8 位初始化为 `LFU_INIT_VAL = 5`（而非 0 或 1），否则新键刚写进来还没来得及被第二次访问就会在下一毫秒被优先淘汰掉！",
+      "lines": [
+        {
+          "no": 312,
+          "text": "unsigned long LFUDecrAndReturn(robj *o) {",
+          "spans": [
+            [
+              0,
+              8,
+              3
+            ],
+            [
+              9,
+              13,
+              3
+            ],
+            [
+              14,
+              30,
+              2
+            ],
+            [
+              31,
+              35,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 313,
+          "text": "    unsigned long ldt = o->lru >> 8;",
+          "spans": [
+            [
+              4,
+              12,
+              3
+            ],
+            [
+              13,
+              17,
+              3
+            ],
+            [
+              34,
+              35,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 314,
+          "text": "    unsigned long counter = o->lru & 255;",
+          "spans": [
+            [
+              4,
+              12,
+              3
+            ],
+            [
+              13,
+              17,
+              3
+            ],
+            [
+              37,
+              40,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 315,
+          "text": "    unsigned long num_periods = server.lfu_decay_time ? LFUTimeElapsed(ldt) / server.lfu_decay_time : 0;",
+          "spans": [
+            [
+              4,
+              12,
+              3
+            ],
+            [
+              13,
+              17,
+              3
+            ],
+            [
+              56,
+              70,
+              2
+            ],
+            [
+              102,
+              103,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 316,
+          "text": "    if (num_periods)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 317,
+          "text": "        counter = (num_periods > counter) ? 0 : counter - num_periods;",
+          "spans": [
+            [
+              44,
+              45,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 318,
+          "text": "    return counter;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 319,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_c8f3bc700e",
+          "symbol": "evictionPoolPopulate",
+          "shard": "s_3",
+          "scent": "返回衰减后的实时真实热度参与候选池PK"
+        }
+      ]
+    },
+    "sym_c77778a587": {
+      "id": "sym_c77778a587",
+      "symbol": "VADD_RedisCommand",
+      "file": "modules/vector-sets/vset.c",
+      "start_line": 623,
+      "end_line": 636,
+      "highlight_lines": [
+        624,
+        629,
+        631
+      ],
+      "summary": "Redis 创始人 antirez 回归亲手打造的 Redis 8 原生一等数据类型 **Vector Sets** 写入入口（`VADD`）：原生支持 `FP32` 浮点向量、随机投影降维（`REDUCE`）、默认开启的 **8-bit 整型量化 `Q8`（省 75% 内存几乎零精度损失）** 与 **1-bit 二值量化 `BIN`（省 97% 内存 + POPCNT 极速汉明距离）**，并可绑定 JSON 属性 `SETATTR`！",
+      "deep_note": "注意 `CAS` 乐观后台建图模式：`VADD` 计算最耗 CPU 的 HNSW 邻居距离探测可卸载到后台工作线程准备，绝不把 Redis 单线程主循环卡死在百维浮点内积运算上！",
+      "lines": [
+        {
+          "no": 623,
+          "text": "    } else if (!strcasecmp(opt, \"SETATTR\") && j+1 < argc) {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              16,
+              26,
+              2
+            ],
+            [
+              32,
+              41,
+              4
+            ],
+            [
+              48,
+              49,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 624,
+          "text": "        attrib = argv[j+1];",
+          "spans": [
+            [
+              24,
+              25,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 625,
+          "text": "        j++; // skip argument.",
+          "spans": [
+            [
+              13,
+              30,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 626,
+          "text": "    } else if (!strcasecmp(opt, \"NOQUANT\")) {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              16,
+              26,
+              2
+            ],
+            [
+              32,
+              41,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 627,
+          "text": "        quant_type = HNSW_QUANT_NONE;",
+          "spans": [
+            [
+              21,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 628,
+          "text": "    } else if (!strcasecmp(opt, \"BIN\")) {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              16,
+              26,
+              2
+            ],
+            [
+              32,
+              37,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 629,
+          "text": "        quant_type = HNSW_QUANT_BIN;",
+          "spans": [
+            [
+              21,
+              35,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 630,
+          "text": "    } else if (!strcasecmp(opt, \"Q8\")) {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              16,
+              26,
+              2
+            ],
+            [
+              32,
+              36,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 631,
+          "text": "        quant_type = HNSW_QUANT_Q8;",
+          "spans": [
+            [
+              21,
+              34,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 632,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 633,
+          "text": "        RedisModule_Free(vec);",
+          "spans": [
+            [
+              8,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 634,
+          "text": "        return RedisModule_ReplyWithError(ctx,\"ERR invalid option after element\");",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              41,
+              2
+            ],
+            [
+              46,
+              80,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 635,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 636,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_530f18182a",
+          "symbol": "VSIM_RedisCommand",
+          "shard": "s_3",
+          "scent": "构建好的多层 HNSW 量化向量图供 VSIM 毫秒级混合检索"
+        },
+        {
+          "to": "sym_259854b500",
+          "symbol": "hnsw_search_with_filter",
+          "shard": "s_0",
+          "scent": "插入定位邻居与 K-NN 检索共享同一套分层 HNSW 导航图"
+        }
+      ]
+    },
+    "sym_ecc7e2bb8d": {
+      "id": "sym_ecc7e2bb8d",
+      "symbol": "kvstoreScan",
+      "file": "src/kvstore.c",
+      "start_line": 355,
+      "end_line": 370,
+      "highlight_lines": [
+        355,
+        359,
+        367
+      ],
+      "summary": "Redis 7.4/8.x 底层引擎大重构（PR `#11695 / #12822`）：废除了早年全局单张大 `db->dict` 外加额外基数树维护 `slot -> keys` 映射的笨重双索引，直接将主库字典拆成按 Slot 物理隔离的 **`kvstore`（16384 张轻量按需分配子字典 + 非空槽跳跃索引）**！",
+      "deep_note": "按槽物理分表后，不仅省掉了集群模式下每键额外的 slot-to-key 索引内存，`CLUSTER GETKEYSINSLOT` 与在线原子整槽迁移（ASM）再也不用在巨型全局表里大海捞针，单槽局部 Rehash 更把大表扩容尾延迟打散了上万倍！",
+      "lines": [
+        {
+          "no": 355,
+          "text": "dict *d = kvstoreGetDict(kvs, didx);",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              10,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 356,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 357,
+          "text": "int skip = !d || (skip_cb && skip_cb(d, didx));",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              29,
+              36,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 358,
+          "text": "if (!skip) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 359,
+          "text": "    _cursor = dictScan(d, cursor, scan_cb, privdata);",
+          "spans": [
+            [
+              14,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 360,
+          "text": "    /* In dictScan, scan_cb may delete entries (e.g., in active expire case). */",
+          "spans": [
+            [
+              4,
+              80,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 361,
+          "text": "    freeDictIfNeeded(kvs, didx);",
+          "spans": [
+            [
+              4,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 362,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 363,
+          "text": "/* scanning done for the current dictionary or if the scanning wasn't possible, move to the next dict index. */",
+          "spans": [
+            [
+              0,
+              111,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 364,
+          "text": "if (_cursor == 0 || skip) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              15,
+              16,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 365,
+          "text": "    if (onlydidx >= 0)",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              20,
+              21,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 366,
+          "text": "        return 0;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              16,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 367,
+          "text": "    didx = kvstoreGetNextNonEmptyDictIndex(kvs, didx);",
+          "spans": [
+            [
+              11,
+              42,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 368,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 369,
+          "text": "if (didx == -1) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              13,
+              14,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 370,
+          "text": "    return 0;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              12,
+              5
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_93894c6ece",
+          "symbol": "dictScanDefrag",
+          "shard": "s_b",
+          "scent": "对每个非空槽的子字典执行反向二进制游标扫描与碎片搬迁"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1140 @@
+{
+  "shard_id": "s_b",
+  "symbols": {
+    "sym_2e7fbf2bbc": {
+      "id": "sym_2e7fbf2bbc",
+      "symbol": "aeProcessEvents",
+      "file": "src/ae.c",
+      "start_line": 392,
+      "end_line": 405,
+      "highlight_lines": [
+        392,
+        396,
+        405
+      ],
+      "summary": "Redis 单线程 Reactor 心脏：先执行 `beforesleep` 钩子，再算出距最近时间事件（`serverCron`）的微秒差作为 `aeApiPoll` 阻塞上限，统一调度网络与定时任务。",
+      "deep_note": "开启 `appendfsync always` 时会给客户端打上 `AE_BARRIER` 屏障标志，强制先落盘回写旧响应再读新请求，杜绝『客户端已收到 +OK 但断电没落盘』。",
+      "lines": [
+        {
+          "no": 392,
+          "text": "if ((flags & AE_DONT_WAIT) || (eventLoop->flags & AE_DONT_WAIT)) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              13,
+              25,
+              3
+            ],
+            [
+              50,
+              62,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 393,
+          "text": "    tv.tv_sec = tv.tv_usec = 0;",
+          "spans": [
+            [
+              29,
+              30,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 394,
+          "text": "    tvp = &tv;",
+          "spans": []
+        },
+        {
+          "no": 395,
+          "text": "} else if (flags & AE_TIME_EVENTS) {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              19,
+              33,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 396,
+          "text": "    usUntilTimer = usUntilEarliestTimer(eventLoop);",
+          "spans": [
+            [
+              19,
+              39,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 397,
+          "text": "    if (usUntilTimer >= 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              24,
+              25,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 398,
+          "text": "        tv.tv_sec = usUntilTimer / 1000000;",
+          "spans": [
+            [
+              35,
+              42,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 399,
+          "text": "        tv.tv_usec = usUntilTimer % 1000000;",
+          "spans": [
+            [
+              36,
+              43,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 400,
+          "text": "        tvp = &tv;",
+          "spans": []
+        },
+        {
+          "no": 401,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 402,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 403,
+          "text": "/* Call the multiplexing API, will return only on timeout or when",
+          "spans": [
+            [
+              0,
+              65,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 404,
+          "text": " * some event fires. */",
+          "spans": []
+        },
+        {
+          "no": 405,
+          "text": "numevents = aeApiPoll(eventLoop, tvp);",
+          "spans": [
+            [
+              12,
+              21,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_cfba8d5b73",
+          "symbol": "beforeSleep",
+          "shard": "s_e",
+          "scent": "进入内核阻塞前集中完成快速过期、刷 AOF 与批量回写"
+        },
+        {
+          "to": "sym_60da145cc7",
+          "symbol": "aeApiPoll",
+          "shard": "s_c",
+          "scent": "携带精确微秒超时进入内核 epoll_wait"
+        },
+        {
+          "to": "sym_169f7bd57c",
+          "symbol": "serverCron",
+          "shard": "s_2",
+          "scent": "按 hz 频率驱动后台过期抽样、渐进 Rehash 与持久化巡检"
+        }
+      ]
+    },
+    "sym_731a0ac63a": {
+      "id": "sym_731a0ac63a",
+      "symbol": "keyHashSlot",
+      "file": "src/cluster.h",
+      "start_line": 66,
+      "end_line": 79,
+      "highlight_lines": [
+        67,
+        74,
+        78
+      ],
+      "summary": "Redis Cluster `16384` 分片路由公式：默认取 `CRC16(key) & 0x3FFF`（即 `% 16384`）；但若 Key 中含首对非空花括号 **`{...}`**（Hash Tag，如 `order:{u10086}:items` 与 `order:{u10086}:pay`），则**仅对花括号内的 `u10086` 算 CRC16**，确保同一用户的多个关联 Key 强制落在同一个物理分片上支持跨键 `MGET / MULTI / Lua`！",
+      "deep_note": "Hash Tag 双刃剑生产大忌：切忌把花括号括在常量业务前缀上（例如写成 `{order}:1001`、`{order}:1002`），否则全站几亿笔订单会 100% 砸进同一个 Slot 打爆单个分片引发灾难性数据倾斜！",
+      "lines": [
+        {
+          "no": 66,
+          "text": "    /* No '{' ? Hash the whole key. This is the base case. */",
+          "spans": [
+            [
+              4,
+              61,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 67,
+          "text": "    if (likely(s == keylen)) return crc16(key,keylen) & 0x3FFF;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              14,
+              2
+            ],
+            [
+              29,
+              35,
+              1
+            ],
+            [
+              36,
+              41,
+              2
+            ],
+            [
+              56,
+              62,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 68,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 69,
+          "text": "    /* '{' found? Check if we have the corresponding '}'. */",
+          "spans": [
+            [
+              4,
+              60,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 70,
+          "text": "    for (e = s+1; e < keylen; e++)",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              15,
+              16,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 71,
+          "text": "        if (key[e] == '}') break;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              22,
+              25,
+              4
+            ],
+            [
+              27,
+              32,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 72,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 73,
+          "text": "    /* No '}' or nothing between {} ? Hash the whole key. */",
+          "spans": [
+            [
+              4,
+              60,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 74,
+          "text": "    if (e == keylen || e == s+1) return crc16(key,keylen) & 0x3FFF;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              30,
+              31,
+              5
+            ],
+            [
+              33,
+              39,
+              1
+            ],
+            [
+              40,
+              45,
+              2
+            ],
+            [
+              60,
+              66,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 75,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 76,
+          "text": "    /* If we are here there is both a { and a } on its right. Hash",
+          "spans": [
+            [
+              4,
+              66,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 77,
+          "text": "     * what is in the middle between { and }. */",
+          "spans": []
+        },
+        {
+          "no": 78,
+          "text": "    return crc16(key+s+1,e-s-1) & 0x3FFF;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              16,
+              2
+            ],
+            [
+              23,
+              24,
+              5
+            ],
+            [
+              29,
+              30,
+              5
+            ],
+            [
+              34,
+              40,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 79,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_32dcf4898b",
+          "symbol": "getNodeByQuery",
+          "shard": "s_f",
+          "scent": "算出目标 Slot (0..16383) 后核验本节点归属与在线迁槽状态"
+        }
+      ]
+    },
+    "sym_813ddba971": {
+      "id": "sym_813ddba971",
+      "symbol": "flushAppendOnlyFile",
+      "file": "src/aof.c",
+      "start_line": 1486,
+      "end_line": 1501,
+      "highlight_lines": [
+        1486,
+        1492,
+        1499
+      ],
+      "summary": "高级面试杀手锏源码铁证：配置 `appendfsync everysec` 时，若后台 BIO 线程上一轮 `fsync` 因磁盘繁忙还没返回，主线程在 `2 秒` 内会暂缓 `write` 直接跳过；但**一旦卡盘持续满 2 秒**，主线程第 1499 行强制调用 `aofWrite(write)`，会在 Linux 内核层直接撞上后台 `fsync` 持有的**同一个文件 `inode` 互斥锁**，导致单线程主循环被死死阻塞数百毫秒甚至数秒！",
+      "deep_note": "这一段代码同时击穿两个常见误区：① `everysec` 极端掉电最多可能丢 **2 秒**（而非 1 秒）数据；② 就算 `fsync` 放在后台线程，只要同盘有重 IO 拖慢磁盘，`everysec` 依然会阻塞 Redis 单线程主循环！",
+      "lines": [
+        {
+          "no": 1486,
+          "text": "if (sync_in_progress) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1487,
+          "text": "    if (server.aof_flush_postponed_start == 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              44,
+              45,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1488,
+          "text": "        /* No previous write postponing, remember that we are",
+          "spans": [
+            [
+              8,
+              61,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1489,
+          "text": "         * postponing the flush and return. */",
+          "spans": [
+            [
+              36,
+              42,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1490,
+          "text": "        server.aof_flush_postponed_start = server.mstime;",
+          "spans": []
+        },
+        {
+          "no": 1491,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1492,
+          "text": "    } else if (server.mstime - server.aof_flush_postponed_start < 2000) {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              66,
+              70,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1493,
+          "text": "        /* We were already waiting for fsync to finish, but for less",
+          "spans": [
+            [
+              8,
+              68,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1494,
+          "text": "         * than two seconds this is still ok. Postpone again. */",
+          "spans": []
+        },
+        {
+          "no": 1495,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1496,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1497,
+          "text": "    /* Otherwise fall through, and go write since we can't wait",
+          "spans": [
+            [
+              4,
+              63,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1498,
+          "text": "     * over two seconds. */",
+          "spans": []
+        },
+        {
+          "no": 1499,
+          "text": "    server.aof_delayed_fsync++;",
+          "spans": []
+        },
+        {
+          "no": 1500,
+          "text": "    serverLog(LL_NOTICE,\"Asynchronous AOF fsync is taking too long (disk is busy?). Writing the AOF buffer without waiting for fsync to complete, this may slow down Redis.\");",
+          "spans": [
+            [
+              4,
+              13,
+              2
+            ],
+            [
+              14,
+              23,
+              3
+            ],
+            [
+              24,
+              172,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1501,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_4ab628529e",
+          "symbol": "rewriteAppendOnlyFileBackground",
+          "shard": "s_7",
+          "scent": "AOF 文件膨胀翻倍后触发后台瘦身重写"
+        }
+      ]
+    },
+    "sym_93894c6ece": {
+      "id": "sym_93894c6ece",
+      "symbol": "dictScanDefrag",
+      "file": "src/dict.c",
+      "start_line": 1640,
+      "end_line": 1652,
+      "highlight_lines": [
+        1643,
+        1647,
+        1650
+      ],
+      "summary": "`SCAN` 无阻塞遍历大库找大 Key 的反向二进制游标算法（Reverse Binary Iteration）：将游标 `v` 的二进制比特反转、加 1、再反转回来（即从最高有效位向低位进位递增），完美适配 `2^k` 哈希表在线翻倍或缩容！",
+      "deep_note": "举例：4 桶表扩为 8 桶表时，旧桶 `01` 的元素只会分裂到新桶 `001` 与 `101`。反向二进制游标顺序恰好是 `000 -> 100 -> 010 -> 110 -> 001 -> 101...`，分裂出的子桶在游标序列里紧挨在一起，确保扩容前后全程已存在未删的键 **100% 不漏扫**（缩容时可能少量重扫，故客户端业务需幂等）！",
+      "lines": [
+        {
+          "no": 1640,
+          "text": "if (!dictIsRehashing(d)) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              5,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1641,
+          "text": "    htidx0 = 0;",
+          "spans": [
+            [
+              13,
+              14,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1642,
+          "text": "    m0 = DICTHT_SIZE_MASK(d->ht_size_exp[htidx0]);",
+          "spans": [
+            [
+              9,
+              25,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1643,
+          "text": "    dictScanDefragBucket(d, fn, defragfns, privdata, &d->ht_table[htidx0][v & m0]);",
+          "spans": [
+            [
+              4,
+              24,
+              2
+            ],
+            [
+              28,
+              30,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1644,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1645,
+          "text": "    /* Set unmasked bits so incrementing the reversed cursor",
+          "spans": [
+            [
+              4,
+              60,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1646,
+          "text": "     * operates on the masked bits */",
+          "spans": []
+        },
+        {
+          "no": 1647,
+          "text": "    v |= ~m0;",
+          "spans": []
+        },
+        {
+          "no": 1648,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1649,
+          "text": "    /* Increment the reverse cursor */",
+          "spans": [
+            [
+              4,
+              38,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1650,
+          "text": "    v = rev(v);",
+          "spans": [
+            [
+              8,
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1651,
+          "text": "    v++;",
+          "spans": []
+        },
+        {
+          "no": 1652,
+          "text": "    v = rev(v);",
+          "spans": [
+            [
+              8,
+              11,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_5de56d7ba5",
+          "symbol": "dbGenericDelete",
+          "shard": "s_1",
+          "scent": "扫出百万元素 BigKey 后严禁用 DEL，改走 UNLINK 非阻塞摘除"
+        }
+      ]
+    },
+    "sym_efe437a286": {
+      "id": "sym_efe437a286",
+      "symbol": "functionLoadCommand",
+      "file": "src/functions.c",
+      "start_line": 1071,
+      "end_line": 1086,
+      "highlight_lines": [
+        1078,
+        1085,
+        1086
+      ],
+      "summary": "告别客户端散装 `EVAL` 的服务端持久化函数库（`FUNCTION LOAD`）：解析 `#!lua name=mylib` 头部元数据，在超时保护下完成编译注册，并递增 `server.dirty++` **原生写进 RDB 与 AOF 随主从自动复制**！",
+      "deep_note": "传统 `EVALSHA` 最大的运维痛点是脚本缓存不进 RDB/AOF——一旦从库重启晋升或新扩容分片忘了预热脚本，业务瞬间报满屏 `-NOSCRIPT`；而 `Functions` 让服务端原子存储过程真正成为数据库 schema 的一等持久化公民！",
+      "lines": [
+        {
+          "no": 1071,
+          "text": "robj *code = c->argv[argc_pos];",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1072,
+          "text": "sds err = NULL;",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              10,
+              14,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1073,
+          "text": "sds library_name = NULL;",
+          "spans": [
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              19,
+              23,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1074,
+          "text": "size_t timeout = LOAD_TIMEOUT_MS;",
+          "spans": [
+            [
+              0,
+              6,
+              3
+            ],
+            [
+              17,
+              32,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1075,
+          "text": "if (mustObeyClient(c)) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1076,
+          "text": "    timeout = 0;",
+          "spans": [
+            [
+              14,
+              15,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1077,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 1078,
+          "text": "if (!(library_name = functionsCreateWithLibraryCtx(code->ptr, replace, &err, curr_functions_lib_ctx, timeout)))",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              21,
+              50,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1079,
+          "text": "{",
+          "spans": []
+        },
+        {
+          "no": 1080,
+          "text": "    addReplyErrorSds(c, err);",
+          "spans": [
+            [
+              4,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1081,
+          "text": "    return;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1082,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 1083,
+          "text": "/* Indicate that the command changed the data so it will be replicated and",
+          "spans": [
+            [
+              0,
+              74,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1084,
+          "text": " * counted as a data change (for persistence configuration) */",
+          "spans": [
+            [
+              29,
+              32,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1085,
+          "text": "server.dirty++;",
+          "spans": []
+        },
+        {
+          "no": 1086,
+          "text": "addReplyBulkSds(c, library_name);",
+          "spans": [
+            [
+              0,
+              15,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_6a0cb90b89",
+          "symbol": "luaRegisterFunction",
+          "shard": "s_e",
+          "scent": "在加载上下文内安全绑定命名函数与只读/确定性标志位"
+        },
+        {
+          "to": "sym_69389ac492",
+          "symbol": "fcallCommandGeneric",
+          "shard": "s_f",
+          "scent": "注册完成后供全网客户端通过 FCALL / FCALL_RO 按名调用"
+        }
+      ]
+    },
+    "sym_f89e6d0371": {
+      "id": "sym_f89e6d0371",
+      "symbol": "processCommand",
+      "file": "src/server.c",
+      "start_line": 5125,
+      "end_line": 5140,
+      "highlight_lines": [
+        5125,
+        5133,
+        5137
+      ],
+      "summary": "单线程命令执行总闸门：依次闯过命令查找、参数个数 `Arity`、`ACL` 权限、集群槽位路由、`maxmemory` 同步驱逐、`min-replicas` 脑裂防写等十道前置关卡后，若在 `CLIENT_MULTI` 态则入队返回 `+QUEUED`，否则调用 `call()` 执行！",
+      "deep_note": "所有前置检查与 `call()` 在单线程内一气呵成无上下文切换，正是单条命令天然原子的根基。",
+      "lines": [
+        {
+          "no": 5125,
+          "text": "if (c->flags & CLIENT_MULTI &&",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              15,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 5126,
+          "text": "    c->cmd->proc != execCommand &&",
+          "spans": []
+        },
+        {
+          "no": 5127,
+          "text": "    c->cmd->proc != discardCommand &&",
+          "spans": []
+        },
+        {
+          "no": 5128,
+          "text": "    c->cmd->proc != multiCommand &&",
+          "spans": []
+        },
+        {
+          "no": 5129,
+          "text": "    c->cmd->proc != watchCommand &&",
+          "spans": []
+        },
+        {
+          "no": 5130,
+          "text": "    c->cmd->proc != quitCommand &&",
+          "spans": []
+        },
+        {
+          "no": 5131,
+          "text": "    c->cmd->proc != resetCommand)",
+          "spans": []
+        },
+        {
+          "no": 5132,
+          "text": "{",
+          "spans": []
+        },
+        {
+          "no": 5133,
+          "text": "    queueMultiCommand(c, cmd_flags);",
+          "spans": [
+            [
+              4,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 5134,
+          "text": "    addReply(c,shared.queued);",
+          "spans": [
+            [
+              4,
+              12,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 5135,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 5136,
+          "text": "    int flags = CMD_CALL_FULL;",
+          "spans": [
+            [
+              4,
+              7,
+              3
+            ],
+            [
+              16,
+              29,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 5137,
+          "text": "    call(c,flags);",
+          "spans": [
+            [
+              4,
+              8,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 5138,
+          "text": "    if (listLength(server.ready_keys) && !isInsideYieldingLongCommand())",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              18,
+              2
+            ],
+            [
+              42,
+              69,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 5139,
+          "text": "        handleClientsBlockedOnKeys();",
+          "spans": [
+            [
+              8,
+              34,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 5140,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_8b16842cc0",
+          "symbol": "commandCheckArity",
+          "shard": "s_5",
+          "scent": "首道轻量参数数量核验（错误时打上 DIRTY_EXEC 废止事务）"
+        },
+        {
+          "to": "sym_595540b98c",
+          "symbol": "ACLCheckAllPerm",
+          "shard": "s_3",
+          "scent": "核验当前账号对命令、Key 前缀与频道的最小权限位图"
+        },
+        {
+          "to": "sym_89d9527bdd",
+          "symbol": "queueMultiCommand",
+          "shard": "s_4",
+          "scent": "MULTI 状态下压入客户端本地事务队列"
+        }
+      ]
+    }
+  }
+}
