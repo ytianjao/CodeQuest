@@ -1,0 +1,924 @@
+{
+  "shard_id": "s_2",
+  "symbols": {
+    "sym_2ed554fc52": {
+      "id": "sym_2ed554fc52",
+      "symbol": "createFindToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/find.ts",
+      "start_line": 265,
+      "end_line": 278,
+      "highlight_lines": [
+        267,
+        268,
+        269
+      ],
+      "summary": "异步探测完向上 `.git` 边界准备 `spawn(fd)` 的前一刻，强制检查 `if (signal?.aborted) return`，堵死异步准备间隙取消引发的孤儿进程泄漏（PR #11974）。",
+      "deep_note": "结果数超过字节上限后只继续计数不存字符串，兼顾『告诉模型总共匹配了多少文件』与恒定低内存开销。",
+      "lines": [
+        {
+          "no": 265,
+          "text": "// An abort during the .git lookup above already rejected the call, but there was no",
+          "spans": [
+            [
+              0,
+              84,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 266,
+          "text": "// child to stop yet. Do not start fd.",
+          "spans": [
+            [
+              0,
+              38,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 267,
+          "text": "if (signal?.aborted) return;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              21,
+              27,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 268,
+          "text": "const child = spawn(fdPath, args, { stdio: [\"ignore\", \"pipe\", \"pipe\"] });",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              14,
+              19,
+              2
+            ],
+            [
+              44,
+              52,
+              4
+            ],
+            [
+              54,
+              60,
+              4
+            ],
+            [
+              62,
+              68,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 269,
+          "text": "const rl = createInterface({ input: child.stdout });",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              11,
+              26,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 270,
+          "text": "let stderr = \"\";",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              13,
+              15,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 271,
+          "text": "// Results within the limit, stored only up to the first one past the byte cap:",
+          "spans": [
+            [
+              0,
+              79,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 272,
+          "text": "// truncateHead drops the rest anyway, so they are counted but not kept.",
+          "spans": [
+            [
+              0,
+              72,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 273,
+          "text": "const storedResults: string[] = [];",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              21,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 274,
+          "text": "let resultCount = 0;",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              18,
+              19,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 275,
+          "text": "// Byte size of all results within the limit, each counted with a trailing newline.",
+          "spans": [
+            [
+              0,
+              83,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 276,
+          "text": "let outputBytes = 0;",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              18,
+              19,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 277,
+          "text": "let resultLimitReached = false;",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              25,
+              30,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 278,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_33219f7860",
+          "symbol": "createLsToolDefinition",
+          "shard": "s_b",
+          "scent": "配合目录列举工具摸清陌生仓库骨架"
+        }
+      ]
+    },
+    "sym_4dc6c464cb": {
+      "id": "sym_4dc6c464cb",
+      "symbol": "segmentGraphemes",
+      "file": "packages/tui/src/utils.ts",
+      "start_line": 217,
+      "end_line": 232,
+      "highlight_lines": [
+        222,
+        224,
+        227
+      ],
+      "summary": "Unicode 字素切分快路径：当前字符与左右邻居均为独立码点（ASCII、中文 CJK、表格框线等）时直接 O(1) 产出，仅遇组合音标或 ZWJ Emoji 才调用慢速 V8 Intl.Segmenter。",
+      "deep_note": "将非 ASCII 代码与中文注释渲染时的单帧排版耗时从 ~1800µs 压到 ~90µs（提速 20 倍），保障 60fps 丝滑打字手感。",
+      "lines": [
+        {
+          "no": 217,
+          "text": "function* segmentGraphemes(text: string): Generator<string> {",
+          "spans": [
+            [
+              0,
+              8,
+              1
+            ],
+            [
+              10,
+              26,
+              2
+            ],
+            [
+              33,
+              39,
+              3
+            ],
+            [
+              52,
+              58,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 218,
+          "text": "    const standalone = (index: number) =>",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              31,
+              37,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 219,
+          "text": "        index < 0 || index >= text.length || isStandaloneGraphemeUnit(text.charCodeAt(index));",
+          "spans": [
+            [
+              16,
+              17,
+              5
+            ],
+            [
+              45,
+              69,
+              2
+            ],
+            [
+              75,
+              85,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 220,
+          "text": "    let complexStart = -1;",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              24,
+              25,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 221,
+          "text": "    for (let i = 0; i < text.length; i++) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              12,
+              1
+            ],
+            [
+              17,
+              18,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 222,
+          "text": "        if (standalone(i) && standalone(i - 1) && standalone(i + 1)) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              12,
+              22,
+              2
+            ],
+            [
+              29,
+              39,
+              2
+            ],
+            [
+              44,
+              45,
+              5
+            ],
+            [
+              50,
+              60,
+              2
+            ],
+            [
+              65,
+              66,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 223,
+          "text": "            if (complexStart >= 0) {",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              32,
+              33,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 224,
+          "text": "                for (const { segment } of graphemeSegmenter.segment(text.slice(complexStart, i))) yield segment;",
+          "spans": [
+            [
+              16,
+              19,
+              1
+            ],
+            [
+              21,
+              26,
+              1
+            ],
+            [
+              39,
+              41,
+              1
+            ],
+            [
+              60,
+              67,
+              2
+            ],
+            [
+              73,
+              78,
+              2
+            ],
+            [
+              98,
+              103,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 225,
+          "text": "                complexStart = -1;",
+          "spans": [
+            [
+              32,
+              33,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 226,
+          "text": "            }",
+          "spans": []
+        },
+        {
+          "no": 227,
+          "text": "            yield text[i]!;",
+          "spans": [
+            [
+              12,
+              17,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 228,
+          "text": "        } else if (complexStart < 0) {",
+          "spans": [
+            [
+              10,
+              14,
+              1
+            ],
+            [
+              15,
+              17,
+              1
+            ],
+            [
+              34,
+              35,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 229,
+          "text": "            complexStart = i;",
+          "spans": []
+        },
+        {
+          "no": 230,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 231,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 232,
+          "text": "    if (complexStart >= 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              24,
+              25,
+              5
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_aa6a185900",
+          "symbol": "TuiMainScreen.doRender",
+          "shard": "s_5",
+          "scent": "保证每一行渲染宽度严格 <= 终端列数以防硬件自动折行错位"
+        }
+      ]
+    },
+    "sym_7670d286cf": {
+      "id": "sym_7670d286cf",
+      "symbol": "killProcessTree",
+      "file": "packages/coding-agent/src/utils/shell.ts",
+      "start_line": 333,
+      "end_line": 348,
+      "highlight_lines": [
+        334,
+        341,
+        345
+      ],
+      "summary": "先对负号进程组 `-pid` 广播 `SIGSTOP` 瞬间冻结整棵父子进程树（防止子进程死前唤醒父 shell 继续执行 `a; b` 后半句），再发 `SIGKILL` 一锅端。",
+      "deep_note": "Windows 平台则在 `pi-env` 中为每条命令创建独立内核 `Job Object`（`KILL_ON_JOB_CLOSE`），彻底封死中间进程退出断链导致的孙进程逃逸（PR #13110）。",
+      "lines": [
+        {
+          "no": 333,
+          "text": "    try {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 334,
+          "text": "        process.kill(-pid, \"SIGSTOP\");",
+          "spans": [
+            [
+              16,
+              20,
+              2
+            ],
+            [
+              27,
+              36,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 335,
+          "text": "    } catch {",
+          "spans": [
+            [
+              6,
+              11,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 336,
+          "text": "        // A failed stop must not prevent the kill attempt or its single-process fallback.",
+          "spans": [
+            [
+              8,
+              90,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 337,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 338,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 339,
+          "text": "// Use SIGKILL on Unix/Linux/Mac",
+          "spans": [
+            [
+              0,
+              32,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 340,
+          "text": "try {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 341,
+          "text": "    process.kill(-pid, \"SIGKILL\");",
+          "spans": [
+            [
+              12,
+              16,
+              2
+            ],
+            [
+              23,
+              32,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 342,
+          "text": "} catch {",
+          "spans": [
+            [
+              2,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 343,
+          "text": "    // Fallback to killing just the child if process group kill fails",
+          "spans": [
+            [
+              4,
+              69,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 344,
+          "text": "    try {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 345,
+          "text": "        process.kill(pid, \"SIGKILL\");",
+          "spans": [
+            [
+              16,
+              20,
+              2
+            ],
+            [
+              26,
+              35,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 346,
+          "text": "    } catch {",
+          "spans": [
+            [
+              6,
+              11,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 347,
+          "text": "        // Process already dead",
+          "spans": [
+            [
+              8,
+              31,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 348,
+          "text": "    }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_d84bb97d43",
+          "symbol": "waitForChildProcess",
+          "shard": "s_9",
+          "scent": "清理完毕后回收标准流与退出状态"
+        }
+      ]
+    },
+    "sym_a29dabe6c0": {
+      "id": "sym_a29dabe6c0",
+      "symbol": "findProjectedCutPoint",
+      "file": "packages/coding-agent/src/core/compaction/compaction.ts",
+      "start_line": 806,
+      "end_line": 818,
+      "highlight_lines": [
+        810,
+        813,
+        815
+      ],
+      "summary": "从会话末尾逆向累加 `keepRecentTokens` 保留预算，并强制将切点吸附到非 `toolResult` 的合法轮次边界（`cutPoints`），绝不把 `Assistant(toolCall)` 与其 `ToolResult` 劈成两半！",
+      "deep_note": "一旦切口落在 `ToolResult` 上，压缩后发给 API 的保留区第一条消息就成了孤儿 `tool_result`，下一轮请求 100% 报 HTTP 400 崩溃！",
+      "lines": [
+        {
+          "no": 806,
+          "text": "let accumulatedTokens = 0;",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              24,
+              25,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 807,
+          "text": "let exceededBudget = false;",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              21,
+              26,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 808,
+          "text": "let cutIndex = cutPoints[0];",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              25,
+              26,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 809,
+          "text": "for (let i = endIndex - 1; i >= startIndex; i--) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              8,
+              1
+            ],
+            [
+              24,
+              25,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 810,
+          "text": "    const messageTokens = entries[i].messages.reduce((sum, message) => sum + estimateTokens(message), 0);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              46,
+              52,
+              2
+            ],
+            [
+              77,
+              91,
+              2
+            ],
+            [
+              102,
+              103,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 811,
+          "text": "    if (messageTokens === 0) continue;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              26,
+              27,
+              5
+            ],
+            [
+              29,
+              37,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 812,
+          "text": "    accumulatedTokens += messageTokens;",
+          "spans": []
+        },
+        {
+          "no": 813,
+          "text": "    if (accumulatedTokens >= keepRecentTokens) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 814,
+          "text": "        exceededBudget = true;",
+          "spans": [
+            [
+              25,
+              29,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 815,
+          "text": "        cutIndex = cutPoints.find((candidate) => candidate >= i) ?? cutPoints[cutPoints.length - 1];",
+          "spans": [
+            [
+              29,
+              33,
+              2
+            ],
+            [
+              97,
+              98,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 816,
+          "text": "        break;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 817,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 818,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ccfa74e0a6",
+          "symbol": "buildContextEntries",
+          "shard": "s_e",
+          "scent": "将安全对齐后的 firstKeptEntryId 锚点固化进会话树"
+        }
+      ]
+    }
+  }
+}

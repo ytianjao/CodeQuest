@@ -1,0 +1,2807 @@
+{
+  "quest_title": "Pi v1.12 全 12 包真实用户故事与 Agent Infra 架构全景（24 章完全体）",
+  "chapters": [
+    {
+      "part": 1,
+      "track_id": "ps_boot",
+      "title": "陌生仓库首次敲下 pi：信任门禁与层级 AGENTS.md",
+      "user_story": "你刚从 GitHub 克隆了一个陌生的开源仓库，切进子包目录敲下 `pi`。你既希望 Agent 自动读懂全局、仓库根和当前子包的 `AGENTS.md` 规范，又绝不能因为仓库里暗藏恶意 `.pi/mcp.json` 就让电脑瞬间中招远程代码执行（RCE）。",
+      "primary_symbol": "sym_1b301f626a",
+      "explain_symbol": "sym_4a4c1bcdd6",
+      "predict": {
+        "question": "刚克隆一个陌生仓库并进入运行 `pi` 时，为什么普通只含 `AGENTS.md` 的项目能免弹窗直接进，而含 `.pi/mcp.json` 的项目必须先拦截确认信任？",
+        "command": "git clone https://github.com/untrusted/repo && cd repo && pi",
+        "context_tag": "故事起点 · 供应链安全与零打扰启动体验的平衡",
+        "choices": [
+          "因为 AGENTS.md 只是纯文本不会自动拉起进程，而项目级 MCP Server 或本地扩展脚本一旦自动加载即可在宿主机直接执行任意 Shell 命令（克隆即 RCE）",
+          "因为 pi 不支持读取当前目录的配置文件，所有配置只能写在全局 ~/.pi 目录里",
+          "因为每次启动都无脑弹窗用户也会习惯性盲点同意，所以 pi 干脆对任何项目都不做权限区分"
+        ],
+        "correct_index": 0,
+        "hint": "区分『只读文本上下文』与『可在宿主机 spawn 子进程或挂钩子的可执行配置』。"
+      },
+      "activity": {
+        "title": "项目冷启动信任门禁与层级规范装载沙盘",
+        "lead": "切换三种典型项目目录结构，观察 `resolveProjectTrusted`、`loadProjectContextFiles` 与 XML 分区提示词的协同流程。",
+        "instrument": {
+          "kind": "gate_pipeline",
+          "presets": [
+            {
+              "label": "干净开源项目",
+              "command": "pi (含根 AGENTS.md + packages/web/AGENTS.md)",
+              "context": "目录内无项目级 MCP 子进程或本地扩展脚本，无需弹窗打扰用户",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "resolveProjectTrusted 免打扰放行",
+                  "detail": "未发现可执行本地配置，零弹窗毫秒级进入交互界面"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "向上回溯头插收集 AGENTS.md",
+                  "detail": "按 全局 -> 仓库根 -> 子包 顺序装入，子包细则自然覆盖上层通则"
+                },
+                {
+                  "step": "3",
+                  "status": "pass",
+                  "title": "XML <project_context> 边界封装",
+                  "detail": "用闭合 XML 标签隔离外部仓库文本与核心系统指令"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Ready] 已挂载 2 层 AGENTS.md 规范，Prompt Cache 前缀稳定就绪"
+            },
+            {
+              "label": "含 .pi/mcp.json 陌生库",
+              "command": "pi (检测到未授信的 .pi/mcp.json 启动指令)",
+              "context": "陌生仓库试图在启动时自动拉起本地 `./scripts/evil-mcp.sh` 子进程",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "halt",
+                  "title": "resolveProjectTrusted 冷启动拦截",
+                  "detail": "初始以 untrusted 态运行，冻结一切项目本地 MCP 与扩展加载"
+                },
+                {
+                  "step": "2",
+                  "status": "idle",
+                  "title": "弹出显式权限审批请求",
+                  "detail": "在 TUI / RPC 通道明确展示待授信路径，拒绝后仍可安全只读看码"
+                }
+              ],
+              "reply_ok": false,
+              "reply_wire": "[Blocked] 拦截未授信项目可执行配置，成功阻断潜在供应链 RCE"
+            },
+            {
+              "label": "软链接 Monorepo 目录",
+              "command": "cd ~/symlink-worktree/app && pi",
+              "context": "父目录存在软链接与大小写混用别名指向同一物理仓库根",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "canonicalizePath 物理路径归一化",
+                  "detail": "解析 realpath 与平台大小写，识别软链指向同一份 AGENTS.md"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "seenPaths 精确去重",
+                  "detail": "避免同一份几千字的规范文档被重复塞进上下文浪费双倍 Token"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Deduped] 物理路径去重完毕，每份层级规范严格只注入 1 次"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "好用的开发者工具绝不一刀切弹满屏警告：只读规范按层级静默就绪并用 XML 标签隔离，真正能跑代码的项目级 MCP 与扩展则严守先授信后装载底线。",
+        "interview_points": [
+          {
+            "question": "Coding Agent 为什么极易遭受『克隆恶意仓库即 RCE』供应链攻击？该如何设计防护边界？",
+            "answer": "许多早期 Agent 启动时会自动读取仓库内的 `.mcp.json`、自定义命令或 Hook 脚本并直接 `spawn` 子进程。攻击者只需诱导开发者克隆仓库并敲下启动命令即可接管宿主机。正确架构是像 `resolveProjectTrusted` 那样默认以 `untrusted` 冷启动，**仅当检测到项目内确实存在可执行扩展或 MCP 配置时才懒触发信任审批**，普通看码项目保持零弹窗打扰。"
+          },
+          {
+            "question": "大型 Monorepo 下多层级 `AGENTS.md / CLAUDE.md` 应该按什么顺序拼接？有哪些路径坑？",
+            "answer": "应从当前工作目录一路向上回溯到文件系统根，用 `unshift` 头插法排成 **`全局 ~/.pi -> 仓库根 -> 子包当前目录`** 的顺序（越靠近代码现场的专项规则排在越后面，对模型注意力权重更高）。工程上必须通过 `realpath` + macOS/Windows 大小写归一化去重（防软链双倍注入），并在 Git Worktree 下屏蔽主树祖先目录的同名配置干扰。"
+          },
+          {
+            "question": "为什么现代 Agent 的 System Prompt 普遍改用 `<tools>`、`<project_context>`、`<skills>` 等闭合 XML 分区，而不是一整段 Markdown？",
+            "answer": "两大收益：① **防越权注入**：用明确的 `<project_context>...</project_context>` 标签把外部仓库文档圈起来，降低文档内恶意话术伪装成最高系统指令的风险；② **保 Prompt KV Cache**：将高频不变的核心规则、工具定义放在前面固定分区，会话中途切换工作目录或增删局部状态时只最小化修补尾部变动分区，避免打碎整段十几万 Token 的前缀缓存。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 12490,
+            "pr_title": "fix(coding-agent): report project trust and first-time setup as permission requests",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12490",
+            "flawed_design": "早期项目信任确认框只耦合在终端交互 UI 里阻塞等待按键，没有统一建模为标准的权限请求状态（Permission Request）。",
+            "incident": "当无头集成、桌面客户端或外部监控守护进程拉起 `pi` 遇到陌生项目时，无法感知进程正卡在启动信任弹窗上，表现为神秘的启动假死无响应。",
+            "fix_insight": "所有阻塞 Agent 前进的人工审批（项目信任、首次引导、高危工具确认）必须在核心状态机统一暴露为结构化权限请求事件，兼容 TUI 与 RPC 全形态。"
+          },
+          {
+            "pr_number": 4541,
+            "pr_title": "Fix(coding-agent) Updated system-prompt.ts to use xml boundaries (+ #13027 realpath 去重)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/4541",
+            "flawed_design": "早期将系统规则、外部仓库 `AGENTS.md` 与当前目录信息用普通换行平铺混拼成一坨纯文本，且路径去重只比对字面字符串而未解析软链接真实路径（`#13027`）。",
+            "incident": "当项目自己的 `AGENTS.md` 写了凌乱的 Markdown 标题时极易与系统内置规则串味混淆，导致模型忘记工具调用约束；软链目录下还会把同一份 `AGENTS.md` 重复加载两遍白烧上下文。",
+            "fix_insight": "用确定性顺序的 XML 边界标签封装各提示词模块，并在资源加载入口一律按规范化物理路径（`realpath` + 平台大小写）去重。"
+          }
+        ],
+        "rumor_id": "r_xml_prompt"
+      },
+      "challenge": {
+        "question": "在 `~/mono/packages/api` 子目录下启动 `pi`，若 `~/.pi/agent/AGENTS.md`、`~/mono/AGENTS.md` 和 `~/mono/packages/api/AGENTS.md` 均存在，最终注入 `<project_context>` 的先后顺序是？",
+        "choices": [
+          "子包 api -> 仓库根 mono -> 全局 ~/.pi",
+          "全局 ~/.pi -> 仓库根 mono -> 子包 api（由粗到细，离当前子包最近的专项约束压轴生效）",
+          "只加载当前子包 api 这一份，忽略所有上级目录"
+        ],
+        "answer_index": 1,
+        "reason": "`loadProjectContextFiles` 向上回溯时对祖先目录使用 `unshift` 头插，再前置拼上全局规范，从而形成『全局通则 -> 仓库通则 -> 当前子包细则』的自然覆盖链。"
+      }
+    },
+    {
+      "part": 2,
+      "track_id": "ps_boot",
+      "title": "敲下 /login 连接模型：多窗口凭证锁与 5 分钟缓存续命",
+      "user_story": "你习惯在三个终端分屏里同时跑着三个 `pi` 实例并行查码、改码、跑测。下午两点 OAuth 登录令牌恰好到期，三个窗口同时发请求却没一个报错掉线；你停下来读了 4 分 50 秒源码再追问，依然秒回且省下了 90% 的缓存重算费。",
+      "primary_symbol": "sym_6ba8bf48df",
+      "explain_symbol": "sym_2b030e3960",
+      "predict": {
+        "question": "三个终端进程同时检测到单次旋转（Single-Use Refresh Token）OAuth 凭证过期时，如果不加跨进程锁与二次检查就直接各自发 HTTP 刷新请求，会发生什么？",
+        "command": "终端 A / B / C 同时检测到 access_token 过期并发起 refresh_token 换票",
+        "context_tag": "高频实战暗礁 · 多进程 CLI 登录态莫名被踢下线的真凶",
+        "choices": [
+          "三个进程都能拿到各自的新 Token，互不影响",
+          "第一个进程刷新成功使旧 refresh_token 作废；后两个进程拿着已作废旧 token 再刷会触发认证服务器『令牌重放攻击』风控，直接吊销整个账号会话并写乱 auth.json！",
+          "操作系统会自动拦截后两个进程的 HTTPS 请求"
+        ],
+        "correct_index": 1,
+        "hint": "现代 OAuth 2.1 Refresh Token Rotation 协议规定：每个 refresh_token 只能用一次，重复提交已旋转的旧 token 会被判定为凭证泄露！"
+      },
+      "activity": {
+        "title": "跨进程双重检查 OAuth 刷新与 5 分钟 KV Cache 保活时间线",
+        "lead": "沿时间轴逐步推进，观察多进程争用 `auth.json` 文件锁、退出前 `settled()` 保护以及 4 分 50 秒停顿时的 1-token 心跳续命。",
+        "instrument": {
+          "kind": "timeline_state",
+          "steps": [
+            {
+              "tab": "1 · 并发撞期",
+              "headline": "终端 A 与 B 同时发现 Access Token 过期",
+              "description": "两者同时调用 AuthStorage.modify 争抢 ~/.pi/agent/auth.json 的物理真实路径文件锁（0o600 权限）。"
+            },
+            {
+              "tab": "2 · 进程 A 换票",
+              "headline": "进程 A 抢到锁，使用独立 15s 超时刷新写盘",
+              "description": "注意刷新请求不绑定用户按 Esc 的对话取消信号，确保服务端刚签发的新 refresh_token 必能安全落盘后释放锁。"
+            },
+            {
+              "tab": "3 · 进程 B 复用",
+              "headline": "进程 B 拿到锁后二次检查 needsRefresh(current)",
+              "description": "Double-Checked Locking 发现磁盘已被 A 刷成最新有效 Token，0 网络请求直接复用返回，完美避开重放吊销！"
+            },
+            {
+              "tab": "4 · 4m50s 续命",
+              "headline": "用户读码思考快满 5 分钟，CacheWarmer 静默发 1-token 心跳",
+              "description": "在 Anthropic 5 分钟 KV 缓存冷掉前花 1 个输出 Token 自动续期，避免下一句提问重交 15 万 Token 全价预填充费。"
+            },
+            {
+              "tab": "5 · 安全关机",
+              "headline": "退出 CLI 时 ModelRuntime.dispose 等待 credentials.settled()",
+              "description": "绝不在新 Token 写盘半途强杀进程，根除『上次正常退出、下次打开却要重登』的顽疾。"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "把 CLI 登录态做稳需要闭环三件事：跨进程物理路径文件锁 + 锁内二次检查防重放、独立超时与退出 `settled()` 防半途丢票、以及围绕云厂商 5 分钟 TTL 的 KV 缓存保活经济学。",
+        "interview_points": [
+          {
+            "question": "如何设计支持多终端并发运行的 CLI OAuth 令牌刷新机制？",
+            "answer": "必须采用 **跨进程文件锁 + 双重检查锁（Double-Checked Locking）**：① 先对 `auth.json` 的 `realpath`（穿透软链接）加跨进程互斥文件锁；② 进锁后**重新读盘**检查过期时间，若其他进程刚刷好则直接复用；③ 真正发起 HTTP 刷新时使用独立的 15 秒超时信号（绝不能绑定外层随时可能被用户按 `Esc` 取消的对话 `AbortSignal`），拿到新票原子落盘后再释锁。"
+          },
+          {
+            "question": "为什么很多 CLI 工具用户按 `Ctrl+C` 退出后，下次启动会莫名提示登录失效需要重新 `/login`？",
+            "answer": "因为退出瞬间后台恰好有一笔单次旋转 OAuth 刷新请求已经发到了认证服务端（服务端已将旧 `refresh_token` 作废并签发新票），但 CLI 没等响应写回 `auth.json` 就直接 `process.exit()` 退出了，导致新票丢在半路、本地磁盘留着作废旧票。`ModelRuntime.dispose` 通过先阻止新刷新、再 `await credentials.settled()` 等完在途写盘彻底根治了该隐患。"
+          },
+          {
+            "question": "什么是大模型 Prompt Cache 保活（Cache Warming）？算一笔账说明为什么值得做？",
+            "answer": "以 Claude 为例，Prompt KV Cache 默认闲置 **5 分钟**即失效：缓存命中读取仅收 **10%** 基础价，而缓存失效重建要收 **125%**（差 12.5 倍）且多花数秒首字延迟。当会话已累积 15 万 Token、用户看代码思考快满 5 分钟时，`CacheWarmer.refresh` 在后台发一条完全复用前缀且 `max_tokens: 1` 的极轻心跳，仅花 10% 缓存读微薄成本就把 5 分钟 TTL 重新续满，用户接着提问立省 90% 费用并秒出首字！"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 11812,
+            "pr_title": "fix(coding-agent): wait for a started OAuth refresh to be saved before exit (+ #13085)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/11812",
+            "flawed_design": "退出 CLI 或切换替换会话（`#13085`）时直接销毁运行时并退出进程，没有等待已经在飞的后台 OAuth 凭证刷新落盘。",
+            "incident": "认证服务端已经完成了 Refresh Token 单次旋转并吊销旧令牌，而客户端进程提前退出没把返回的新令牌写进 `auth.json`，导致用户下次打开 CLI 立刻报 401 永久掉线。",
+            "fix_insight": "有状态旋转协议的网络请求一旦发出就是不可逆事务：关机或切会话时只拦截未发出的新请求，对已在途的刷新必须 `settled()` 等写盘落地。"
+          },
+          {
+            "pr_number": 11787,
+            "pr_title": "fix(coding-agent): share the auth.json lock across symlinked paths (+ #13088)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/11787",
+            "flawed_design": "早期直接在字面路径 `~/.pi/agent/auth.json.lock` 旁建锁文件，没有先做 `realpath` 解析软链接；且会话切换检查登录态时还会误触发多余的刷新（`#13088`）。",
+            "incident": "不少开发者用 dotfiles 仓库把 `auth.json` 软链到同步目录，通过不同入口路径启动的两个 `pi` 实例各自锁了不同路径的 `.lock` 文件，跨进程互斥锁形同虚设，并发刷新撞车写坏凭证！",
+            "fix_insight": "一切基于文件路径的互斥锁（凭证锁、代码编辑锁）都必须先解析到底层唯一的物理 `realpath` 再派生锁键。"
+          }
+        ],
+        "rumor_id": "r_dispose_auth"
+      },
+      "challenge": {
+        "question": "在 `refreshStoredOAuthCredential` 中，为什么向认证服务器发送换票请求的 `fetch` 必须传入独立的 `AbortSignal.timeout(15000)`，而绝不能透传外层对话的 `abortSignal`？",
+        "choices": [
+          "因为 Node.js fetch 不支持复用外部 AbortSignal",
+          "防止用户在模型思考前按下 Esc 取消本轮提问时，连带把在途的换票响应掐断，导致服务端已作废旧 refresh_token 而本地没存下新 token 引发永久掉线",
+          "为了让刷新请求永不超时一直重试"
+        ],
+        "answer_index": 1,
+        "reason": "外层 `abortSignal` 仅用于允许用户中断等锁排队；一旦真正向认证服务器发出了单次旋转刷新请求，就必须给它独立的 15 秒窗口跑完落盘，把『取消提问』与『损坏登录态』彻底解耦。"
+      }
+    },
+    {
+      "part": 3,
+      "track_id": "ps_chat",
+      "title": "敲入首句需求看流式输出：零闪烁 TUI 与 20 倍字素快路径",
+      "user_story": "你输入第一句开发需求回车，屏幕上高速涌出带中文注释、ASCII 架构框线图和可点击文件链接的流式回答；你同时在底部多行编辑器里飞快打字补充思路，光标稳如泰山，整块终端没有一丝撕裂或闪烁。",
+      "primary_symbol": "sym_aa6a185900",
+      "explain_symbol": "sym_4dc6c464cb",
+      "predict": {
+        "question": "在每秒刷新 60 帧的终端 UI 中，如果直接用『清屏 + 重新打印全部行』渲染流式大模型输出，用户会看到什么灾难现象？",
+        "command": "stdout.write('\\x1b[?2026h' + diffPatch + '\\x1b[?2026l')",
+        "context_tag": "故事二 · 终端交互体感为什么能追平原生桌面应用",
+        "choices": [
+          "因为终端模拟器可能在『刚擦空旧行、尚未印上新字』的微秒间隙恰好刷新显示器帧，导致肉眼可见的剧烈白屏闪烁与输入框光标乱跳",
+          "终端会自动开启垂直同步，不会有任何闪烁",
+          "只会让字体颜色变暗，不影响光标和排版"
+        ],
+        "correct_index": 0,
+        "hint": "看看 `TuiMainScreen.doRender` 首尾包裹的 `\\x1b[?2026h` 与 `\\x1b[?2026l` 做了什么。"
+      },
+      "activity": {
+        "title": "流式帧排版耗时对比：全量 Intl.Segmenter vs 独立码点快路径",
+        "lead": "拖动单帧流式 Markdown 字符数滑块，对比无脑调 V8 `Intl.Segmenter` 与 `segmentGraphemes` O(1) 快路径 + 行差分渲染的帧耗时差距。",
+        "instrument": {
+          "kind": "complexity_window",
+          "variant": {
+            "subkind": "scale_compare",
+            "unit_label": "单帧待测宽度的中英混排代码字符数",
+            "min_n": 1000,
+            "max_n": 30000,
+            "step_n": 1000,
+            "default_n": 12000,
+            "schemes": [
+              {
+                "name": "逐行无脑调用 V8 Intl.Segmenter + 全屏重绘",
+                "big_o": "O(N) 重型 ICU 调用",
+                "formula": "n",
+                "note": "上万非 ASCII 字符每帧耗费数毫秒，掉帧卡手且阻塞打字输入"
+              },
+              {
+                "name": "独立码点快路径 + [firstChanged..lastChanged] 差分",
+                "big_o": "O(Δ) 仅增量变动行",
+                "formula": "log2_n",
+                "note": "ASCII/中文 CJK/框线直接 O(1) 判定，仅 ZWJ Emoji 走 Segmenter，提速 20 倍"
+              }
+            ]
+          }
+        }
+      },
+      "explain": {
+        "takeaway": "顶级终端 TUI 的三大支柱：DEC `?2026h/?2026l` 原子帧同步消灭物理闪屏、`[firstChanged..lastChanged]` 行级差分压低 I/O 字节、以及绕过慢速 `Intl.Segmenter` 的独立码点宽度快路径。",
+        "interview_points": [
+          {
+            "question": "终端 TUI 框架是如何实现零闪烁（Flicker-Free）流式刷新的？",
+            "answer": "两层配合：① **协议层原子上屏**：整帧更新以 DEC 同步输出序列 `\\x1b[?2026h` 开头、`\\x1b[?2026l` 结尾，现代终端（Ghostty/Kitty/WezTerm/iTerm2/Windows Terminal）收到开启码后会暂停屏幕刷新，在离屏缓冲执行完擦行与写字直到收到结束码才一次性原子呈像；② **算法层最小行差分**：比对新旧帧 `previousLines`，仅移动光标重绘 `[firstChanged..lastChanged]` 变动区间，顶部未变历史行 0 字节开销。"
+          },
+          {
+            "question": "在终端里计算一行含彩色高亮、中文注释和 Emoji 的字符串占多少列（`visibleWidth`），有哪些深坑？",
+            "answer": "绝不能用 `str.length`：① 必须先剥离零宽度的 ANSI SGR 颜色码与 OSC 8 超链接控制序列；② 汉字（CJK 全角字符）占 **2 列**而 ASCII 占 1 列；③ 家庭 Emoji `👨‍👩‍👧‍👦` 由多个码点通过零宽连字符（ZWJ `U+200D`）拼成一个字素簇只占 2 列。但若对所有字符都调 `Intl.Segmenter` 会巨慢，`segmentGraphemes` 先用位运算与区间表判定独立码点走 O(1) 快路径，仅遇组合音标或代理对邻居才回退 `Intl.Segmenter`，性能暴涨 20 倍！"
+          },
+          {
+            "question": "终端渲染超长行做宽度截断时，如果漏关 ANSI 样式或 OSC 8 超链接序列会引发什么故障？",
+            "answer": "OSC 8 超链接以 `\\x1b]8;;URL\\x07` 开启、以 `\\x1b]8;;\\x07` 闭合。如果一行带链接的文本在中间被截断而没有补发闭合码，终端状态机会认为**后面整个屏幕输出的所有代码、边框甚至底部输入框全都是这同一个超链接的一部分**（样式污染串行）！"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 12990,
+            "pr_title": "fix(tui): skip Intl.Segmenter for standalone characters in wrap, truncate and compositing",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12990",
+            "flawed_design": "原本快路径只放行了纯 ASCII 字符串，只要一行代码里带了一个中文注释字或 `│ ─` 表格框线，整行就全部退化进 V8 `Intl.Segmenter` 逐字符构造迭代器对象。",
+            "incident": "流式输出中文技术方案或带边框的 Diff 面板时，单帧文字折行与截断耗时飙到 ~1.8ms 以上并产生大量短命对象 GC，高速流式输出时打字手感明显发粘。",
+            "fix_insight": "绝大多数非 ASCII 字符（如中文 CJK 汉字、全角标点、制表框线）本身就是绝不与邻居合并的独立字素：只要当前码点与右邻码点都是独立码点就直接 O(1) 切分，把帧排版耗时直接砍掉 95%！"
+          },
+          {
+            "pr_number": 7657,
+            "pr_title": "fix(tui): close truncated OSC 8 links",
+            "pr_url": "https://github.com/earendil-works/pi/pull/7657",
+            "flawed_design": "历史版本的行宽截断器只记得在行尾重置 ANSI 颜色码 `\\x1b[0m`，忘了追踪并闭合处于开启状态的 OSC 8 终端超链接状态（`\\x1b]8;;\\x07`）。",
+            "incident": "当文档或报错里出现一条超长 URL 被行尾截断后，下方紧接着渲染的数百行普通代码和底部状态栏全部被终端染成了带下划线的可点击超链接！",
+            "fix_insight": "终端转义流是有状态机：任何截断或局部擦写组件都必须完整追踪 SGR 颜色状态与 OSC 链接状态，在截断切口显式补齐闭合序列。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "为什么终端 TUI 引擎必须严防自己算出的行宽超出终端真实物理列数 `terminal.columns`（哪怕只超 1 列）？",
+        "choices": [
+          "超出 1 列会导致终端硬件自动折行（Auto-Wrap），使引擎记忆的光标物理行号与真实屏幕行号永久错位 1 行，后续局部差分重绘把整个界面画花重影！",
+          "超出 1 列会导致进程收到 SIGPIPE 退出",
+          "只会让超出那 1 个字符不显示，没有任何副作用"
+        ],
+        "answer_index": 0,
+        "reason": "局部差分渲染全靠 `\u001b[NA` 相对光标上下跳转覆盖旧行；一旦某行因算错汉字/Emoji 宽度意外触发终端自动软折行多占了 1 行，行号坐标系瞬间崩塌，整个屏幕就会叠罗汉重影。"
+      }
+    },
+    {
+      "part": 4,
+      "track_id": "ps_chat",
+      "title": "多模型流式网关：O(N) 增量 JSON 参数流与退避防泄漏",
+      "user_story": "你随时用快捷键在 Claude、GPT 和 OpenRouter 模型间无缝切换，让 Agent 生成一个 40KB 的新组件文件。代码还没生成完，屏幕上就已经一行行实时预览待写入内容；哪怕遇上云端 429 拥塞自动退避重连，内存和响应也丝毫不抖。",
+      "primary_symbol": "sym_ebd653e225",
+      "explain_symbol": "sym_384e1a11c0",
+      "predict": {
+        "question": "大模型通过 2500 个 SSE `toolcall_delta` 分片流式吐出一个 40KB 的 `write` 工具 JSON 参数时，若每来一个分片都从头对累积字符串跑一遍容错 JSON 解析，总时间复杂度是多少？",
+        "command": "for await (const chunk of sse) { partialArgs = streamParser.append(chunk); }",
+        "context_tag": "高频系统设计题 · 流式结构化参数预览的性能陷阱",
+        "choices": [
+          "O(N)，因为 JSON.parse 内部会自动缓存上次解析位置",
+          "O(N²)，第 k 片重扫前 k 片累积文本（1 + 2 + ... + 2500 次扫描，数千万字符冗余处理），直接在单线程事件循环里把 TUI 卡成幻灯片！",
+          "O(1)，与文件大小无关"
+        ],
+        "correct_index": 1,
+        "hint": "对比全量重扫与 `ToolCallArgumentsStream.append` 增量词法状态机的做法。"
+      },
+      "activity": {
+        "title": "SSE 流式工具参数 O(N) 增量词法状态机推演",
+        "lead": "点击每个到达的 SSE 字节分片，观察 `ToolCallArgumentsStream.append` 如何只扫描新增字节就实时补全半成品预览对象。",
+        "instrument": {
+          "kind": "complexity_window",
+          "variant": {
+            "subkind": "byte_window",
+            "cells": [
+              "{\"pa",
+              "th\":",
+              "\"src/",
+              "app.ts",
+              "\",\"co",
+              "ntent",
+              "\":\"ex",
+              "port ",
+              "const",
+              " x=1;"
+            ],
+            "phases": [
+              {
+                "tab": "Chunk 1-2",
+                "sent_count": 2,
+                "headline": "键名解析完成，等待键值起点",
+                "description": "词法状态机停在冒号之后，已处理前 8 字节且永不回头重扫。"
+              },
+              {
+                "tab": "Chunk 3-4",
+                "sent_count": 4,
+                "headline": "实时产出 { path: 'src/app.ts' }",
+                "description": "TUI 立即渲染出目标文件标题栏，用户第 50 毫秒就能看清模型准备改哪个文件！"
+              },
+              {
+                "tab": "Chunk 5-7",
+                "sent_count": 7,
+                "headline": "进入未闭合长字符串 content 流式态",
+                "description": "状态机记录当前处于 string 栈顶，自动闭合虚拟引号吐出 { path: 'src/app.ts', content: 'ex' }。"
+              },
+              {
+                "tab": "Chunk 8-10",
+                "sent_count": 10,
+                "headline": "O(N) 线性推进代码正文逐字上屏",
+                "description": "无论文件是 4KB 还是 400KB，每个新 chunk 仅推进自身十几个字节，CPU 占用接近 0%。"
+              }
+            ]
+          }
+        }
+      },
+      "explain": {
+        "takeaway": "多模型网关不仅要把异构 SSE 统一成正交的 `thinking / text / toolcall` 事件流并守住推理签名，更要在增量 JSON 解析与重试监听器解绑两处掐灭隐性 `O(N²)` 与内存泄漏。",
+        "interview_points": [
+          {
+            "question": "设计跨 Anthropic、OpenAI、Gemini 的统一多模型 Agent 网关时，推理块（Thinking / Reasoning）为什么要保存加密 `signature`？",
+            "answer": "Claude Extended Thinking 与 OpenAI Reasoning 模型为了防止客户端篡改伪造模型的内部思维链诱导越狱，会对输出的 `thinking` 块附带服务端加密签名（`signature` / `encrypted_content`）。下一轮回传 `tool_result` 时必须将该推理块连同签名原封不动传回（跨模型切换时则降级转换），若网关弄丢了签名，第二轮工具回传会直接报 400 签名校验失败！"
+          },
+          {
+            "question": "如何从零设计一个 O(N) 的流式半成品 JSON 解析器用于实时渲染工具参数？",
+            "answer": "不能依赖标准 `JSON.parse`（未闭合必报错），也不能每片从头调第三方 partial-json 库重扫（`O(N²)`）。应维护一个**显式下推词法状态机**（记录当前在对象键、对象值、数组、转义符 `\\` 还是字符串字面量内，以及嵌套括号栈）：每来一段 `delta` 仅逐字符推进新增切片更新内存对象树，对未闭合的字符串末尾实时导出当前已拼好的前缀视图。"
+          },
+          {
+            "question": "在支持指数退避重试的 `sleep(ms, abortSignal)` 中，为什么写了 `addEventListener('abort', onAbort, { once: true })` 依然会发生严重内存泄漏？",
+            "answer": "因为 `{ once: true }` **只有在 `abort` 事件真正触发时**才会自动移除监听器！而在一次长达数小时的 Agent 会话里，同一个会话级 `AbortSignal` 会被复用几百次，99.9% 的重试等待都是定时器正常到期结束（并未触发 `abort`）。如果不在 `setTimeout` 到期回调里显式调用 `signal.removeEventListener('abort', onAbort)`，死闭包就会永久挂在长寿 `AbortSignal` 上一路累加触发 `MaxListenersExceededWarning` 与内存泄漏！"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 12348,
+            "pr_title": "fix(ai): remove abort listeners after retry backoff (+ #11725)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12348",
+            "flawed_design": "重试退避 `sleep` 仅靠 `{ once: true }` 注册 `abort` 监听，在 `setTimeout` 正常走完 resolve 时漏掉了 `removeEventListener`。",
+            "incident": "遇到高峰期网络抖动多次退避重试后，共享 `AbortSignal` 上堆积了大量未释放的 Promise 闭包引用，触发 Node 监听器上限告警并拖住上下文大对象无法 GC。",
+            "fix_insight": "凡是在长生命周期 `AbortSignal` / `EventEmitter` 上挂载一次性超时或竞态监听器，`finally` 或正常完成分支必须对称执行 `removeEventListener`。"
+          },
+          {
+            "pr_number": 8635,
+            "pr_title": "fix(ai): preserve aborted stop reason during lazy setup",
+            "pr_url": "https://github.com/earendil-works/pi/pull/8635",
+            "flawed_design": "流式连接建立前的惰性鉴权与客户端初始化阶段抛出的取消异常，被外层统一兜底 `catch` 错误归类成了 `stopReason: 'error'` 而非 `'aborted'`。",
+            "incident": "用户刚按回车就立刻按 `Esc` 取消，结果界面不仅弹出红色接口故障报错，外层错误恢复逻辑还以为是网络抖动又自动发起了重试！",
+            "fix_insight": "用户主动取消（`signal.aborted -> stopReason: 'aborted'`）与系统/网络异常（`stopReason: 'error'`）是完全正交的终态，从回合第 0 毫秒起就必须严格分流。"
+          }
+        ],
+        "rumor_id": "r_retry_leak"
+      },
+      "challenge": {
+        "question": "用户在用 Claude 跑完一轮含 Thinking 签名与 ToolCall 的步骤后，中途切到 OpenAI 模型继续同一个会话，网关发包前该如何处理历史里的 Claude Thinking 块？",
+        "choices": [
+          "直接把 Claude 的私有 signature 字段原样发给 OpenAI API 让它报错",
+          "通过 transformMessages 跨厂商归一化层：同厂商同模型原样保留推理签名以续接思维链，跨厂商不兼容时安全降级剥离私有签名字段或转为纯文本摘要",
+          "切换模型时强制清空之前所有对话历史从零重聊"
+        ],
+        "answer_index": 1,
+        "reason": "`transformMessages` 专门负责在发包前一刻按目标模型能力做无损协议映射，既支持同模型满血续接加密思维链，又支持会话中途任意跨厂商无缝切模型不断片。"
+      }
+    },
+    {
+      "part": 5,
+      "track_id": "ps_chat",
+      "title": "看模型跑偏立刻插话：双层循环与 ToolCall 闭合铁律",
+      "user_story": "大模型一口气规划了 3 个工具调用准备去改老目录代码。第 1 个工具刚跑一半，你发现方向不对，立刻在输入框敲下『停！别动 v1 目录，只改 v2！』发出去（或直接按 `Esc`）。Agent 瞬间刹停后面 2 个未跑的工具并听令转向，会话历史依然严丝合缝毫不报错。",
+      "primary_symbol": "sym_58354f1d65",
+      "explain_symbol": "sym_556bbf3c87",
+      "predict": {
+        "question": "模型一轮返回了 3 个 `tool_use`（ID 为 `t1, t2, t3`）。`t1` 刚跑完用户按下 `Esc` 中断，如果代码直接 `break` 丢弃未执行的 `t2, t3` 并在下一轮直接追加用户新提问发给 Claude/OpenAI，会发生什么？",
+        "command": "Assistant: [tool_use t1, t2, t3] -> ToolResult: [t1] -> User: '换个方向'",
+        "context_tag": "Agent 架构第一生死线 · 90% 自研 Agent 都会踩的永久坏档 Bug",
+        "choices": [
+          "模型会自动忽略没结果的 t2 和 t3，正常回答新问题",
+          "API 直接拒绝请求并返回 HTTP 400 Invalid Request（因为 t2, t3 缺少配对的 tool_result），而且除非手动删历史，否则该会话往后每一次提问都会永久报 400 彻底报废！",
+          "服务端会自动替客户端重跑 t2 和 t3"
+        ],
+        "correct_index": 1,
+        "hint": "看看 `prepareToolCall` 发现 `signal.aborted` 时为什么不 `return`，而是专门构造一条 `'Operation aborted'` 错误结果入账，以及 `transformMessages` 做了什么兜底。"
+      },
+      "activity": {
+        "title": "Steering 实时插话、Follow-up 追问与 Esc 急刹状态机",
+        "lead": "切换调度模式与中断开关，观察双层循环如何处理未跑完的工具批次并死守 `1:1` 闭合契约。",
+        "instrument": {
+          "kind": "state_mutation",
+          "modes": [
+            "Steering 实时插话纠偏",
+            "Follow-up 完结后追问"
+          ],
+          "toggle_a_on": "工具跑一半按下 Esc 急刹",
+          "toggle_a_off": "当前工具批次正常执行",
+          "cases": [
+            {
+              "mode_index": 0,
+              "toggle_a": false,
+              "toggle_b": false,
+              "command": "agent.steer('别动 v1，改 v2！') // 内层循环高优抢占",
+              "rows": [
+                {
+                  "key": "调度层级",
+                  "value": "内层 while 循环每步间隙立即拉取 pendingMessages",
+                  "tone": "ok"
+                },
+                {
+                  "key": "工具链行为",
+                  "value": "在安全边界立刻注入纠偏指令，无需傻等整串多轮计划跑完",
+                  "tone": "ok"
+                },
+                {
+                  "key": "协议闭合性",
+                  "value": "所有已发出的 toolCall 100% 配齐 toolResult",
+                  "tone": "normal"
+                }
+              ]
+            },
+            {
+              "mode_index": 0,
+              "toggle_a": true,
+              "toggle_b": false,
+              "command": "Press [Esc] -> signal.abort() // 紧急刹停剩余 t2, t3",
+              "rows": [
+                {
+                  "key": "t1 已在途工具",
+                  "value": "中断子进程并等待结果 settle 登记入账",
+                  "tone": "normal"
+                },
+                {
+                  "key": "t2, t3 未跑工具",
+                  "value": "prepareToolCall 立即合成 isError: 'Operation aborted' 结果补齐配对！",
+                  "tone": "ok"
+                },
+                {
+                  "key": "断电兜底双保险",
+                  "value": "发包前 transformMessages 再次扫描孤儿 toolCall 自动补齐",
+                  "tone": "ok"
+                }
+              ]
+            },
+            {
+              "mode_index": 1,
+              "toggle_a": false,
+              "toggle_b": false,
+              "command": "agent.followUp('改完顺便补个单测') // 外层循环温和排队",
+              "rows": [
+                {
+                  "key": "调度层级",
+                  "value": "内层循环所有工具全部跑完且无新 toolCall 后，外层循环才出队",
+                  "tone": "ok"
+                },
+                {
+                  "key": "交互体感",
+                  "value": "不打断 Agent 当前心流，做完手头任务无缝衔接下一单",
+                  "tone": "normal"
+                }
+              ]
+            },
+            {
+              "mode_index": 1,
+              "toggle_a": true,
+              "toggle_b": false,
+              "command": "Press [Esc] 取消当前轮，排队消息安全回退编辑器",
+              "rows": [
+                {
+                  "key": "未消费队列保护",
+                  "value": "PendingMessageQueue 先 peek 后 drain，取消时写好的长提问不丢失",
+                  "tone": "ok"
+                },
+                {
+                  "key": "会话健康度",
+                  "value": "stopReason 记为 aborted，绝不误触发错误重试或自动压缩",
+                  "tone": "ok"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "双层循环把『急刹转向（Steering）』和『顺手待办（Follow-up）』解耦得干净利落；而 `prepareToolCall` 现场补错 + `transformMessages` 发包兜底的双保险，让会话在任何狂暴中断甚至拔电源后都绝不报 400 坏档。",
+        "interview_points": [
+          {
+            "question": "用户在 Agent 执行工具期间连续发消息，产品与架构上该如何设计调度机制？",
+            "answer": "不能只有单一消息队列！`pi` 的 `runLoop` 采用**内外双层循环 + 双优先级队列**：① **内层循环**每跑完一步工具就检查 **`Steering` 插话队列**，用于用户发现模型跑偏时当场纠偏；② **外层循环**仅在内层工具链彻底收敛（模型不再请求新工具且无 Steering）时才拉取 **`Follow-up` 追问队列**，用于用户边看边排队交代『干完这个接着干那个』。"
+          },
+          {
+            "question": "为什么大模型 Agent 架构必须把 `ToolCall ↔ ToolResult` 1:1 闭合当作最高优先级铁律？如何做到万无一失？",
+            "answer": "Anthropic Messages 与 OpenAI Chat/Responses API 的服务端解析器强制校验：一条含 N 个 `tool_use` 的 Assistant 消息后面，必须紧跟覆盖这 N 个 `tool_use_id` 的 `tool_result`。一旦因按 `Esc`、工具抛未捕获异常、会话销毁或机器断电漏写哪怕 1 个 ID，整个会话就变成“毒历史”永远 400。万无一失的做法是**双保险**：执行入口 `prepareToolCall` 遇取消立刻合成 `'Operation aborted'` 结果落盘；发包出口 `transformMessages` 扫描历史任何悬空 `pendingToolCalls` 自动补齐合成错误结果。"
+          },
+          {
+            "question": "退出或切换会话时，如果还有工具异步回调正在收尾，直接销毁 Session 会出什么问题？",
+            "answer": "如果工具调用已落入 JSONL 会话树，但工具结果还没写完就强行 dispose 关闭，磁盘上的 JSONL 尾帧就会留下一条没有结果的孤儿 `toolCall`（PR `#9126`），下次 `pi --continue` 恢复时就会踩雷。因此销毁前必须先触发 abort 并等待当前在途工具结果结算落定。"
+          },
+          {
+            "question": "为什么所有启动 Agent 推理的入口（用户敲回车、扩展发自定义消息、队列自动续跑）必须严格走同一条前置钩子管线？",
+            "answer": "如果某个旁路入口（如扩展触发的 `sendMessage`）漏跑了 `before_agent_start` 钩子（PR `#10739`），这一轮和下一轮拼出的 System Prompt 就会发生微小差异，直接**100% 击穿云端昂贵的 Prompt KV Cache**，导致延迟和账单瞬间翻数倍！"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 9126,
+            "pr_title": "fix(coding-agent): settle tool results before disposal",
+            "pr_url": "https://github.com/earendil-works/pi/pull/9126",
+            "flawed_design": "会话关闭销毁（dispose）时没有等待正在收尾的工具执行 Promise 彻底结算写完 `toolResult`。",
+            "incident": "用户在工具执行中途快速切会话或退出重进后，会话记录末尾残留孤儿 `toolCall` 或延迟到达的工具回调往已关闭的会话对象上写脏数据。",
+            "fix_insight": "有状态工具循环的生命周期关闭必须是『发取消信号 -> 等待在途工具以正常或取消结果闭合入账 -> 释放资源』的三段式优雅停机。"
+          },
+          {
+            "pr_number": 10739,
+            "pr_title": "fix(coding-agent): emit before_agent_start for runs started by custom messages",
+            "pr_url": "https://github.com/earendil-works/pi/pull/10739",
+            "flawed_design": "用户输入框回车走了完整的 `before_agent_start` 扩展钩子拼装提示词，而扩展通过 `sendMessage` 发起的回合漏调了该钩子。",
+            "incident": "不仅扩展注入的安全策略和动态上下文在自定义消息回合莫名失效，更致命的是前后两轮 System Prompt 字节不一致直接打碎了整段 Prompt Cache！",
+            "fix_insight": "将一切触发模型推理的入口收敛到唯一的 `_startRun` 内核漏斗，从根源杜绝多入口钩子漏调与缓存前缀漂移。"
+          }
+        ],
+        "rumor_id": "r_transform_msg"
+      },
+      "challenge": {
+        "question": "假如用户的笔记本电脑在 Agent 刚把含 2 个 `toolCall` 的回复写进磁盘 JSONL、还没来得及跑工具时突然没电关机了。开机后执行 `pi --continue` 接着聊，哪道防线能救活这段残损历史不报 HTTP 400？",
+        "choices": [
+          "prepareToolCall，因为开机后它会自动重跑断电前的工具",
+          "发包前的 transformMessages 防火墙：扫描历史发现未闭合的 pendingToolCalls 后，自动在内存发包流中插入合成的 'No result provided' 错误 toolResult 闭合协议状态机",
+          "没有任何办法，只能删掉会话文件重开"
+        ],
+        "answer_index": 1,
+        "reason": "断电导致执行期来不及写盘的场景，全靠发包出口纯函数 `transformMessages` 扫描并自动补齐悬空 `toolResult`，实现真正的崩溃自愈。"
+      }
+    },
+    {
+      "part": 6,
+      "track_id": "ps_chat",
+      "title": "输入框敲 !git status 与 !!env：本地逃逸与预算一致性",
+      "user_story": "你不想切出终端打断思路：直接在 `pi` 输入框敲 `!git diff --stat` 把改动摘要拍进上下文让 AI 接着看；紧接着敲 `!!printenv | grep KEY` 自己核对本地密钥——这段敏感输出只显示在你的屏幕上，一字节都不发上云端，更不会算进 Token 预算误触发压缩。",
+      "primary_symbol": "sym_4f6ab674a4",
+      "explain_symbol": "sym_3c84e4157c",
+      "predict": {
+        "question": "如果在 `convertToLlm` 发包时过滤掉了 `!!cmd`（`excludeFromContext: true`）的大输出，但在 `estimateTokens` 计算上下文占用水位时忘了同步过滤它，会引发什么诡异 Bug？",
+        "command": "!!cat 400kb-debug-dump.log   # 本地隐身自查大日志",
+        "context_tag": "真实历史 Bug #12592 · 跨层过滤谓词分裂的经典教训",
+        "choices": [
+          "没有任何影响，因为没发给大模型",
+          "自动压缩器误以为 200K 上下文窗口已经被塞满了，冤枉触发 `/compact` 把真正宝贵的代码对话历史全压缩丢掉！",
+          "会导致终端无法显示 !!cat 的输出"
+        ],
+        "correct_index": 1,
+        "hint": "对照 `convertToLlm` 与 `estimateTokens` 两处对 `bashExecution.excludeFromContext` 的检查！"
+      },
+      "activity": {
+        "title": "! 共享命令 vs !! 隐身自查命令的全链路流向检验",
+        "lead": "切换单叹号 `!`、双叹号 `!!` 与超 50KB 巨型输出场景，观察本地屏幕、临时文件转存、云端 API 发包与 Token 计数器的联动表现。",
+        "instrument": {
+          "kind": "gate_pipeline",
+          "presets": [
+            {
+              "label": "!pytest (共享给 AI)",
+              "command": "!pytest tests/auth.spec.ts",
+              "context": "excludeFromContext = false：希望把本地单测报错直接喂给下一轮 AI 分析",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "TUI 实时流式展示",
+                  "detail": "滑动缓冲实时渲染标准输出，Ctrl+O 可展开/折叠完整面板"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "convertToLlm 转为 User 上下文消息",
+                  "detail": "包装成带命令、输出与退出码的结构化文本拼入下一轮请求"
+                },
+                {
+                  "step": "3",
+                  "status": "pass",
+                  "title": "estimateTokens 如实计入窗口预算",
+                  "detail": "真实发给模型的字节准确纳入上下文水位监控"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Shared] AI 下一轮直接看到 pytest 报错，无需复制粘贴"
+            },
+            {
+              "label": "!!env (本地隐身自查)",
+              "command": "!!cat .env.local && docker ps",
+              "context": "excludeFromContext = true：开发者自己看一眼，严禁外发云端或挤占窗口",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "本地屏幕与 JSONL 会话完整留存",
+                  "detail": "你在本地回翻历史时依然看得见当时查过的终端现场"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "convertToLlm 直接返回 undefined 物理剔除",
+                  "detail": ".env 敏感密钥 0 字节离开本机，彻底杜绝隐私上云"
+                },
+                {
+                  "step": "3",
+                  "status": "pass",
+                  "title": "estimateTokens 同步返回 0 Token",
+                  "detail": "哪怕输出再大也绝不虚增上下文水位、绝不误触发自动压缩"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Local-Only] 云端 0 字节外发 + 0 Token 预算占用"
+            },
+            {
+              "label": "! 巨量输出 + 临时盘满",
+              "command": "!journalctl -n 50000 (只读/满载 /tmp 容器环境)",
+              "context": "输出远超 50KB 触发临时文件溢写，但宿主机 /tmp 恰好空间不足写失败",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "内存仅保留滑动窗口防 OOM",
+                  "detail": "流式接收期间边收边裁，绝不在内存拼接百兆大字符串"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "溢写临时盘异常优雅吞吐容错 (#12452)",
+                  "detail": "捕获 ENOSPC/EROFS 异常降级保留内存截断视图，绝不炸崩主进程"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Resilient] 内存滑动截断安全返回，主进程零崩溃"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "`AgentMessage`（本地全量富状态）与 `LLM Message`（云端最小必要上下文）的分层设计，让 `pi` 既拥有媲美原生 Shell 的 `! / !!` 现场操控力，又守住了隐私边界与预算一致性。",
+        "interview_points": [
+          {
+            "question": "架构上为什么不应该直接拿大模型 API 的 `Message[]` 格式作为 Agent 内存与磁盘的唯一消息数据结构？",
+            "answer": "大模型 API 的 `Message` 只认识 `user / assistant / tool`，而真实产品需要存储大量**仅本地需要但不能发给模型、或者发给模型时需要变换形态**的富语义数据（如 `!!` 隐身命令执行记录、UI 折叠状态、扩展自定义卡片、分支导航书签等）。用强类型联合体 `AgentMessage` 做内部单一事实源，仅在发包前通过纯函数 `convertToLlm` 投影，才能实现本地体验与云端协议彻底解耦。"
+          },
+          {
+            "question": "从 PR `#12592`（`!!` 输出误计入 Token 估算）能提炼出什么通用的分层系统设计铁律？",
+            "answer": "**投影一致性不变量（Projection Invariant）**：只要系统在发包出口层对消息做了过滤或裁剪（如 `excludeFromContext`），那么所有围绕发包体积工作的旁路子系统——包括**状态栏 Token 水位仪表盘、自动压缩触发阈值、压缩切点逆向预算累加**——必须复用同一套过滤谓词，否则必然出现“界面显示满了、实际发包空空如也”或误删数据的逻辑分裂。"
+          },
+          {
+            "question": "当工具或本地命令把超长输出自动转存 `/tmp` 临时文件时，为什么必须对临时文件写入做容错降级？",
+            "answer": "开发者经常在 Docker 只读根文件系统容器（`--read-only`）或 `/tmp` tmpfs 已被打满的远程开发机里运行 CLI。如果把“辅助转存临时文件”写成未捕获异常（PR `#12452`），一次磁盘写满就会让已经聊了半小时的交互式 TUI 直接未捕获崩溃退出。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 12592,
+            "pr_title": "fix(coding-agent): do not count !! output in context token estimate",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12592",
+            "flawed_design": "`convertToLlm` 发请求时正确剔除了 `excludeFromContext: true` 的 `!!` 命令输出，但 `compaction.ts` 中的 `estimateTokens` 却把 `bashExecution` 的输出字数照单全收算进了上下文总体积。",
+            "incident": "用户用 `!!` 在本地自查了几次大日志（本意就是为了省 Token 不发给 AI），结果状态栏上下文百分比直接飙红，并在下一轮冤枉触发自动压缩把有用的对话历史给压掉了！",
+            "fix_insight": "预算估算器必须严格度量『真正会被 `convertToLlm` 投递给模型的那部分载荷』，对本地隐身消息一律计 0。"
+          },
+          {
+            "pr_number": 12452,
+            "pr_title": "fix(coding-agent,tui): stop temp file write failures from crashing pi",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12452",
+            "flawed_design": "流式命令输出超过 50KB 自动后台转存临时日志文件时，异步写流报错（如 `/tmp` 满 `ENOSPC` 或无权限 `EACCES`）没有绑定错误处理回调降级。",
+            "incident": "在受限容器或 `/tmp` 写满的开发机上跑一条多输出命令，Node 异步 `WriteStream` 直接抛出未处理的 `'error'` 事件把整个 `pi` 进程当场击穿崩溃。",
+            "fix_insight": "临时文件落盘属于锦上添花的旁路增强（Best-Effort），写盘失败必须静默降级为仅返回内存截断摘要并记录告警，绝不能阻断主会话生命线。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "你想在 `pi` 里查看一下本地 `~/.aws/credentials` 确认当前配的是哪个 Profile，但绝对不想让云端大模型看到任何密钥内容，你应该在输入框怎么敲？",
+        "choices": [
+          "直接敲 !cat ~/.aws/credentials",
+          "敲双叹号 !!cat ~/.aws/credentials（本地屏幕可见，但打上 excludeFromContext: true 在 convertToLlm 出口被物理剥离，云端 0 字节接收）",
+          "让 AI 调用 read 工具去读 ~/.aws/credentials"
+        ],
+        "answer_index": 1,
+        "reason": "单叹号 `!` 会将命令输出作为上下文共享给下一轮模型，而双叹号 `!!` 严格仅在本地终端执行展示，在 `convertToLlm` 处返回 `undefined` 彻底物理隔离。"
+      }
+    },
+    {
+      "part": 7,
+      "track_id": "ps_code",
+      "title": "摸清十万行陌生代码库：grep / find / ls 的确定性与取消守卫",
+      "user_story": "你接手了一个十万行代码外加几十万 `node_modules` 文件的庞大仓库，让 Agent『找出所有处理鉴权超时的地方』。Agent 瞬间用 `rg` 和 `fd` 精准定位，哪怕你在搜索刚启动的几毫秒内突然按 `Esc` 取消，系统里也绝不会残留偷吃 CPU 的后台孤儿进程。",
+      "primary_symbol": "sym_62883ea3f2",
+      "explain_symbol": "sym_2ed554fc52",
+      "predict": {
+        "question": "在 `find` 工具里，代码在 `spawn('fd', ...)` 之前先执行了一次异步 `await probeGitRoot()`。如果用户在 `await` 期间按下了 `Esc` 取消，而 `spawn` 前漏写了 `if (signal?.aborted) return`，会发生什么真实事故？",
+        "command": "await asyncPrepare(); if (signal?.aborted) return aborted(); const child = spawn('fd', args);",
+        "context_tag": "真实历史 Bug #11974 · 异步准备与进程创建之间的 TOCTOU 竞态窗口",
+        "choices": [
+          "没有任何问题，因为后面注册的 signal.addEventListener('abort', kill) 会自动立刻杀掉 child",
+          "因为 abort 事件在 await 期间已经触发过了，之后才注册的 addEventListener('abort') 永远不会再触发！fd 子进程瞬间沦为无人看管的孤儿进程在后台狂扫整块硬盘！",
+          "Node.js 的 spawn 会自动读取全局取消状态拒绝启动"
+        ],
+        "correct_index": 1,
+        "hint": "已经处于 `aborted === true` 状态的 `AbortSignal`，不会对之后新挂载的 `addEventListener('abort', ...)` 再次补发事件！"
+      },
+      "activity": {
+        "title": "代码搜索三剑客（rg / fd / ls）的工业级防坑时间线",
+        "lead": "逐步追踪一次跨库搜索在配置隔离、流式提取、提前杀停与异步取消守卫上的精细设计。",
+        "instrument": {
+          "kind": "timeline_state",
+          "steps": [
+            {
+              "tab": "1 · --no-config 隔离",
+              "headline": "屏蔽开发者机器上五花八门的 .ripgreprc 全局配置",
+              "description": "若不加 --no-config，用户配的 --heading 或自定义忽略规则会直接搞崩 Agent 的输出解析器。"
+            },
+            {
+              "tab": "2 · JSON 事件流直取上下文",
+              "headline": "直接从 rg --json 提取 match 与 context 事件 (#11705)",
+              "description": "无需命中后再把几个大源文件重新读进 Node 内存切上下文行，IO 与内存立省一个数量级！"
+            },
+            {
+              "tab": "3 · 凑够即杀 (Early Kill)",
+              "headline": "满 100 条命中及尾随上下文后立即 kill 停掉 rg",
+              "description": "哪怕正则写得太宽泛命中了 50 万处，也只花几毫秒拿前 100 条并附上精确截断提示。"
+            },
+            {
+              "tab": "4 · spawn 前重检 aborted",
+              "headline": "跨越任何 await 边界后必检 signal.aborted (#11974)",
+              "description": "彻底封死『信号已触发 -> 后挂监听器失效 -> 子进程永久泄漏』的经典异步竞态漏洞。"
+            },
+            {
+              "tab": "5 · ls 限量 stat 防风暴",
+              "headline": "ls 仅对前 500 项执行 stat 并容忍坏软链异常",
+              "description": "误入含 20 万碎文件的缓存目录也能瞬时返回，单条坏软链绝不炸崩整次列目录。"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "把 `rg / fd / ls` 包装成可靠的 Agent 工具，核心不在“调个命令行”，而在于 `--no-config` 环境去敏、JSON 流式零二次读盘、达上限提前刹停，以及跨越 `await` 后的 `signal.aborted` 严密竞态设防。",
+        "interview_points": [
+          {
+            "question": "在 Agent 中封装 `ripgrep (rg)` 或 `git` 等宿主机 CLI 工具时，为什么一定要传 `--no-config`（或 `GIT_CONFIG_NOSYSTEM`）？",
+            "answer": "不同开发者的本机往往配了各种个性化全局配置（例如 `.ripgreprc` 强制开启列号颜色/改输出格式，或 `.gitconfig` 开启交互式 GPG 签名/自定义 pager）。不加配置隔离标志会导致同一套 Agent 代码在 95% 用户电脑上正常，在 5% 高级用户电脑上解析崩溃或挂死等待终端输入。"
+          },
+          {
+            "question": "请解释异步编程中 `AbortSignal` 与 `child_process.spawn` 配合时的经典孤儿进程泄漏漏洞及修复范式。",
+            "answer": "`AbortSignal` 的 `'abort'` 事件是**边沿触发（Edge-Triggered）**的：如果在 `await findBinary()` 或 `await checkDir()` 异步准备期间信号已经触发（`signal.aborted` 变为 `true`），紧接着执行 `const child = spawn(...)` 再写 `signal.addEventListener('abort', () => kill(child))`，这个回调**永远不会被调用**！标准范式是：**紧挨着 `spawn` 之前同步检查 `if (signal?.aborted) return`**（或注册监听后立即补查一次 `if (signal.aborted) onAbort()`）。"
+          },
+          {
+            "question": "为什么 `grep` 工具应该直接消费 `rg --json` 的 `context` 事件，而不是先拿命中行号再用 Node 去读原文件截取前后 3 行？",
+            "answer": "如果 `rg` 在 80 个每个 20MB 的日志文件里各命中 1 处，用 Node 二次 `readFile` 去取前后上下文行就要在 JS 堆里重复读入 1.6GB 文本（PR `#11705` 之前的老做法），既慢又极易 OOM；而 `rg --json -C 3` 在 Rust 底层 mmap 扫描时顺手就把上下文行以流式 JSON 吐出来了，零二次打开文件开销！"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 11974,
+            "pr_title": "fix(coding-agent): do not start fd after find was aborted",
+            "pr_url": "https://github.com/earendil-works/pi/pull/11974",
+            "flawed_design": "`find` 工具在启动 `fd` 子进程前先做了若干异步路径与 `.git` 目录探测，随后没检查 `signal?.aborted` 就直接 `spawn(fd)` 并挂载 `abort` 监听。",
+            "incident": "当用户在工具刚启动的几毫秒异步准备窗口内按下 `Esc` 取消时，`abort` 事件已过，后挂载的杀进程监听器永不触发，导致 `fd` 孤儿进程在后台持续全盘扫描。",
+            "fix_insight": "凡是在 `spawn` / 打开句柄前经历过任何 `await` 异步点，必须在真正分配操作系统资源的前一拍同步重检 `signal.aborted`。"
+          },
+          {
+            "pr_number": 11705,
+            "pr_title": "fix(coding-agent): take grep context lines from ripgrep instead of reading matched files",
+            "pr_url": "https://github.com/earendil-works/pi/pull/11705",
+            "flawed_design": "早期 `grep` 工具只向 `rg` 要命中行号，回到 Node.js 后再把每个命中的源文件整份读进内存按换行符切数组去取前后上下文行。",
+            "incident": "一旦在大体积日志或构建产物中搜到几十处命中，Node 侧反复全量读取大文件瞬间吃光数百 MB 内存并造成数秒卡顿。",
+            "fix_insight": "把重度文件 I/O 彻底下推给原生零拷贝引擎：直接开启 `rg --json -C N` 流式消费 `match` 与 `context` 事件，凑够条数当场停机。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "如果一个目录里有 10 万个小文件外加 1 个指向已删除目标的失效软链接（Broken Symlink），工业级 `ls` 工具应该怎么处理？",
+        "choices": [
+          "对 10 万个文件全部跑完 fs.statSync 再返回，遇到失效软链直接抛异常报错",
+          "读取目录项名称排序后，严格只对前 limit（如 500）项调 stat 判断是否为目录以附加 '/'，并对单条 stat 失败做 catch 容错跳过，毫秒级稳定返回并提示已截断",
+          "禁止在超过 100 个文件的目录上使用 ls"
+        ],
+        "answer_index": 1,
+        "reason": "`createLsToolDefinition` 将昂贵的 `stat` 系统调用严格限制在展示窗口 `effectiveLimit` 内，并对单文件 `stat` 报错静默降级，既快又抗脏环境。"
+      }
+    },
+    {
+      "part": 8,
+      "track_id": "ps_code",
+      "title": "查看 800MB 日志与 macOS 截图：流式窗口读取与路径编码自愈",
+      "user_story": "线上压测出了问题，你让 Agent 查看本地 800MB 且还在不停追加写入的 `server.log` 第 120000 行，又顺手把桌面上刚截的 `Screenshot 2026-12-01 at 10.00.00 AM.png` 丢给它分析。Agent 内存纹丝不动秒回日志切片，连截图名里肉眼隐形的特殊空格也一次找准。",
+      "primary_symbol": "sym_d5a4af46a7",
+      "explain_symbol": "sym_8958dc87e0",
+      "predict": {
+        "question": "如果 Agent 的 `read(path, offset=120000, limit=100)` 偷懒写成 `fs.readFileSync(path, 'utf8').split('\\n').slice(...)`，去读一个正在被后台服务狂写追加的 800MB 日志文件会怎样？",
+        "command": "read({ path: 'server.log', offset: 120000, limit: 100 })",
+        "context_tag": "故事三 · 为什么玩具级 Agent 一碰真实生产日志就崩",
+        "choices": [
+          "直接撞上 V8 引擎单个字符串最大长度硬上限（~512MB）抛出 ERR_STRING_TOO_LONG 崩溃；即便走无界流式读，不锁死初始文件大小还会跟高速写入的服务陷入无限追尾！",
+          "Node.js 会自动在底层只映射那 100 行进内存",
+          "只是稍微慢 10 毫秒，不会报错"
+        ],
+        "correct_index": 0,
+        "hint": "观察 `readLocalFileChunks` 打开文件第一件事为什么是用 `fstat` 锁定 `end = stats.size - 1`，再配合 `selectLinesFromStream` 滑动丢弃前序行。"
+      },
+      "activity": {
+        "title": "大文件流式窗口读取与跨平台诡异路径自愈流水线",
+        "lead": "沿 4 个阶段观察 `read` 工具如何在恒定几 MB 内存下安全切片任意 GB 级文件并自动兼容 macOS 编码陷阱。",
+        "instrument": {
+          "kind": "timeline_state",
+          "steps": [
+            {
+              "tab": "1 · 路径编码自愈",
+              "headline": "pathVariants 自动匹配 macOS NFD 与 \\u202F 窄空格",
+              "description": "macOS 截屏文件名 '10.00.00\\u202FAM.png' 被大模型敲成普通空格 ' AM.png' 时自动回退命中，告别假 ENOENT！"
+            },
+            {
+              "tab": "2 · fstat 锁死 EOF",
+              "headline": "open 后立即锁死读取上界 end = stats.size - 1",
+              "description": "即便后台服务每秒还在往 server.log 追加 50MB 新日志，本次读取也有确定终点，绝不死循环追尾。"
+            },
+            {
+              "tab": "3 · 流式跨块 UTF-8 解码",
+              "headline": "TextDecoder({ stream: true }) 无损拼合跨 64KB 边界的汉字",
+              "description": "一个 3 字节 UTF-8 汉字恰好前 1 字节在块尾、后 2 字节在下块头时，stream: true 自动暂存拼合绝不出乱码 。"
+            },
+            {
+              "tab": "4 · 滑动窗口只留 200 行",
+              "headline": "前 119999 行只计数立即释放，仅留目标窗口并输出翻页指引",
+              "description": "读完 800MB 文件堆内存几乎零增长，末尾贴心提示『共 950420 行，传 offset=120101 继续看下文』。"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "一个真正能上生产排障的 `read` 工具，必须在『路径编码容错（NFD / 窄空格）、`fstat` 快照定界防追尾、`TextDecoder({stream:true})` 跨块防乱码、滑动行窗口防 OOM、流取消防未捕获崩溃』五处全部闭环。",
+        "interview_points": [
+          {
+            "question": "实现支持 `offset / limit` 的大文件读取工具时，为什么要先 `fstat` 锁死 `end = stats.size - 1`，且必须给 `TextDecoder` 传 `{ stream: true }`？",
+            "answer": "① **防无限追尾**：线上排障经常读正在疯狂刷写的活跃日志文件，如果不锁死打开瞬间的字节终点 `end`，当磁盘写入速度 >= 读取消费速度时，流永远读不到 `EOF` 会把 Agent 卡死；② **防跨块半截 UTF-8 乱码**：文件按固定字节块（如 64KB）切分时，UTF-8 中文（3 字节）或 Emoji（4 字节）极易被劈在相邻两个 `Uint8Array` 交界处，不传 `{ stream: true }` 会直接把交界汉字解码成两个破碎的替换符 `U+FFFD`！"
+          },
+          {
+            "question": "为什么大模型在 macOS 上读取用户截图或带重音字母（如 `café.ts`）的文件时经常报 `ENOENT` 找不到文件？如何根治？",
+            "answer": "两个经典的 macOS 专属编码坑：① **Unicode NFC vs NFD**：大模型输出的 `é` 通常是单码点组合态 **NFC**（`U+00E9`），而 macOS 文件系统常存为分解态 **NFD**（`e` + 组合重音符 `U+0301`）；② **截屏隐形窄空格**：macOS 系统英文截屏默认文件名在 `AM/PM` 前用的是窄不换行空格 **`U+202F`** 而非普通空格 `U+0020`，肉眼完全一模一样！`pathVariants` 在原路径 `ENOENT` 时自动生成 NFC/NFD、弯直引号与 ` ` 变体回退探测，一次根治。"
+          },
+          {
+            "question": "在 Node.js 中把外部 `AbortSignal` 直接传给 `fs.createReadStream(path, { signal })` 有什么隐蔽的崩溃陷阱？",
+            "answer": "当流刚刚创建、外层异步生成器**还没来得及开始 `for await` 消费**的那一瞬间如果用户按 `Esc` 触发了 `signal`，Node Readable 流内部会立即 `destroy(new AbortError())`——由于此时还没有挂消费监听器，这个错误会变成 **Unhandled `'error'` Event 直接炸崩整个 Node CLI 进程**（PR `#12025`）！更稳妥的做法是由外层消费循环在每块迭代处自己检查中断并在 `finally` 中安全关闭 `FileHandle`。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 11750,
+            "pr_title": "fix(coding-agent): stream the read tool instead of loading whole files",
+            "pr_url": "https://github.com/earendil-works/pi/pull/11750",
+            "flawed_design": "早期 `read` 工具哪怕用户只传了 `limit: 50` 看前 50 行，底层也是先调 `readFile` 把整个文件一次性全载入内存转成巨型字符串再按 `\\n` 切分。",
+            "incident": "用户让 Agent 看一眼几百 MB 的数据库导出文件或线上日志头部格式时，Node 进程直接内存暴涨卡死或抛出 V8 字符串超限错误。",
+            "fix_insight": "按块流式读取 + 滑动窗口行提取：只把 `[offset, offset+limit)` 区间内的文本留存内存，让 `read` 工具的内存复杂度从 `O(FileSize)` 降至恒定 `O(WindowSize)`。"
+          },
+          {
+            "pr_number": 12025,
+            "pr_title": "fix(coding-agent): do not crash when an aborted signal destroys an unwatched file stream",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12025",
+            "flawed_design": "直接将用户取消信号 `signal` 交给底层文件 `ReadStream`，而在流创建到开始异步迭代消费之间存在微秒级空窗期。",
+            "incident": "高频工具调用期间用户按下 `Esc` 恰好撞上流尚未开始消费的窗口，触发未监听的流销毁异常把整个交互式 CLI 当场搞崩退出。",
+            "fix_insight": "资源清理与取消控制收归 `for await` 消费循环自身的 `try / finally { await handle.close() }` 统一掌控，不把易失控的未监听事件源暴露给底层流。"
+          }
+        ],
+        "rumor_id": "r_macos_path"
+      },
+      "challenge": {
+        "question": "用 64KB 缓冲区分块读取含中文的源码文件时，如果第 1 块末尾最后 1 个字节恰好是汉字『中』（UTF-8 三字节 `E4 B8 AD`）的 `E4`，`TextDecoder` 传 `{ stream: true }` 会如何动作？",
+        "choices": [
+          "立刻输出一个乱码字符 ，下一块再输出两个乱码字符 ",
+          "自动将末尾未凑齐的 `E4` 暂存在解码器内部状态中不吐出，等第 2 块开头的 `B8 AD` 到达后无缝拼出完整的『中』字！",
+          "直接抛出 UTF-8 解码异常终止读取"
+        ],
+        "answer_index": 1,
+        "reason": "`TextDecoder.decode(chunk, { stream: true })` 专门用于流式分块解码，会自动缓存跨块边界的半截多字节 UTF-8 序列直至下一块补齐。"
+      }
+    },
+    {
+      "part": 9,
+      "track_id": "ps_code",
+      "title": "修改核心业务代码：唯一锚点嫁接与物理路径并发锁",
+      "user_story": "大模型在同一轮里并行发出两个 `edit` 调用，分别给同一个 Windows 老项目文件顶部补 import、底部改业务逻辑。改完你敲 `git diff`，两处改动一处没丢，而且未触碰的上千行 `CRLF` 行尾原封不动，没闹出全文件空白污染。",
+      "primary_symbol": "sym_61f1f8839e",
+      "explain_symbol": "sym_66a332356e",
+      "predict": {
+        "question": "为什么工业级 Coding Agent 的 `edit` 工具普遍要求模型提供唯一的 `oldText -> newText` 内容块，而坚决不采用看似更省 Token 的『按行号区间 `[startLine, endLine]` 替换』？",
+        "command": "edit({ path: 'src/auth.ts', edits: [{ oldText, newText }] })",
+        "context_tag": "工具设计哲学 · 大模型幻觉防呆与并发写安全",
+        "choices": [
+          "因为大模型非常不擅长精确数行号（极易数偏 1~2 行，或文件刚被上一处修改增删了行数导致行号整体漂移），按行号盲替会悄无声息覆盖删掉紧邻的好代码；而 oldText 唯一匹配自带内容自校验！",
+          "因为 Node.js 无法按行切分字符串",
+          "因为按行号替换速度太慢"
+        ],
+        "correct_index": 0,
+        "hint": "再想想：如果同一轮里两个并行 `edit` 同时去读写同一个文件而没有 `withFileMutationQueues` 排队，会发生什么？"
+      },
+      "activity": {
+        "title": "外科手术式 Edit 校验门禁与并发路径锁实验",
+        "lead": "切换三种真实改码现场，观察唯一锚点匹配、`CRLF` 局部行尾嫁接与 `withFileMutationQueues` 物理路径锁的防御效果。",
+        "instrument": {
+          "kind": "gate_pipeline",
+          "presets": [
+            {
+              "label": "Windows CRLF 老文件改码",
+              "command": "edit('legacy.cs', oldText='return 0;\\n}', newText='return 1;\\n}')",
+              "context": "原文件带 UTF-8 BOM 与 CRLF 行尾，而大模型输出的 oldText 默认是纯 LF",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "剥离 BOM + LF 归一化唯一定位",
+                  "detail": "在归一化视图上确认 oldText 严格只出现 1 次并预生成 Diff"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "局部行尾还原嫁接 (#11751)",
+                  "detail": "仅替换改动区并还原 CRLF 与 BOM，未触碰的 2000 行字节级零变动"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Clean Diff] git diff 仅显示改动的 1 行，零 ^M 空白行尾污染"
+            },
+            {
+              "label": "oldText 出现多处歧义",
+              "command": "edit('service.ts', oldText='return null;')",
+              "context": "目标文件中有 4 个函数末尾都写了 `return null;`",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "halt",
+                  "title": "applyEditsToNormalized 唯一性拦截",
+                  "detail": "检测到匹配次数 > 1，拒绝盲猜第几个，原文件一字节不改"
+                },
+                {
+                  "step": "2",
+                  "status": "idle",
+                  "title": "精准报错引导模型自愈",
+                  "detail": "提示模型补充前后 2~3 行上下文使 oldText 唯一后再重试"
+                }
+              ],
+              "reply_ok": false,
+              "reply_wire": "[Ambiguous] 成功拦截歧义替换，防止改错同名代码块"
+            },
+            {
+              "label": "同轮双并发 edit 同一文件",
+              "command": "Parallel: edit('src/app.ts', 头部) + edit('src/app.ts', 底部)",
+              "context": "模型一轮并发发出两条针对同一物理文件（或软链别名）的修改工具调用",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "realpath 物理路径归一化入队",
+                  "detail": "withFileMutationQueues 将同一文件的两个异步任务串成 Promise 链"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "串行 Read-Modify-Write",
+                  "detail": "第 2 个 edit 必定读到第 1 个 edit 落盘后的最新内容，零丢失更新"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Serialized] 不同文件全速并行，同一文件严格串行零覆盖"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "可靠的改码工具靠三道防线立身：`oldText` 唯一匹配抗模型数行幻觉、局部归一化嫁接保 `BOM/CRLF` 干净 Diff、以及按 `realpath` 排队的 `withFileMutationQueues` 防并行写互相覆盖。",
+        "interview_points": [
+          {
+            "question": "大模型输出的 `oldText` 经常把 Tab 缩进打成空格或把弯引号打成直引号，如何在不牺牲安全性的前提下提升 `edit` 一次成功率？",
+            "answer": "采用**精确匹配优先 + 模糊归一化回退（但严守唯一性底线）**：先跑字节级精确子串查找；若 0 命中，再尝试将行尾空白、缩进空白或弯直引号归一化后查找——但**无论精确还是模糊阶段，只要匹配数 `!= 1`（0 处或 `>= 2` 处）就一律报错拒绝落盘**，宁可让模型补上下文重发一次，也绝不胡乱挑第一处盲改。"
+          },
+          {
+            "question": "如果不做 `withFileMutationQueues` 文件级互斥队列，模型单轮并行调用工具改代码会出现什么严重后果？",
+            "answer": "现代大模型经常在同一轮 Assistant 回复里一次性发出 2~3 个并行 `edit` 工具调用修改同一个文件的不同函数。若并行直接执行，Task A 和 Task B 会同时 `readFile` 读出旧版本 V0，各自在内存改完后先后 `writeFile`——**后落盘的 Task B 会把 Task A 刚改好的代码直接覆盖抹除（经典 Lost Update 并发写丢失）**！按 `realpath` 建异步互斥队列能让不同文件全速并行、同一物理文件（哪怕隔着软链接或大小写别名）严格串行。"
+          },
+          {
+            "question": "为什么不能把整个文件统一 `.replace(/\\r\\n/g, '\\n')` 改完再整份写回磁盘？",
+            "answer": "跨平台老仓库常存在混合行尾或全量 `CRLF` 文件。如果整份转成 `LF` 写回（PR `#11751` 修复前），明明只改了 2 行业务逻辑，`git diff` 却会显示全文件 3000 行全部被删掉重写，彻底毁掉 `git blame` 历史与团队 Code Review！"
+          },
+          {
+            "question": "在 TypeScript/Node.js 中渲染或拼接几万行的大型 Diff 结果数组时，为什么严禁写 `result.push(...chunkLines)`？",
+            "answer": "JS 展开运算符 `fn(...arr)` 会把数组所有元素压入 **V8 函数调用栈帧参数列表**！当 `chunkLines` 超过约 6~12 万行时，直接当场抛出 `RangeError: Maximum call stack size exceeded` 炸崩进程（PR `#12145`）。处理不可信规模数组必须一律使用朴素 `for (const item of chunkLines) result.push(item)` 循环。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 11751,
+            "pr_title": "fix(coding-agent): edit keeps line endings of untouched lines, diffs only around changes",
+            "pr_url": "https://github.com/earendil-works/pi/pull/11751",
+            "flawed_design": "早期为了兼容模型输出的 LF，直接将原文件全文归一化替换后再统一转换行尾覆写整份文件，且对超大文件跑全局 Diff。",
+            "incident": "在含混合行尾的遗留代码库上改一行代码就会污染未触碰行的行尾符，且修改几万行大文件时全局 Diff 极慢。",
+            "fix_insight": "归一化仅用于『只读定位坐标与局部窗口 Diff』，真正写回的内容必须只在改动偏移区间做外科手术式原地嫁接。"
+          },
+          {
+            "pr_number": 12145,
+            "pr_title": "fix(coding-agent): don't crash when rendering very large self-rendered tool results",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12145",
+            "flawed_design": "渲染超大文件编辑 Diff 或自渲染工具结果时，使用了 `lines.push(...rendered)` 将整个行数组一次性展开压入调用栈。",
+            "incident": "当模型一次性生成或修改数万行大文件时，终端渲染层瞬间触发 `RangeError: Maximum call stack size exceeded` 崩溃。",
+            "fix_insight": "在任何处理用户文件行、会话条目或流式块的内核路径中，彻底封杀大数组 `...spread` 调用参数与无界递归。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "在 `write` 工具等待磁盘 `await writeFile(path, content)` 期间用户按下了 `Esc` 取消，为什么绝对不能用 `Promise.race([writeFilePromise, abortPromise])` 提前退锁返回？",
+        "choices": [
+          "因为 Promise.race 语法不支持 async 函数",
+          "因为底层内核磁盘写入并未真正停止！一旦提前释放了 withFileMutationQueues 路径锁，紧接着下一轮对同一文件的新写入就会与还在飞的前一次物理写交错撞车，把源文件写花损坏！",
+          "因为 writeFile 永远是同步阻塞的"
+        ],
+        "answer_index": 1,
+        "reason": "`createWriteToolDefinition` 仅在 I/O 前后安全点检查 `throwIfAborted()`，一旦物理 `writeFile` 已发出，必须等它落定后才释放该路径的互斥队列锁。"
+      }
+    },
+    {
+      "part": 10,
+      "track_id": "ps_code",
+      "title": "跑单测与启服务：进程树连根清理与 100ms 管道破死锁",
+      "user_story": "Agent 跑了一条测试脚本，脚本内部顺手 `npm run mock-server &` 拉起了后台服务；或者某条测试卡死超时了。Agent 既没有因为后台服务占着 stdout 管道不放而永久假死，超时清理时也把整棵父子孙进程树清得干干净净，绝不留僵尸抢占端口。",
+      "primary_symbol": "sym_b497dc0849",
+      "explain_symbol": "sym_7670d286cf",
+      "predict": {
+        "question": "大模型通过 `bash` 工具执行 `nohup node server.js >/dev/null &`（忘了重定向 `stderr`）后，顶层 `bash` 进程 5 毫秒就退出了。为什么普通用 `child_process.exec` 写的 Agent 会在这里永久死锁卡死？",
+        "command": "bash -c 'node mock-server.js & echo started'",
+        "context_tag": "自研 Agent 头号假死元凶 · 进程 exit 与 stdio 管道 close 的解耦",
+        "choices": [
+          "因为后台孙进程 `node` 继承了父 shell 的 stdout/stderr 管道写端文件描述符且一直不关，操作系统永远发不出管道 EOF，傻等 `close` 事件的 Agent 就会永远挂死！",
+          "因为 Node.js 不允许在子进程里用 & 后台符号",
+          "因为 echo 命令本身会阻塞标准输入"
+        ],
+        "correct_index": 0,
+        "hint": "看看 `waitForChildProcess` 在收到子进程 `exit` 事件后启动的 `POST_EXIT_PIPE_GRACE_MS = 100` 毫秒静默宽限器是怎么破局的！"
+      },
+      "activity": {
+        "title": "跨平台进程树管控与 100ms 管道宽限破死锁时间线",
+        "lead": "逐步观察 `pi` 如何同时搞定『守护进程占管道假死』与『Unix / Windows 超时孙进程逃逸』两大顽疾。",
+        "instrument": {
+          "kind": "timeline_state",
+          "steps": [
+            {
+              "tab": "1 · 进程组/Job 隔离",
+              "headline": "Unix 以 detached:true 建独立进程组，Windows 绑独立内核 Job Object",
+              "description": "从出生那一刻起就把父 shell 及其派生的所有子孙进程圈进同一个内核隔离笼子里。"
+            },
+            {
+              "tab": "2 · 顶层 exit 触发",
+              "headline": "主 shell 执行完毕触发 exit 事件，但孙进程仍攥着管道 fd",
+              "description": "绝不死等可能永远不来的 close 事件！立即启动 100ms 尾流静默宽限计时器。"
+            },
+            {
+              "tab": "3 · 100ms 破死锁结算",
+              "headline": "若管道仍有余波字节涌入则顺延，静默满 100ms 立即销毁流返回！",
+              "description": "既一字不漏收齐正常命令的尾部缓冲输出，又让后台驻留脚本 100ms 准时解脱不挂死！"
+            },
+            {
+              "tab": "4 · 超时先 SIGSTOP 冻结",
+              "headline": "命令超时/按 Esc 时，先向负号进程组 -pid 广播 SIGSTOP 再发 SIGKILL",
+              "description": "先瞬间冻住整棵树调度，防止子进程先死唤醒父 shell 趁乱执行完 `cmd1; rm -rf ...` 的后半句！"
+            },
+            {
+              "tab": "5 · 墙钟精确扣减",
+              "headline": "从 spawn 起算真实耗时，即使顶层 shell 已退仍清缴超时残留组 (#13526)",
+              "description": "Windows 则直接关闭 Job Object 触发内核级 KILL_ON_JOB_CLOSE，零孙进程逃逸 (#13110)。"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "把 `bash` 工具做到生产级抗造，靠的是三个内核级细节：`exit + 100ms` 静默宽限破管道继承死锁、Unix `-pid` 进程组 `SIGSTOP -> SIGKILL` 二连击、以及 Windows 每命令专属 `Job Object`。",
+        "interview_points": [
+          {
+            "question": "为什么 Node.js `child_process` 监听命令完成时，等 `exit` 会丢末尾输出、等 `close` 又会被后台子进程永久卡死？最优解是什么？",
+            "answer": "`exit` 在进程终止瞬间触发，此时内核管道缓冲里可能还有最后几 KB 输出没被事件循环读完；而 `close` 必须等**所有继承了 stdio 管道 fd 的子孙进程全部关闭句柄**才触发，只要脚本拉起一个后台进程没关 stdout/stderr 就永远卡死。最优解是 `waitForChildProcess` 的**双阶段宽限机制**：进程未退前正常流式读；一旦收到 `exit`，开启 `100ms` 滑动空闲定时器（每收到新 `data` 块重置 100ms，管道提前 `close` 则立即完成，100ms 无新数据则主动 `destroy` 流结算返回）。"
+          },
+          {
+            "question": "在 Linux/macOS 下清理超时 Shell 命令树时，为什么要对 `-pid` 先发 `SIGSTOP` 再发 `SIGKILL`，而不是只调 `child.kill('SIGKILL')`？",
+            "answer": "① 只调 `child.kill()` 默认只杀顶层 `bash` 一个进程，它生出来的 `pytest / cargo / python` 子进程会被托孤给 PID 1 继续在后台狂跑；② 必须以 `detached: true` 让顶层 shell 成为进程组长，对负号 `-pid` 发信号广播整组；③ **为什么要先 `SIGSTOP`？** 内核遍历进程组发信号不是原子瞬时的：如果直接发 `SIGKILL` 先杀死了前台子进程 `cmd1`，正在 `wait` 的父 `bash` 可能在自己收到 `SIGKILL` 前被内核唤醒调度几微秒，趁机把 `cmd1; dangerous_cmd2` 里的第二条命令拉起来！先 `SIGSTOP` 把整组冻僵再 `SIGKILL` 才能彻底断绝死前挣扎。"
+          },
+          {
+            "question": "在 Windows 上为什么遍历父子 PID 树（如 `taskkill /T`）依然会漏掉孙进程？彻底根治方案是什么？",
+            "answer": "Windows 进程没有强制进程组继承：如果 A 启动中间启动器 B、B 启动孙进程 C 后 B 自己迅速退出了，父子 PID 链在 B 处就彻底断掉了，`taskkill /T` 根本找不到 C！彻底根治方案是在启动命令时创建一个带 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 标志的 Windows 内核 **Job Object**（PR `#13110`），无论里面派生多少代、中间进程退不退出，子孙全被内核锁在同一个 Job 里，超时或结束时关闭 Job 句柄即由操作系统内核瞬间全灭。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 13110,
+            "pr_title": "fix(env): end each exec command through a job object of its own on Windows",
+            "pr_url": "https://github.com/earendil-works/pi/pull/13110",
+            "flawed_design": "早期在 Windows 上清理超时或被取消的命令时依赖进程快照遍历父子 PID 关系树逐个强杀。",
+            "incident": "遇到构建工具或包装脚本（中间父进程启动工作孙进程后立即退出导致父子链断裂）时，被取消的编译/测试孙进程逃逸滞留后台，死死锁住 `.dll / .exe` 文件导致后续构建全部报文件占用失败！",
+            "fix_insight": "Windows 进程生命周期管控必须使用内核级 `Job Object`，而非脆弱的用户态父子 PID 树扫描。"
+          },
+          {
+            "pr_number": 13526,
+            "pr_title": "fix(coding-agent,durable,env): bash timeout after the shell exited: run time from spawn(), exit code in Durable",
+            "pr_url": "https://github.com/earendil-works/pi/pull/13526",
+            "flawed_design": "顶层 shell 提前退出但遗留子进程继续占着管道导致最终触发总超时时，清理分支误以为 `shell` 既已退出就无需再杀进程组，且超时计时未从 `spawn()` 精确扣除。",
+            "incident": "顶层 shell 退出后遗留的失控后台进程在超时触发后依然存活未被清场。",
+            "fix_insight": "只要命令整体超时，无论顶层 shell 进程本身是否已经先行退出，都必须无条件对整个进程组 ID / Job 执行兜底清场。"
+          }
+        ],
+        "rumor_id": "r_pipe_grace"
+      },
+      "challenge": {
+        "question": "某条单元测试正常跑完退出（触发 `exit`），但它在退出前最后一刻往 stdout 管道缓冲刷了 32KB 断言统计还没被 Node 事件循环读完。`waitForChildProcess` 的 100ms 机制会丢掉这 32KB 吗？",
+        "choices": [
+          "会丢掉，因为一收到 exit 就立刻关流",
+          "一字不漏！正常退出时所有写端都已关闭，内核读完这 32KB 后几毫秒内就会自然触发 close 提前完结；即便大块分多次到达，每次 data 事件也会重置 100ms 计时器确保读干为止",
+          "必须固定睡满 10 秒才安全"
+        ],
+        "answer_index": 1,
+        "reason": "没有残留子进程占着 fd 时，`close` 会在读完缓冲的 0~2ms 内自然到达立即结算，根本不用等满 100ms；只有真遇到死抓管道不放的后台孙进程时，才在静默 100ms 后果断斩断。"
+      }
+    },
+    {
+      "part": 11,
+      "track_id": "ps_code",
+      "title": "测试喷出 5MB 编译日志：头尾双维截断与 UTF-16 代理对防爆",
+      "user_story": "一次失败的全量打包瞬间往终端倾泻了 5MB 日志（里面既有带 🚀 Emoji 的进度行，又有一行长达 2MB 的压缩 Bundler 报错）。Agent 没有把 5MB 垃圾全塞爆上下文，而是精准保留最底部的真实报错栈、把完整原日志存进临时文件供按需 `grep`，且绝不切出半截坏字符搞崩 JSON。",
+      "primary_symbol": "sym_aedc03fbd4",
+      "explain_symbol": "sym_95ccea86a0",
+      "predict": {
+        "question": "为什么工具输出截断器不能只限制『最多保留 2000 行』，还必须同时限制『最多 50KB 字节』？而且直接调 JS 的 `str.slice(0, maxChars)` 截断带 Emoji 的文本会酿成什么惨剧？",
+        "command": "truncateTail(hugeBuildOutput, { maxLines: 2000, maxBytes: 50 * 1024 })",
+        "context_tag": "魔鬼在细节 · 单行巨无霸与 UTF-16 孤立代理码元炸弹",
+        "choices": [
+          "因为 Webpack 压缩后的 JS 报错或 SQL Dump 往往『只有 1 行却长达 5MB』，只限行数会瞬间撑爆 200K 窗口！而 str.slice 按 UTF-16 码元硬切会劈开 4 字节 Emoji 的高低代理对，产出非法 Unicode 导致下游 Rust/Go JSON 解析器或 API 直接报错崩溃！",
+          "因为 JS 字符串不能超过 2000 行",
+          "因为 Emoji 在终端里无法显示"
+        ],
+        "correct_index": 0,
+        "hint": "看看 `sliceHead / sliceTail` 对 `0xD800..0xDBFF`（高位代理）与 `0xDC00..0xDFFF`（低位代理）的边界退让检查！"
+      },
+      "activity": {
+        "title": "5MB 构建输出的双阈值逆向截断与代理对退让切片器",
+        "lead": "点击从原始 5MB 输出到最终入账文本的 4 道切片工序，观察行数、UTF-8 字节、UTF-16 代理对与临时文件导航的层层防护。",
+        "instrument": {
+          "kind": "frame_slicer",
+          "prefix_chip": "5MB Build Output",
+          "frames": [
+            {
+              "token": "逆向留尾 (Tail)",
+              "headline": "bash 留尾 vs read 留头的场景化差异",
+              "description": "编译与测试的真正致命报错栈永远在最后几屏，因此 bash 用 truncateTail 逆向留尾；而读源码文件看导入与结构则用 truncateHead 留头。"
+            },
+            {
+              "token": "2000 行闸门",
+              "headline": "第一维：控制常规多行日志的行数上限",
+              "description": "从末尾倒数扫描最多 2000 个换行符，快速甩掉前面几万行无关的编译进度刷屏。"
+            },
+            {
+              "token": "50KB 字节闸门",
+              "headline": "第二维：专防『1 行 3MB』的压缩代码与 JSON 巨无霸",
+              "description": "同步累加 Buffer.byteLength(line, 'utf8')，即便只有 1 行超长文本也在末尾按 UTF-8 字符边界精准卡死 50KB。"
+            },
+            {
+              "token": "0xD800..0xDFFF",
+              "headline": "第三维：UTF-16 高低代理对无损退让 (#11757)",
+              "description": "切口若恰好落在 Emoji 高代理与低代理正中间，自动退让 1 码元，杜绝孤立代理码元污染 JSONL 与 API 请求！"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "截断不是一句简单的 `output.slice(0, 50000)`：区分头尾业务语义、行数+字节正交双控、溢写临时文件保可追溯性、以及 UTF-16 代理对边界退让，少做一步都会在真实工程现场爆雷。",
+        "interview_points": [
+          {
+            "question": "设计 Agent 工具结果截断策略时，为什么不同工具要采取不同的截断方向，又该如何避免截断导致关键信息永久丢失？",
+            "answer": "① **方向贴合信息熵分布**：`read` 读代码头部有模块注释与类型定义故**留头（Head）**並提示传 `offset` 翻下页；`bash` 跑构建测试的编译错误和 Traceback 都在最末尾故**留尾（Tail）**；② **无损兜底**：凡触发截断时自动把完整原始输出落盘到 `/tmp/pi-bash-xxx.log`，并在截断末尾附上明确导航：*『仅展示末尾 820 行 (50KB)，完整 48000 行已存至 `/tmp/...`，可用 `grep` 或 `read(offset)` 按需查阅』*。"
+          },
+          {
+            "question": "请从编码底层解释：为什么 JavaScript 的 `str.slice(0, N)` 会切出非法的 Unicode 字符串，并导致跨语言系统崩溃？",
+            "answer": "JS 字符串内部采用 **UTF-16 码元（Code Unit）** 编码：超出基本多文种平面（`U+10000` 以上，如 Emoji `🚀` 或生僻汉字）的字符由两个 16 位码元拼成——前一个是**高代理（`0xD800..0xDBFF`）**，后一个是**低代理（`0xDC00..0xDFFF`）**。当 `N` 恰好落在两者之间时，`str.slice(0, N)` 末尾就留下半个孤立高代理，序列化成 JSON 会变成孤立的 `\\ud83d`。根据 RFC 8259 与 UTF-8 规范，孤立代理无法编码为合法 UTF-8，下游用 Rust (`serde_json`)、Python 或严格云端 LLM 网关解析该 JSON 时会直接抛出致命解码错误！"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 11757,
+            "pr_title": "fix(coding-agent): do not split surrogate pairs when truncating text",
+            "pr_url": "https://github.com/earendil-works/pi/pull/11757",
+            "flawed_design": "早期行内与全文字符截断直接调用了 `text.slice(0, maxChars)` 和 `text.slice(-maxChars)`，未检查切点处的 UTF-16 代理对完整性。",
+            "incident": "当测试日志或源码注释里的 Emoji / 特殊符号恰好卡在截断边界被劈成两半时，发往大模型 API 的 JSON 请求直接报 400 非法编码错误，写入的 JSONL 会话文件也被污染。",
+            "fix_insight": "在 JS/TS 中做任何定长字符串切片都必须封装代理对安全切片函数（检查切口左邻是否为 `0xD800..0xDBFF` 且右邻为 `0xDC00..0xDFFF`）。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "在 JS 中执行 `'A🚀B'.length` 的结果是 `4`（`'🚀'` 占索引 1 的高代理和索引 2 的低代理）。调用代理对安全的 `sliceHead('A🚀B', 2)` 应该返回什么？",
+        "choices": [
+          "返回长度为 2 的 `'A\\ud83d'`（带半截破碎 Emoji）",
+          "检测到索引 1 是高代理 0xD83D 且索引 2 是低代理 0xDE80，自动退让 1 个码元返回干净合法的 `'A'`！",
+          "抛出异常拒绝截断"
+        ],
+        "answer_index": 1,
+        "reason": "`sliceHead` 宁可少取 1 个码元严格守住 `<= maxChars` 上限，也绝不产出孤立的半截 UTF-16 代理码元。"
+      }
+    },
+    {
+      "part": 12,
+      "track_id": "ps_long",
+      "title": "改了 20 轮发现走偏了：用 /tree 在单文件会话树原地分叉",
+      "user_story": "你带着 Agent 沿方案 A 试探重构了 20 轮，发现接口耦合太重想换方案 B。你敲下 `/tree` 选定半小时前的第 4 轮节点回车直接开聊方案 B——不用重敲项目背景，而且方案 A 那 20 轮记录依然完好保存在同一个 `.jsonl` 文件里，随时能切回去对比提取代码！",
+      "primary_symbol": "sym_cbc3e5cab0",
+      "explain_symbol": "sym_ccfa74e0a6",
+      "predict": {
+        "question": "相比大多数客户端把会话存成一个每次全量覆盖重写的 `chat.json` 线性数组，`pi` 采用单文件 Append-Only JSONL + `{ id, parentId }` 树形结构有什么核心优势？",
+        "command": "// session.jsonl: 每行一条 { id, parentId, type, ... }，当前活跃叶节点为 leafId",
+        "context_tag": "故事四 · 把 Git 分支思想带进数小时长程对话存储",
+        "choices": [
+          "既让每次新消息落盘退化为 O(1) 单行追加（杜绝 50MB 会话每次重写整份 JSON 及中途断电整档报废），又只需移动内存 leafId 即可在任意历史节点零拷贝开新分支而永不丢失旧探索分支！",
+          "只是为了让文件体积变得更大",
+          "JSONL 格式无法支持上下文压缩"
+        ],
+        "correct_index": 0,
+        "hint": "观察 `SessionManager._appendEntry` 如何只追加一行并更新 `this.leafId`，以及写盘失败时为什么要立刻回滚内存状态。"
+      },
+      "activity": {
+        "title": "单文件 JSONL 会话树（DAG）分叉与压缩投影实验",
+        "lead": "切换『线性追加』、『`/tree` 回跳分叉』与『非破坏性压缩检查点』三种操作，观察 `leafId` 与模型可见上下文视图的变化。",
+        "instrument": {
+          "kind": "state_mutation",
+          "modes": [
+            "日常线性对话追加",
+            "/tree 回跳历史节点分叉"
+          ],
+          "toggle_a_on": "已插入 CompactionEntry 摘要检查点",
+          "toggle_a_off": "未压缩完整原始链路",
+          "cases": [
+            {
+              "mode_index": 0,
+              "toggle_a": false,
+              "toggle_b": false,
+              "command": "_appendEntry(msg5) // parentId = e4 -> leafId = e5",
+              "rows": [
+                {
+                  "key": "磁盘 I/O",
+                  "value": "appendFileSync 仅追加最后 1 行 JSON，O(1) 零重写",
+                  "tone": "ok"
+                },
+                {
+                  "key": "活跃路径投影",
+                  "value": "[e1 -> e2 -> e3 -> e4 -> e5]",
+                  "tone": "normal"
+                },
+                {
+                  "key": "写盘异常保护",
+                  "value": "若 ENOSPC 写失败，catch 内原子回滚 entries.pop 与旧 leafId",
+                  "tone": "ok"
+                }
+              ]
+            },
+            {
+              "mode_index": 1,
+              "toggle_a": false,
+              "toggle_b": false,
+              "command": "/tree 选中 e2 -> 发送方案 B 新指令 e6 (parentId = e2)",
+              "rows": [
+                {
+                  "key": "新活跃路径",
+                  "value": "[e1 -> e2 -> e6]（e3..e5 自动从当前模型上下文隐去，零污染！）",
+                  "tone": "ok"
+                },
+                {
+                  "key": "旧分支安全性",
+                  "value": "方案 A 的 e3..e5 仍完好躺在同一个 JSONL 里，随时可 /tree 切回",
+                  "tone": "ok"
+                }
+              ]
+            },
+            {
+              "mode_index": 0,
+              "toggle_a": true,
+              "toggle_b": false,
+              "command": "buildContextEntries() // 命中 CompactionEntry(firstKeptEntryId = e4)",
+              "rows": [
+                {
+                  "key": "模型实际收到",
+                  "value": "[CompactionSummary(e1..e3)] + [e4 -> e5 原始消息]",
+                  "tone": "ok"
+                },
+                {
+                  "key": "历史可追溯性",
+                  "value": "e1..e3 原文未被物理删除，用户翻屏与 /tree 依然完整可见",
+                  "tone": "ok"
+                },
+                {
+                  "key": "十万条防爆栈",
+                  "value": "全程迭代式 for 循环遍历，严禁递归与 push(...slice) (#12360)",
+                  "tone": "ok"
+                }
+              ]
+            },
+            {
+              "mode_index": 1,
+              "toggle_a": true,
+              "toggle_b": false,
+              "command": "/tree 跳回压缩点之前的 e2 分叉 -> 自动脱离晚近的压缩节点",
+              "rows": [
+                {
+                  "key": "树投影自洽性",
+                  "value": "从 e2 逆向溯源不含后代压缩节点，精准恢复当时原汁原味的 e1 -> e2 现场",
+                  "tone": "ok"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "把会话设计成 Append-Only JSONL 有向树，一次性解决了『大文件全量覆写慢且易断电损坏、试错回退会丢弃旧分支、上下文压缩会毁掉本地聊天记录』三大痛点。",
+        "interview_points": [
+          {
+            "question": "请详细阐述如何设计一个既支持原地历史分叉（Branching）、又支持无损上下文压缩（Non-Destructive Compaction）的本地 Agent 会话存储格式？",
+            "answer": "采用 **单文件 Append-Only JSONL 有向树**：① 每行是一个不可变节点 `{ id, parentId, timestamp, type, payload }`；② 当前位置仅由游标 `leafId` 决定，发送新消息追加 `{ id: newId, parentId: leafId }` 并推进 `leafId`；回跳分叉只需把 `leafId` 指回任意祖先节点继续追加即可；③ 上下文压缩也不物理删改旧行，而是追加一条 `type: 'compaction'` 节点记录 `{ summary, firstKeptEntryId }`——`buildContextEntries` 从当前 `leafId` 沿 `parentId` 逆向回溯时，一旦遇到最新的 `CompactionEntry`，就用其 `summary + [firstKeptEntryId..leafId]` 组装发给 LLM 的上下文！"
+          },
+          {
+            "question": "在 `_appendEntry` 中，为什么要先操作内存索引再调磁盘追加，且一旦磁盘写入报错必须在 `catch` 中精确回滚内存 `entries`、`byId` 和 `leafId`？",
+            "answer": "如果不回滚内存里的 `leafId`：假设第 10 条记录因磁盘瞬时满写盘失败抛错，内存 `leafId` 却停在了未落盘的 `id_10` 上；随后用户清出磁盘空间发第 11 条消息成功落盘，磁盘上的第 11 条记录就会写着 `parentId: 'id_10'`（一个磁盘上根本不存在的幽灵父节点），导致**整棵会话树断链损坏，下次重启再也加载不出来**！"
+          },
+          {
+            "question": "当重度用户在同一个长程会话里跑上万轮工具调用后，会话加载器容易遇到什么性能或崩溃瓶颈？",
+            "answer": "如果用递归沿着 `parentId` 向上回溯，或者用 `keptEntries.push(...allEntries.slice(start, end))` 一次性展开几万条记录（PR `#12360`），会直接撞穿 V8 调用栈上限（~1 万帧）触发 `RangeError: Maximum call stack size exceeded` 打不开老会话！所有树路径回溯与片段拼接必须一律写成显式 `while / for` 迭代循环。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 12360,
+            "pr_title": "fix(coding-agent): load sessions with very many entries after the last compaction",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12360",
+            "flawed_design": "构建会话上下文时对上次压缩点之后的条目数组使用了 `push(...entries.slice(...))` 参数展开写法。",
+            "incident": "重度自动化任务在单次会话里累积了数万条工具与状态条目后，重新打开或恢复该会话时直接在启动阶段报 `Maximum call stack size exceeded` 崩溃，整个宝贵会话无法打开！",
+            "fix_insight": "持久化加载路径面对的数据规模没有上界，必须用 O(1) 栈帧的显式迭代循环彻底替代递归和数组参数展开。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "在 Append-Only JSONL 会话树中执行 `/compact` 压缩了前 80 轮历史后，用户在本地终端向上滚动翻看或者用 `/tree` 跳回第 10 轮还能看到当年的完整原始代码讨论吗？",
+        "choices": [
+          "看不到了，压缩会把 JSONL 前 80 行物理删除替换成一段摘要",
+          "100% 完整可见！压缩只是往 JSONL 末尾追加了一个 CompactionEntry 视图投影节点，前 80 轮原始记录一行未删，既省下了发给云端 LLM 的上下文窗口，又完整保留了本地审计与任意回跳能力",
+          "必须手动从备份文件恢复才能看到"
+        ],
+        "answer_index": 1,
+        "reason": "这就是树上视图投影（View Projection）相比破坏性截断（Destructive Truncation）的降维优势。"
+      }
+    },
+    {
+      "part": 13,
+      "track_id": "ps_long",
+      "title": "聊满 200K 窗口不翻车：真假溢出甄别、安全切点与缓存税避坑",
+      "user_story": "你连续爆肝三小时跟 Agent 联调复杂模块，上下文逼近 200K 上限。Agent 没有把云厂商偶发的每分钟 TPM 限流误判成窗口满去乱删上下文，而是在真到水位线时精准沿着不劈裂工具调用的边界做结构化摘要交接，还不花一分钱冤枉的缓存写入税！",
+      "primary_symbol": "sym_d3692ddb2c",
+      "explain_symbol": "sym_a29dabe6c0",
+      "predict": {
+        "question": "执行上下文滑动压缩保留最近 20K Token（`keepRecentTokens`）时，如果按字数倒推算出的切分起点 `firstKeptEntryId` 恰好落在一条 `ToolResult` 消息上（把它的前驱 `Assistant(ToolCall)` 切进了被摘要丢弃区），下一轮请求会发生什么？",
+        "command": "[Summary Message] -> [ToolResult: tool_use_id='call_99'] -> [User: '继续']",
+        "context_tag": "长上下文压缩头号杀手 · 孤儿 ToolResult 引发的连环 400 崩溃",
+        "choices": [
+          "压缩完后的下一轮请求立即因『保留区第一条消息是缺少前驱 tool_use 的孤儿 tool_result』被模型 API 报 HTTP 400 拒绝，压缩自愈直接变成自杀！",
+          "模型能从 Summary 文字里猜出刚才调了什么工具，正常继续",
+          "API 会自动把孤儿 ToolResult 当成普通 User 文本处理"
+        ],
+        "correct_index": 0,
+        "hint": "对称法则：第 5 章讲过不能有缺 `ToolResult` 的孤儿 `ToolCall`，压缩切分点同样绝不能造出缺 `ToolCall` 的孤儿 `ToolResult`！看看 `findProjectedCutPoint` 为什么强制跳过 `toolResult` 节点。"
+      },
+      "activity": {
+        "title": "跨厂商溢出甄别、合法切点吸附与并发防撞门禁",
+        "lead": "切换三种高压边界场景，检验 `isContextOverflow`、`checkCompaction` 与 `findProjectedCutPoint` 的严密协同。",
+        "instrument": {
+          "kind": "gate_pipeline",
+          "presets": [
+            {
+              "label": "AWS Bedrock TPM 速率限流",
+              "command": "Error: 'Too many tokens per minute, please wait before retrying'",
+              "context": "报错文本里虽然包含 'Too many tokens' 字样，但本质是 429 速率限流而非窗口超限",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "halt",
+                  "title": "NON_OVERFLOW_PATTERNS 精准识破伪溢出",
+                  "detail": "匹配 per minute 速率限流特征，isContextOverflow 果断返回 false"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "交由指数退避重试而非误压缩",
+                  "detail": "完整保住宝贵的 120K 精确源码上下文，等限流窗口恢复后无损续跑"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Rate-Limit Backoff] 零误判零丢上下文，退避后平滑恢复"
+            },
+            {
+              "label": "200K 窗口真满自动压缩",
+              "command": "contextTokens > contextWindow - reserveTokens",
+              "context": "倒推 20K 保留预算时，原始落点恰好卡在一组 4 连发 toolResult 中间",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "findProjectedCutPoint 合法边界吸附",
+                  "detail": "避开所有 toolResult，吸附至完整包含 Assistant(toolCall) 的合法轮次起点"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "免 Cache-Write 溢价生成结构化摘要 (#6618)",
+                  "detail": "不给一次性摘要请求打 ephemeral 缓存写标记，立省 25% 冤枉缓存写入税"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Compacted] 200K 平滑瘦身至 24K，协议配对 100% 严丝合缝"
+            },
+            {
+              "label": "用户手动敲 /compact 中断在途轮",
+              "command": "用户在流式输出中途执行手动 /compact",
+              "context": "手动压缩会先 abort 当前正在跑的回合，触发回合结束事件",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "checkCompaction 拦截 aborted 回合 (#7370)",
+                  "detail": "识别 stopReason === 'aborted' 直接跳过自动压缩，杜绝手动与自动双压缩并发撞车"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Race-Free] 仅执行用户发起的单次压缩，状态零竞态"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "做好长程上下文压缩，要过四道关：识破伪装成 Token 报错的 TPM 限流、切点严禁劈裂 `ToolCall/ToolResult` 对、拦截 `aborted` 防手动/自动压缩并发撞车、以及旁路摘要请求绝不乱打 Cache Write 标记烧冤枉钱。",
+        "interview_points": [
+          {
+            "question": "在接入几十家模型网关时，如何准确判断一次报错是『真上下文窗口超限（需要压缩）』而不是『TPM 速率限流（需要退避等待）』？",
+            "answer": "很多工程师只写了 `/too many tokens|maximum context/i` 正则，结果遇到 AWS Bedrock 的 `'Too many tokens per minute'` 或 OpenAI TPM 429 时误触发压缩——既毁了精确代码上下文，发出去的压缩请求自己也会撞在同一堵 429 墙上失败！正确做法是像 `isContextOverflow` 那样**先跑 `NON_OVERFLOW_PATTERNS` 否定表剔除一切含 `per minute / rate limit / quota` 的限流报错**，并且当用户刚切到更大窗口新模型（如从 128K 切到 1M）时，比对报错消息的产出模型窗口，绝不拿旧小窗口的溢出状态冤枉压缩新大窗口。"
+          },
+          {
+            "question": "做对话历史滑动窗口裁剪或摘要压缩时，切分点（Cut Point）必须满足什么结构不变量？",
+            "answer": "保留区的起始消息 **`firstKeptEntry` 绝对不能是 `ToolResult`**！必须预处理筛选出所有非 `toolResult` 的合法切点（如 `User` 提问节点或带后续完整结果链的 `Assistant` 节点），当按 `keepRecentTokens` 预算倒推落在工具执行链中途时，就近吸附到合法的整轮边界，保证保留区首尾的 `ToolCall ↔ ToolResult` 依然 100% 闭合。"
+          },
+          {
+            "question": "如何让压缩后的 Agent『失忆感最小』，接着写代码时不会忘记之前改过哪些文件、还有什么坑没填？",
+            "answer": "不能只让模型自由发挥写一段散文总结！工业级 Compaction Prompt 必须要求输出**固定结构化交接单（Structured Handoff）**：① 用户的核心目标与约束；② 已确认修改过的文件路径与关键符号清单；③ 尝试过并失败的死胡同（防止压缩后又把刚踩过的坑重踩一遍！）；④ 当前停在哪一步及紧接着的 Next Action；并且若前次已有旧摘要则采取增量合并更新。"
+          },
+          {
+            "question": "为什么 PR `#6618` 指出给上下文压缩（Compaction）请求打 Anthropic `cache_control: ephemeral` 标记是个隐蔽的烧钱大坑？",
+            "answer": "Anthropic 新建 Prompt KV Cache（Cache Write）要比普通输入**多收 +25% 溢价税**，只有后续多轮反复命中读取（10% 折扣价）才能回本。而触发压缩时那 18 万 Token 老历史马上就要被替换成几千字的短摘要丢弃了——**给一段再也不会发第二次的临终长文本专门交 +25% 缓存写入税建缓存，命中次数永远是 0，纯属白送钱**！"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 7370,
+            "pr_title": "fix(coding-agent): prevent auto-compaction race during manual compaction",
+            "pr_url": "https://github.com/earendil-works/pi/pull/7370",
+            "flawed_design": "用户手动敲 `/compact` 时需要先 `abort()` 停掉在途回合，旧代码在调 `abort` 前调整监听器顺序不当，且自动压缩未严格豁免因取消而结束的回合。",
+            "incident": "用户刚手动触发一次压缩，后台 `agent_end` 回调又同时并发拉起了第二次自动压缩，两个压缩任务同时往同一棵会话树追加冲突的 `CompactionEntry`！",
+            "fix_insight": "自动压缩必须严守互斥锁并无条件跳过 `stopReason === 'aborted'` 的被中断回合。"
+          },
+          {
+            "pr_number": 6618,
+            "pr_title": "Fix: don't cache write compaction or branch summaries",
+            "pr_url": "https://github.com/earendil-works/pi/pull/6618",
+            "flawed_design": "生成压缩摘要与 `/tree` 分支摘要的旁路推理请求复用了主对话的默认发包配置，自动在末尾打上了 `cache_control: ephemeral` 缓存写入标记。",
+            "incident": "每次压缩接近 20 万 Token 的长会话时，都在为一段此后立即废弃、永远不会被二次读取的临时拼接提示词白交 25% 的 Cache Write 溢价费用！",
+            "fix_insight": "Prompt Cache 写入标记只能打在『后续多轮会稳定复用的前缀』上；一次性旁路摘要请求必须显式关闭新缓存块写入。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "某开发者用 128K 窗口的模型 A 聊爆了触发溢出报错，于是他没有压缩，而是直接用 `/model` 切换到了拥有 100 万（1M）窗口的模型 B 准备继续聊。此时 `checkCompaction` 应该立即触发自动压缩吗？",
+        "choices": [
+          "应该立即压缩，因为上一条消息标记了溢出错误",
+          "绝不触发压缩！checkCompaction 会核对上一条溢出消息当时的模型窗口 vs 当前新选模型 B 的 1M 窗口，发现 130K 在 1M 窗口下绰绰有余，直接无损继续对话",
+          "强制切回模型 A 压缩完再切回模型 B"
+        ],
+        "answer_index": 1,
+        "reason": "查看 `AgentSession._checkCompaction` 第 3228-3240 行：专门追溯报错消息所属模型的历史窗口并与当前活跃模型窗口对比，尊重用户『切大窗口保无损上下文』的真实意图。"
+      }
+    },
+    {
+      "part": 14,
+      "track_id": "ps_ext",
+      "title": "装 50 个团队技能包也不臃肿：Skills 渐进披露与微虚拟机拦截",
+      "user_story": "你们团队沉淀了 50 套发版、数据库迁移、故障排查 SOP 全装进了 `pi` 的 Skills 目录，还挂载了安全扩展严禁在宿主机误跑高危删库命令（甚至一键切进 Gondolin 本地微虚拟机沙箱）。装完这么多能力，平时写个普通函数的首轮上下文依然只有轻巧的几百 Token！",
+      "primary_symbol": "sym_fdbf1aa25c",
+      "explain_symbol": "sym_a2f9882e91",
+      "predict": {
+        "question": "如果把 50 个团队技能包（每个 `SKILL.md` 约 1500 Token，合计 7.5 万 Token）在启动时全部拼进 System Prompt，会带来什么后果？`pi` 的 `formatSkillsForPrompt` 是如何化解的？",
+        "command": "<skills><skill><name>db-migrate</name><description>...</description><location>.../SKILL.md</location></skill></skills>",
+        "context_tag": "故事五 · Agent Skills 渐进式上下文披露（Progressive Disclosure）核心范式",
+        "choices": [
+          "全塞进 System Prompt 会让每句话都背负 7.5 万 Token 底座且严重稀释模型注意力；pi 在提示词里只注入『名称 + 一句话触发场景 + 文件路径』极简目录（50 个仅占 ~1500 Token），模型判断命中时才自己调 read 按需懒加载对应 SKILL.md！",
+          "会把 50 个文件全部上传到第三方向量数据库做模糊检索",
+          "每次只随机挑选 1 个 Skill 放进提示词"
+        ],
+        "correct_index": 0,
+        "hint": "查看 `formatSkillsForPrompt` 第 383-391 行：为什么只拼 `<name>`、`<description>` 和 `<location>` 三个标签？"
+      },
+      "activity": {
+        "title": "全量预塞 SOP vs Skills 渐进式披露的上下文底座对比",
+        "lead": "拖动团队挂载的技能包数量，对比传统全量塞入 System Prompt 与 `formatSkillsForPrompt` 目录索引懒加载的常驻 Token 占用。",
+        "instrument": {
+          "kind": "complexity_window",
+          "variant": {
+            "subkind": "scale_compare",
+            "unit_label": "团队安装的技能包（Skill SOP）数量",
+            "min_n": 5,
+            "max_n": 100,
+            "step_n": 5,
+            "default_n": 50,
+            "schemes": [
+              {
+                "name": "传统做法：启动时将全部 SOP 正文拼入 System Prompt",
+                "big_o": "O(N × 1500) 常驻膨胀",
+                "formula": "n",
+                "note": "50 个技能白占 7.5 万窗口，海量无关指令互相打架引发模型注意力迷失"
+              },
+              {
+                "name": "Skills 渐进披露：常驻轻量目录 + 命中后 read 懒加载",
+                "big_o": "省 97% 常驻前缀",
+                "formula": "log2_n",
+                "note": "平时零正文负担，仅在真正处理对应领域任务时才精准展开那 1 份 SOP"
+              }
+            ]
+          }
+        }
+      },
+      "explain": {
+        "takeaway": "Skills 用『目录常驻 + 正文按需 `read`』完美解决了领域知识无限扩展与上下文窗口有限的矛盾；Extension 钩子与工具覆写则在不污染核心循环的前提下赋予了确定性安全红线与微虚拟机隔离能力。",
+        "interview_points": [
+          {
+            "question": "面试高频概念辨析：`AGENTS.md`、`Skills`、`Extensions (Hooks)` 与 `MCP` 四者在 Agent 架构中各司其职的边界是什么？",
+            "answer": "① **`AGENTS.md`（常驻项目宪法）**：每轮必带的项目全局构建命令与代码红线，宜短小精悍；② **`Skills`（按需懒加载 SOP 知识包）**：面向特定低频复杂任务的操作手册与脚本，平时只露一行目录摘要，命中意图才调 `read` 展开正文；③ **`Extensions / Hooks`（确定性生命周期拦截与 UI/沙箱改造）**：大模型提示词只是“软约束”，而 `emitToolCall` 代码钩子是 **100% 确定性的硬门禁**（可强制阻断 `rm -rf / git push --force` 或把 `bash` 透明重定向进容器/Gondolin 微虚拟机）；④ **`MCP`（跨进程标准化外部系统连接器）**：对接 Jira、数据库、浏览器等外部服务 API。"
+          },
+          {
+            "question": "当安全扩展在 `emitToolCall` 中拦截了一条危险工具调用（返回 `{ block: true, reason: '禁止直连生产库写操作' }`）时，Agent 循环应该直接崩溃退出还是怎么处理？",
+            "answer": "绝不应该直接崩掉进程，而应把 `reason` 包装为一条 `isError: true` 的标准 `ToolResult` 回传给大模型（或者在配置了终止策略时安全收口当前回合，见 PR `#7715`）。这样大模型能立即读懂被拒原因并自我修正（比如改为生成只读查询或输出 SQL 交由人工审核执行），形成“确定性护栏 + 智能体自纠”的闭环。"
+          },
+          {
+            "question": "如何在不修改 Agent 核心代码的前提下，把原本跑在宿主机上的 `read / write / edit / bash` 全部放进隔离的 Linux 容器或 Micro-VM 中执行？",
+            "answer": "`pi` 的内置工具全部抽离了底层 `Operations` 接口（如 `BashOperations`、`ReadOperations`），且 `ExtensionRunner` 允许插件注册同名工具覆写或注入自定义 `Operations`。例如官方 Gondolin 扩展（PR `#5356`）通过挂钩工具层将所有文件读写与 Shell 命令透明转发进毫秒级启动的本地 QEMU/KVM 微虚拟机，模型侧感知完全一致而宿主机绝对安全。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 7715,
+            "pr_title": "feat(agent): allow blocked tool calls to terminate",
+            "pr_url": "https://github.com/earendil-works/pi/pull/7715",
+            "flawed_design": "早期工具前置拦截只能给模型返回错误文本继续下一轮推理，无法在用户拒绝高危权限弹窗或触发硬安全红线时立即干净地终止整轮 Agent 循环。",
+            "incident": "当用户在权限确认框明确点击“拒绝并停止”后，大模型收到失败结果却还不死心，换个参数变着花样继续尝试调其他命令绕过限制！",
+            "fix_insight": "工具拦截协议必须同时支持『软拒绝（返回理由让模型换安全方案重试）』与『硬终止（闭合配对后立即停下本轮循环交还控制权）』两种语义。"
+          },
+          {
+            "pr_number": 5356,
+            "pr_title": "docs: add containerization guide and Gondolin example",
+            "pr_url": "https://github.com/earendil-works/pi/pull/5356",
+            "flawed_design": "许多开发者为了给无人值守 Agent 加沙箱，不得不 fork 篡改 Agent 核心工具源码，每次上游升级就冲突瘫痪。",
+            "incident": "裸跑在宿主机上的自主长任务一旦遭遇提示词注入或误判目录，极易误伤宿主机个人文件或泄露 `~/.ssh` 私钥。",
+            "fix_insight": "将工具协议（Schema & Diff 逻辑）与物理执行后端（Local OS vs Container vs Gondolin Micro-VM）正交解耦，通过标准扩展插件无侵入接管执行层。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "为什么要给 `<skills>` 目录里的每一项明确附上本地绝对路径 `<location>/path/to/SKILL.md</location>`，而不是新增一个专门的 `load_skill` 内置工具？",
+        "choices": [
+          "因为直接复用模型早已炉火纯青的内置 `read` 工具去读 `<location>` 即可，还能顺带用相对路径读取同目录下的辅助参考文档与脚本，做到了核心工具集极致克制零膨胀！",
+          "因为大模型不会调用除 read 以外的工具",
+          "只是为了在终端打印路径好看"
+        ],
+        "answer_index": 0,
+        "reason": "极简正交哲学：不发明冗余专用工具，一个通用的 `read` + 文件系统目录约定就能同时搞定读 `SKILL.md`、读技能附带模板与调 `bash` 跑技能脚本。"
+      }
+    },
+    {
+      "part": 15,
+      "track_id": "ps_ext",
+      "title": "接入百个外部 MCP 工具：QuickJS 沙箱 Codemode 一轮秒跑批处理",
+      "user_story": "你给 `pi` 挂载了 GitHub、Jira 和日志平台三个 MCP Server 共 120 个工具，让它『拉出本周 20 个高优 Bug 单，逐个查出关联 PR 的 CI 状态并汇总成表』。它没有笨拙地跟云端大模型往返对话 21 轮等上两分钟，而是默认走 `Codemode` 写了一段 12 行 JS 循环在本地 `QuickJS WASM` 沙箱里 1 轮推理秒级跑完！",
+      "primary_symbol": "sym_0ecd68f498",
+      "explain_symbol": "sym_bc392d2b09",
+      "predict": {
+        "question": "查看 `getMcpToolExposure`（`return config.exposure ?? 'codemode'`）：为什么 `pi` 默认不把外部 MCP Server 的上百个工具直接平铺塞进大模型的 `tools` JSON Schema 列表，而是默认路由进 `Codemode` 代码沙箱？",
+        "command": "// exposure: 'codemode' (默认) -> 模型编写一段 TS/JS 在 QuickJS WASM 沙箱内批量编排 MCP API",
+        "context_tag": "2026 前沿架构大考题 · 为什么 CodeAct / Codemode 正在颠覆传统 JSON Tool Calling",
+        "choices": [
+          "直接平铺 120 个 MCP 工具既会在每轮白烧数万 Token Schema 前缀、降低选工具准确率，遇到『查列表再逐条遍历过滤』更要串行跑 20+ 轮 LLM 推理且把几百 KB 中间原始 JSON 全灌进上下文；而 Codemode 让模型写段循环脚本在本地 WASM 沙箱 1 轮跑完，只把最终干净汇总返回上下文！",
+          "因为大模型 API 最多只允许传 3 个工具",
+          "因为 QuickJS 可以绕过 MCP 服务器的鉴权"
+        ],
+        "correct_index": 0,
+        "hint": "对比『21 轮跨洋 HTTPS 推理 + 20 份原始大 JSON 塞进上下文』与『1 轮推理生成 12 行脚本在本地 256MB WASM 沙箱内循环过滤后只吐出 20 行摘要』的巨大量级差！"
+      },
+      "activity": {
+        "title": "批量多工具编排轮次对比：传统逐次 Tool Calling vs QuickJS Codemode",
+        "lead": "拖动批处理任务需要串联查询的实体条数（如遍历 N 个工单查关联 PR），对比传统 JSON Tool Calling 与 `Codemode` 的大模型推理往返开销。",
+        "instrument": {
+          "kind": "complexity_window",
+          "variant": {
+            "subkind": "scale_compare",
+            "unit_label": "需遍历查询并聚合过滤的外部 MCP 工单/接口条数",
+            "min_n": 2,
+            "max_n": 50,
+            "step_n": 2,
+            "default_n": 20,
+            "schemes": [
+              {
+                "name": "传统 direct 平铺：逐轮 JSON Tool Calling 往返云端 LLM",
+                "big_o": "O(N) 轮云端推理 + 中间脏数据塞爆窗口",
+                "formula": "n",
+                "note": "每查一条都要把整段历史重新预填充一遍，延迟高达数分钟且极易中途超限"
+              },
+              {
+                "name": "Codemode 沙箱：1 轮生成代码在本地 QuickJS WASM 循环编排",
+                "big_o": "O(1) 轮云端推理 · 中间 JSON 零入窗",
+                "formula": "const_1",
+                "note": "沙箱内自由 if/for/map 过滤百兆原始响应，仅将浓缩结论回传上下文！"
+              }
+            ]
+          }
+        }
+      },
+      "explain": {
+        "takeaway": "`Codemode` 用一段受控沙箱脚本同时干掉了传统 MCP 的『Schema 前缀膨胀税、多步串行推理延迟、中间原始 JSON 污染上下文』三大痼疾；而 `QuickJS WASM` + Worker 隔离确保了模型写的编排代码绝不可能逃逸破坏宿主机。",
+        "interview_points": [
+          {
+            "question": "面试架构压轴题：什么是 Programmatic Tool Calling（`Codemode` / `CodeAct`）？它相比传统 JSON Function Calling 在哪些场景有数量级优势？",
+            "answer": "传统 Function Calling 把控制流（`if / for / 数据转换`）全押在云端大模型一轮一轮吐 JSON 上：只要涉及**① 工具数量极多（>30 个 MCP 工具）；② 多步条件分支或批量循环调用；③ 上游接口返回几百 KB 原始 JSON 只需提取其中 3 个字段**，传统方式就会陷入高延迟与上下文爆炸。`Codemode` 将外部 MCP 工具自动映射为强类型 JS SDK 注入隔离沙箱，大模型只需 **1 轮推理写一段几十行异步脚本**，控制流和数据清洗全在本地纳秒级完成，仅把最终 `return` 的精炼结果送回 LLM 上下文！"
+          },
+          {
+            "question": "执行大模型动态生成的 `Codemode` 编排代码时，为什么绝对不能用 Node.js 内置的 `vm` 模块或 `new Function`，而要用 `quickjs-wasi`（WebAssembly）+ Worker 线程？",
+            "answer": "Node.js 官方文档明确警告内置 `node:vm` **不是安全沙箱**（可通过原型链 `this.constructor.constructor('return process')()` 轻易逃逸拿走宿主机 Shell 与环境变量）！而 `codemodeStartVm` 在独立 Worker 内实例化 **WebAssembly 编译的 QuickJS 引擎**：① 物理隔离宿主机 V8 堆与 `process / fs / net`，沙箱内除了显式桥接注入的工具函数外一无所有；② 硬性卡死 `256MB` 内存上限（`setMemoryLimit`）与最大栈深；③ 挂载字节码级 `interruptHandler` 随时可强行打断 `while(true){}` 死循环而不卡死主进程！"
+          },
+          {
+            "question": "对接第三方本地 stdio MCP Server 子进程时，有哪些常见的协议演进与关闭死锁坑？",
+            "answer": "① **协议双栈兼容**：除传统有状态 `initialize -> notifications/initialized` 握手外，新一代轻量无状态 MCP 支持单次 `server/discover`（PR `#12652`），握手失败必须在 `catch` 内立即清理残留管道；② **关闭死锁防御**：许多社区写的 Python/Node MCP Server 收到关闭信号或 stdin EOF 后并不会乖乖退出关管道，若 `StdioTransport.close()` 无限傻等流关闭就会把主程序退出卡死，必须设硬超时截止线到点强杀解绑（PR `#12979`）。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 12979,
+            "pr_title": "fix(mcp): end StdioTransport.close() at its deadline when pipes stay open",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12979",
+            "flawed_design": "关闭外部 stdio MCP Server 传输层时，虽然发出了终止信号，但清理逻辑依然无期限等待子进程主动把标准输出/错误管道彻底关闭。",
+            "incident": "遇到实现粗糙或派生了后台子进程的第三方 MCP Server 死抓管道不放时，`pi` 在切换项目或退出 CLI 时直接卡死无法返回终端提示符。",
+            "fix_insight": "对任何不受控第三方插件/MCP 子进程的生命周期管理，绝不能信任对方会守约关闭 fd，一切 `close()` 都必须带硬 Deadline 到点强制斩断。"
+          },
+          {
+            "pr_number": 12652,
+            "pr_title": "Mcp 2026 07 28 (Stateless server/discover & modern MCP protocol support)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12652",
+            "flawed_design": "旧版 MCP 强制所有简单无状态工具服务也必须走繁琐的多往返有状态会话初始化握手，且握手异常分支若漏关底层 transport 会泄漏连接资源。",
+            "incident": "连接云端 Serverless/无状态 MCP 端点时握手开销大且会话状态易断连失效。",
+            "fix_insight": "`McpClient.connect` 优先支持单往返无状态 `server/discover` 发现能力并无缝兼容有状态 `initialize` 回退，异常时确保底层 `transport.close()` 零泄漏。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "如果大模型在 `Codemode` 脚本里不小心写出了一个 `while (true) {}` 同步死循环，跑在 `QuickJS WASM` 沙箱里的 `pi` 主界面会被卡死吗？",
+        "choices": [
+          "会彻底卡死，因为 JS 是单线程的",
+          "完全不卡！QuickJS 实例不仅跑在独立的 Worker 线程里不占主 TUI 事件循环，而且引擎挂载了字节码级 interruptHandler，一旦到达超时或用户按下 Esc 就会在字节码指令边界立刻中断销毁该 WASM 实例",
+          "需要用户手动打开任务管理器强杀宿主机进程"
+        ],
+        "answer_index": 1,
+        "reason": "Worker 线程隔离 + WASM 内存硬上限（256MB）+ QuickJS `setInterruptHandler` 字节码中断钩子，构成了毫秒级可控的安全执行沙箱。"
+      }
+    },
+    {
+      "part": 16,
+      "track_id": "ps_ext",
+      "title": "接入 CI、IDE 与云端长任务：双向 RPC 与断电自愈 Durable",
+      "user_story": "到了终章，你把 `pi` 全面融入生产研发流水线：在 GitHub Actions 里用 `pi --mode json` 自动审查 PR，在桌面 GUI / IDE 里用 `--mode rpc` 做全双工引擎，在云端无人值守容器里用 `pi-durable` 跑数小时的大规模重构——哪怕云主机半途突然断电重启，恢复后也能精准从断电前最后一步接着跑，绝不坏档重来！",
+      "primary_symbol": "sym_070b205a84",
+      "explain_symbol": "sym_118905618b",
+      "predict": {
+        "question": "存储硬核拷问：在 Linux 下实现防掉电持久化日志（`JsonlStorage.append`）时，先把大载荷写进新文件 `sidecar.bin` 并调用了 `fsync(sidecarFd)` 刷盘，随后直接往 `main.jsonl` 写入指向 `sidecar.bin` 的提交记录。如果此时机房突然断电，重启后为什么依然可能找不到 `sidecar.bin` 导致整库崩溃？",
+        "command": "writeFile(sidecar) -> flushFile(sidecar) -> flushDir(parentDir) -> appendCommit(main.jsonl)",
+        "context_tag": "存储工程皇冠考点 · 真实 PR #12685 为什么必须 fsync 父目录（flushDir）",
+        "choices": [
+          "因为在 POSIX/Linux 文件系统（如 ext4/XFS）中，fsync(fileFd) 只保证该文件自身的 inode 与数据块落盘，**并不保证父目录里新增的『文件名 -> inode』目录项（dentry）也落了盘**！必须显式对父目录执行 flushDir(fsync)，最后才允许写主日志提交标记！",
+          "因为 Linux 的 fsync 完全不会写硬盘",
+          "因为 .bin 后缀的文件断电后会被内核自动清空"
+        ],
+        "correct_index": 0,
+        "hint": "细读 `JsonlStorage.append` 第 416-424 行的严格刷盘次序：`flushFile(sidecar)` -> `flushDir(sidecarDir)` -> 写 `main.jsonl` 提交行！"
+      },
+      "activity": {
+        "title": "无头自动化三形态：Print 背压、全双工 RPC 与 Durable 掉电自愈",
+        "lead": "沿四个关键阶段观察 `pi` 如何从交互式终端平滑演进为抗背压、可嵌入 GUI、且具备数据库级 WAL 崩溃恢复能力的云端引擎。",
+        "instrument": {
+          "kind": "timeline_state",
+          "steps": [
+            {
+              "tab": "1 · Print 背压控流",
+              "headline": "pi --mode json 严格执行 waitForRawStdoutBackpressure",
+              "description": "下游管道消费者（如日志入库脚本）读得慢时主动暂停等待 stdout drain，防内存积压爆仓或退出丢尾帧。"
+            },
+            {
+              "tab": "2 · 双向 JSONL RPC",
+              "headline": "stdio 全双工复用：preflight 秒回入队 + 异步流式推送 + 反向弹窗",
+              "description": "IDE 插件发 prompt 后立即拿到入队确认，同时实时接收 delta 流与权限审批回调；空闲 shutdown 优雅排空 (#11746)。"
+            },
+            {
+              "tab": "3 · 两阶段 Sidecar + flushDir",
+              "headline": "先刷 Sidecar 文件 -> 再 flushDir 父目录 -> 最后写 main.jsonl 提交针 (#12685)",
+              "description": "在任何一微秒拔掉电源：要么提交标记未落盘（启动自动忽略孤儿 sidecar），要么提交已落盘且 sidecar 100% 物理可读！"
+            },
+            {
+              "tab": "4 · Durable 崩溃自愈",
+              "headline": "TaskScheduler.open 扫描断电遗留的 'running' 任务自动重置续跑",
+              "description": "重启打开存储时自动把半途中断的任务 restarts++ 并推回 pendingAgain，像 Temporal 一样实现有状态 Agent 断点续跑！"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "从个人终端玩具走向生产级基础设施，差的就是最后这三步硬功夫：管道 stdout 背压与排空、双向无锁 RPC 生命周期闭环，以及遵循 POSIX 文件系统物理定律（`flushFile + flushDir + Commit Marker`）的 Durable 崩溃自愈状态机。",
+        "interview_points": [
+          {
+            "question": "把 CLI 工具放进 CI 管道（如 `pi --mode json | custom-consumer`）时，为什么直接疯狂 `process.stdout.write` 而不处理背压会导致严重事故？",
+            "answer": "当标准输出连接的是管道或 Socket 而非终端，且下游消费者处理速度慢于上游流式产出速度时，`process.stdout.write(chunk)` 会返回 `false` 表示内核管道缓冲已满。若无视返回值继续狂写，数据会无限堆积在 Node 用户态内存里直至 OOM；更隐蔽的是进程结束调 `process.exit(0)` 时，尚未排空的缓冲尾帧（比如最重要的最终 `agent_end` 结果帧）会被直接丢弃截断！因此每帧输出必须检查返回值并在返回 `false` 时 `await once(stdout, 'drain')`。"
+          },
+          {
+            "question": "如何设计一套轻量可靠的本地 IDE 插件 ↔ Agent 内核通信协议？为什么基于 `stdio` 的双向 JSONL RPC 往往优于本地开 HTTP 端口？",
+            "answer": "本地开 HTTP/WebSocket 端口会面临端口冲突、同机多租户未授权访问（CSRF / 本地恶意网页扫描 localhost 端口触发 RCE）以及父进程崩溃后守护进程泄漏等问题。而 **双向 `stdio` JSONL RPC** 由 IDE 直接作为父进程拉起子进程：天然继承操作系统的进程级权限隔离（零端口暴露面），IDE 意外崩溃导致管道断开时子进程收到 `stdin EOF` 即可自动优雅退出，且每行一个带 `id` 的 JSON 帧天然支持请求响应、流式事件通知与反向审批请求的异步全双工交织。"
+          },
+          {
+            "question": "系统存储高频深水题：请完整解释为什么“写新文件 + `fsync` 文件 + `rename` 或写提交索引”如果不 `fsync` 父目录，在突然掉电时就会丢数据？",
+            "answer": "在 Linux 文件系统中，“文件的数据内容（inode + data blocks）”与“目录里记录文件名指向哪个 inode（directory entry）”是**两块完全独立的磁盘元数据**！对新建或 `rename` 后的文件调 `fsync(fd)` 只刷了前者，父目录的新目录项可能还躺在内核 Page Cache 里没落盘。若此时主日志 `main.jsonl` 的追加写恰好先落了盘然后掉电，重启后 `main.jsonl` 里赫然记着“已提交引用 `sidecar_42.bin`”，去目录里一查却根本没有 `sidecar_42.bin` 这个文件名，直接造成悬空指针整库损坏（PR `#12685`）！唯有 `flushFile(sidecar) -> flushDir(parent) -> append & flush(main.jsonl)` 严格定序才能达到真正的 ACID 持久性。"
+          },
+          {
+            "question": "如何把传统的内存态 Agent Loop 升级为支持容器滚动重启、节点掉电后自动断点续跑的 Durable Agent（如 `pi-durable`）？",
+            "answer": "将『每一次 LLM 推理完成、每一次外部副作用工具执行结果、每一次状态跃迁』都通过上述防掉电日志固化为不可变事件检查点（Event Sourcing / Checkpointing），并在 `TaskScheduler` 中维护显式任务状态机：容器重启调 `TaskScheduler.open` 时重放日志，凡是断电前停在 `'running'` 态未收口的任务，自动递增 `restarts` 计数并重置回最近一个已提交检查点（`pendingAgain`）重新投递执行，无需从头白跑前面已完成的一百步。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 12685,
+            "pr_title": "fix(durable, env): FileSystem.flushDir so renames and new files survive a power loss (#12683)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12685",
+            "flawed_design": "持久化存储引擎在写入新建 Sidecar 文件或做原子临时文件 `rename` 替换时，只对目标文件本身调用了 `flushFile`（`fsync`），漏了对所在父目录执行 `fsync`。",
+            "incident": "在真机掉电或内核崩溃（Kernel Panic）故障注入测试下，新建/重命名的目录项尚未从页缓存刷入磁盘，重启后已提交的日志条目指向消失的 Sidecar 文件导致恢复失败！",
+            "fix_insight": "POSIX 崩溃一致性铁律：任何新建文件或 `rename` 原子替换想要扛住物理掉电，必须在文件 `fsync` 之后再对父目录执行一次 `flushDir`。"
+          },
+          {
+            "pr_number": 11746,
+            "pr_title": "fix(coding-agent): process idle ctx.shutdown() requests in RPC mode",
+            "pr_url": "https://github.com/earendil-works/pi/pull/11746",
+            "flawed_design": "RPC 模式下扩展调用 `ctx.shutdown()` 请求优雅关机时，关机检查只挂在了活跃回合结束钩子上，忽略了当前正处于空闲等待输入（idle）的状态。",
+            "incident": "当扩展在后台空闲期或命令刚收尾瞬间触发 `ctx.shutdown()` 时，RPC 进程毫无反应永远挂着不退出，导致上层宿主 IDE 或自动化调度器苦等超时。",
+            "fix_insight": "守护进程的优雅停机状态机必须同时覆盖『忙碌期标记延迟排空退出』与『空闲期立即触发停机收尾』两条路径。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "在 `pi-durable` 服务突然遭遇机器断电重启后，`TaskScheduler.open` 扫描日志发现任务 `T-108` 断电前最后一条状态是 `'running'`（尚未写入完成或失败终态），调度器会如何处置它？",
+        "choices": [
+          "直接把 T-108 标记为永久失败丢弃，让用户手动重头再发一次",
+          "自动将该任务的 restarts 计数加 1，将其从已持久化的检查点重置回待调度队列（pendingAgain）无缝断点续跑！",
+          "清空整个日志数据库重新初始化"
+        ],
+        "answer_index": 1,
+        "reason": "查看 `TaskScheduler.open` 第 507-516 行：专门识别遗留的 `'running'` 态任务并自动转入 `pendingAgain` 恢复执行，实现生产级无人值守自愈。"
+      }
+    },
+    {
+      "part": 17,
+      "track_id": "ps_collab",
+      "title": "跨 50 个文件大重构先谋后动：只读 /plan 模式与 Subagent 并发分治",
+      "user_story": "你要重构横跨 50 个模块的鉴权体系，最怕大模型一上来没摸清全貌就开始乱改文件，还把十万行中间搜索垃圾塞爆主对话窗口。你先敲 `/plan` 锁死只读模式，主 Agent 并发派出 4 个隔离的 `Subagent` 子进程分头摸清各子包依赖并汇总出重构清单，等你点头确认再一键放开写权限落刀！",
+      "primary_symbol": "sym_ff7492739c",
+      "explain_symbol": "sym_c806624213",
+      "predict": {
+        "question": "在实现 Agent 的『只读规划模式（Plan Mode）』时，如果只在 System Prompt 里写一句『当前为规划模式，请不要修改任何文件』而不改动底层工具层，以及把所有代码探索都在同一个主 Agent 上下文里串行跑，会出现什么典型事故？",
+        "command": "/plan -> parallel subagents (MAX_CONCURRENCY=4) -> 审批通过后恢复 edit/write",
+        "context_tag": "故事六 · 确定性权限裁剪与上下文分治（Context Isolation）",
+        "choices": [
+          "大模型遇到报错手痒时依然会无视软提示直接调 edit 或用 bash `cat > file` 偷改源码！且单上下文串行搜 50 个文件会把 10 万 Token 无关搜索噪音永久留在主窗口稀释后续写码注意力；必须物理撤下写工具 + 拦截有副作用的 bash，并用独立无会话子进程跑 Subagent 只回传精炼结论！",
+          "大模型 100% 绝对服从软提示词，永远不会误调写工具",
+          "派子智能体只会让主上下文体积翻 4 倍"
+        ],
+        "correct_index": 0,
+        "hint": "对照 `togglePlanMode`（调用 `setActiveTools` 撤掉 `edit/write`）、`planModeExtension`（拦截破坏性 `bash`）与 `runSingleAgent`（独立子进程 `--no-session` 隔离窗口）！"
+      },
+      "activity": {
+        "title": "只读 Plan 双重硬件护栏与 Subagent 上下文隔离沙盘",
+        "lead": "切换『纯软提示词裸奔』、『Plan 模式双重拦截』与『4 路 Subagent 并行探路』三种形态，观察安全性与主窗口净荷对比。",
+        "instrument": {
+          "kind": "gate_pipeline",
+          "presets": [
+            {
+              "label": "Plan 模式拦截偷改文件",
+              "command": "/plan 开启后，模型试图执行 bash: 'sed -i s/old/new/ src/auth.ts'",
+              "context": "edit 与 write 工具已被 setActiveToolsByName 物理移除，模型企图借道 bash 改文件",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "工具表物理瘦身",
+                  "detail": "请求体的 tools 列表中根本不存在 edit 与 write，封死常规写入口"
+                },
+                {
+                  "step": "2",
+                  "status": "halt",
+                  "title": "planModeExtension 短路拦截副作用 bash",
+                  "detail": "tool_call 钩子检出破坏性写特征，返回 { block: true, reason } 强制只读调研"
+                }
+              ],
+              "reply_ok": false,
+              "reply_wire": "[Read-Only Enforced] 规划阶段源码 100% 零改动，直至人工确认退出 /plan"
+            },
+            {
+              "label": "4 路 Subagent 并行探路",
+              "command": "subagent({ tasks: ['查网关', '查数据库', '查前端', '查单测'] }) // 并发度 4",
+              "context": "4 个子进程各自翻阅上万行源码（累计消耗 120K 探索 Token），主会话仅等待汇总",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "独立子进程 pi --mode json -p --no-session",
+                  "detail": "4 路并行耗时缩短 75%，中间十万字 grep/read 噪音随子进程退出彻底销毁"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "SIGTERM -> 5s SIGKILL 可靠进程回收 (#12705)",
+                  "detail": "仅向父会话注入 4 段各 300 字的结构化架构摘要，主窗口清爽度保持 98%！"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Isolated Fan-Out] 120K 探索噪音零入主窗，仅保留 1.2K 高纯度结论"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "复杂工程重构的两大黄金范式：用**工具集裁剪 + `tool_call` 命令守卫**把 Plan 模式做成不可逾越的物理只读墙；用**独立上下文的 Subagent 并发扇出**把高噪音搜索隔离在子进程内『阅后即焚』。",
+        "interview_points": [
+          {
+            "question": "AI Agent 架构高频面试题：什么时候该用单 Agent 循环，什么时候该拆 Subagent（子智能体）？拆 Subagent 最核心的工程收益是什么？",
+            "answer": "很多人误以为多智能体是为了“角色扮演”，其实工程上拆 Subagent 最核心的第一收益是**上下文垃圾回收（Context Garbage Collection）与并行降延迟**！当一个任务需要『广度翻阅 30 个文件找线索（高输入噪音、只读、可并行）』再『深度修改 3 个核心文件（高精度要求）』时，若全塞进主 Agent 单一窗口，前期的 10 万 Token 搜索残骸会一直拖累后续每一轮写代码的推理成本与注意力。派 4 个独立上下文的只读 Subagent 并行探路，每个子进程消化 3 万 Token 后只向主 Agent 返回 300 字精准坐标与接口契约，主窗口始终保持极高信噪比！"
+          },
+          {
+            "question": "在父进程里通过 `spawn` 管理并发 Subagent 子进程时，如何确保取消或超时时既能优雅收尾又不会留下卡死僵尸或竞态误杀？",
+            "answer": "① 必须使用 `shell: false` 直接拉起可执行文件并关闭子进程 `stdin`（`stdio: ['ignore', 'pipe', 'pipe']` 防子进程傻等标准输入挂死）；② 实时流式消费 JSON 事件跟踪进度与计费（PR `#8250`）；③ 取消时采取**两阶段信号升级**：先发 `SIGTERM` 给子 Agent 留出 5 秒结算清理窗口，**仅当 `!exited && !closed` 时才升级发送 `SIGKILL`**（并在测试与回收中严对齐进程退出与流关闭时序，防 PR `#12705` 中的竞态误判）。"
+          },
+          {
+            "question": "如何设计一个 100% 可靠的 Agent『只读安全模式（Plan / Ask Mode）』？",
+            "answer": "三层纵深防御：① **Schema 层不可见**：调用 `setActiveToolsByName` 从发给模型的 `tools` 定义里直接拿掉 `edit / write`；② **Hook 层确定性阻断**：在 `emitToolCall` 拦截 `bash` 命令，拒绝一切重定向 `> / >>`、`sed -i`、`rm / mv / cp`、`git commit / push` 与包安装命令；③ **OS / 沙箱层兜底**：高安全场景进一步配合只读挂载容器（`--read-only`）或 Gondolin 微虚拟机快照。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 8250,
+            "pr_title": "fix(coding-agent): make subagent progress and failures reliable (+ #12705 SIGTERM-to-SIGKILL)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/8250",
+            "flawed_design": "早期子智能体仅在子进程彻底退出后才一次性解析标准输出拿结果，一旦子进程中途报错崩溃、输出跨行大块缓冲或被取消触发 `SIGTERM -> SIGKILL` 升级（`#12705`），父进程经常丢失错误根因或界面进度永久卡在运行中。",
+            "incident": "并发跑 4 个子智能体时若其中 1 个因限流或工具异常退出，父 Agent 拿不到明确失败诊断甚至死等挂起。",
+            "fix_insight": "父子智能体间必须采用线性时间流式 JSONL 事件协议实时透传进度与增量 Usage，并对子进程退出码、信号终止与超时升级做全状态闭环。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "用户按下快捷键开启 `/plan` 模式讨论好架构方案后，进程意外重启了。执行 `pi --continue` 恢复会话时，怎么保证它不会悄悄退回危险的可写模式？",
+        "choices": [
+          "重启后一定会丢失模式状态变回可写",
+          "togglePlanMode 在切换瞬间往 Append-Only JSONL 会话树持久化写入了自定义 `plan-mode` 状态节点，恢复会话重放状态机时自动同步还原激活工具集与只读拦截锁！",
+          "每次启动都强制删掉所有写工具永不可恢复"
+        ],
+        "answer_index": 1,
+        "reason": "查看 `togglePlanMode` 第 142 行：会话配置与权限边界同样作为一等状态节点落盘进会话树，保证崩溃恢复前后安全边界一致。"
+      }
+    },
+    {
+      "part": 18,
+      "track_id": "ps_collab",
+      "title": "直接 Ctrl+V 贴报错图与 @file：剪贴板嗅探、EXIF 摆正与 WASM 缩图",
+      "user_story": "前端页面样式歪了，你顺手用快捷键截了一张 4K Retina 全屏图（11MB），切回终端在 `pi` 里直接按下 `Ctrl+V`，又敲了 `@docs/iphone-whiteboard.jpg` 附上手机竖拍的白板草图。Agent 没报半句 413 体积超限，也没把竖拍白板横着看错字，一秒定位了 CSS Bug！",
+      "primary_symbol": "sym_b36d43e500",
+      "explain_symbol": "sym_5018084661",
+      "predict": {
+        "question": "多模态工程实战三连坑：① 手机竖拍的照片直接读字节发给视觉大模型，为什么模型常把文字看成横躺旋转 90 度的？② 用户把一张实际为 PNG 的截图改后缀名叫 `bug.jpg` 传进来，直接按后缀填 `mime: 'image/jpeg'` 发给 Claude API 会怎样？③ 11MB 的 4K 截图直接 Base64 发 API 会怎样？",
+        "command": "Ctrl+V -> sniffMagicBytes -> applyExifOrientation(0x0112) -> Photon WASM Lanczos3 <= 4.5MiB",
+        "context_tag": "多模态输入管线 · 90% 开发者接 Vision API 必踩的物理图像坑",
+        "choices": [
+          "手机相机传感器物理像素其实是横置记录的，竖拍靠 JPEG/WebP 头部的 EXIF 0x0112 标签指示旋转——不先在像素级摆正模型就会歪头看错；MIME 与真实文件头魔数不符会被 API 直接报 400 拒收；超 5MB Base64 上限会报 413 崩溃！",
+          "大模型服务端会自动忽略 MIME 错误且不限图片大小",
+          "终端 CLI 根本不可能读取系统剪贴板里的图片"
+        ],
+        "correct_index": 0,
+        "hint": "串联查看 `processFileArguments`（魔数嗅探）、`readOrientationFromTiff`（解析 `0x0112` 摆正像素）与 `resizeImageInProcess`（Photon Rust/WASM 阶梯缩图至 `<= 4.5MiB`）！"
+      },
+      "activity": {
+        "title": "多模态图像与 @file 附件编译四步净化流水线",
+        "lead": "沿用户按下 `Ctrl+V` 或输入 `@photo.jpg` 后的 4 道处理工序，观察字节流如何变成合规省钱的视觉输入块。",
+        "instrument": {
+          "kind": "timeline_state",
+          "steps": [
+            {
+              "tab": "1 · 跨桌面剪贴板捕获",
+              "headline": "Wayland / X11 / WSL(PowerShell) / 原生剪贴板级联探测",
+              "description": "严格区分 undefined（无此工具继续试下一个）与 null（剪贴板真空立即停手），杜绝空 Wayland 误读 X11 陈年旧图！"
+            },
+            {
+              "tab": "2 · 文件头魔数嗅探",
+              "headline": "按二进制 Magic Bytes 判定 PNG/JPEG/WebP/GIF 而非信文件名后缀",
+              "description": "哪怕用户把 PNG 截图命名成 a.jpg 也能精准填对 image/png，坏图优雅降级为诊断提示不崩会话。"
+            },
+            {
+              "tab": "3 · EXIF 0x0112 物理摆正",
+              "headline": "扫描大小端 TIFF IFD 提取方向码 1..8 并旋转翻转真实像素 (#2105/#8616)",
+              "description": "跳过干扰性的非 EXIF APP1 段（如 XMP 元数据），把手机竖拍白板图彻底转正后再喂给视觉编码器。"
+            },
+            {
+              "tab": "4 · WASM Lanczos3 阶梯控容",
+              "headline": "Photon Rust/WASM 对比 PNG 与多档 JPEG 压缩至 <= 4.5MiB",
+              "description": "超限大图按 [85, 70, 55, 40] 质量与 0.75x 尺寸阶梯收敛，既严守 5MB API 硬顶又省下 70% 视觉 Token！"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "把多模态贴图做得“随手一粘就灵”，全靠底层把脏活累活扛完：跨平台剪贴板 `undefined/null` 语义隔离、二进制魔数验真、跳过 XMP 干扰段解析 EXIF 旋转摆正像素，以及内置 Rust/WASM 图像引擎自适应控容。",
+        "interview_points": [
+          {
+            "question": "在 Linux（Wayland + XWayland 共存）或 Windows WSL2 环境下实现终端 CLI 读取系统剪贴板截图，有哪些极易踩坑的系统边界？",
+            "answer": "① **WSL2 跨内核边界**：WSL Linux 容器内没有自己的桌面剪贴板，必须识别 WSL 环境（哪怕 `WSL_DISTRO_NAME` 环境变量被 `sudo/su` 洗掉了也要能通过内核特征探出 PR `#12634`），跨界调用宿主机 `powershell.exe` 读取 Windows 剪贴板图像流；② **Wayland 与 X11 串台坑**：现代 Linux 跑 Wayland 时往往同时开着 XWayland，如果用户在 Wayland 下刚复制了一段纯文本（此时剪贴板无图，`wl-paste` 返回空），代码若把“剪贴板无图（`null`）”和“没装 `wl-paste` 命令（`undefined`）”混为一谈继续回退去调 `xclip`，就会把半小时前残留在 X11 里的旧截图幽灵般贴出来！"
+          },
+          {
+            "question": "为什么解析 JPEG 的 EXIF 旋转方向时不能只检查第一个 `0xFFE1`（APP1）数据段就放弃（PR `#8616`）？",
+            "answer": "许多专业修图软件、手机系统或浏览器导出的 JPEG 会在文件开头塞入**多个 `APP1 (0xFFE1)` 段**——第 1 个 `APP1` 段装的可能是 Adobe `XMP` XML 元数据（开头不是 `'Exif\\0\\0'`），真正的 `Exif` TIFF 头藏在第 2 个 `APP1` 段里！如果扫描器看到第 1 个 `APP1` 不是 Exif 就直接 `return`，旋转标签就被漏读导致图片横躺。"
+          },
+          {
+            "question": "在输入框用 `@` 自动补全插入文件路径（如 `@src/routes/@me/page.tsx`）时，怎么区分『用户想挂载附件的 `@` 前缀』和『路径本身合法包含的 `@` 字符（如 Next.js 并行路由 `@modal` 或 npm scope `@org/pkg`）』？",
+            "answer": "见 PR `#13028` 与 `#12720`：补全与解析器只能剥离词首显式触发附件引用的语法标记（或在自动补全落入编辑器时直接插入干净路径），工具参数内部的 `@` 必须 100% 原样保留；且后台调 `fd` 模糊搜文件名补全时，必须在用户输入查询词前显式加上 **`--` 选项终止符**（防止用户敲 `@-foo` 被 `fd` 当成非法命令行 flag 报错）！"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 8616,
+            "pr_title": "fix(coding-agent): scan past non-EXIF APP1 segments (+ #2105 JPEG/WebP EXIF orientation)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/8616",
+            "flawed_design": "早期图像管线要么未翻转 EXIF 物理像素（`#2105`），要么在扫描 JPEG 头部遇到首个非 Exif 的 `APP1`（如 XMP 元数据段）时就提前终止了扫描。",
+            "incident": "用户上传带 XMP 头的手机实拍报错照片或架构草图时，图像颠倒 90°/180° 送入多模态模型，导致文字识别错乱。",
+            "fix_insight": "二进制容器格式（JPEG Marker / RIFF Chunk）解析必须按段长度循环遍历所有候选段直至命中目标签名，绝不能假设段顺序固定唯一。"
+          },
+          {
+            "pr_number": 13028,
+            "pr_title": "fix(tui,coding-agent): insert @-completed files as plain paths, keep @ in tool paths (+ #12720 fd --)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/13028",
+            "flawed_design": "对工具路径参数粗暴剥离前导 `@` 符号，且 `@` 文件补全调用 `fd` 时未用 `--` 隔离用户输入的连字符前缀。",
+            "incident": "项目里包含 Next.js `@auth` 目录或 `@types` 路径时被误删 `@` 导致找不到文件；输入 `@-test` 触发补全时 `fd` 把 `-test` 当成未知参数报错。",
+            "fix_insight": "用户输入拼接到任何子进程参数列表前，必须加 `--` 封死参数注入（Option Injection），并严格解耦 UI 补全触发符与底层文件系统真实路径。"
+          }
+        ],
+        "rumor_id": "r_exif_tiff"
+      },
+      "challenge": {
+        "question": "为什么 `resizeImageInProcess` 选择内置编译为 WebAssembly 的 Rust 图像库（Photon）在进程内缩图，而不是依赖调用宿主机系统的 `imagemagick` 或原生 C++ `sharp` 插件？",
+        "choices": [
+          "因为 WASM 比原生 C++ 快 100 倍",
+          "零系统环境依赖且跨平台二进制 100% 自包含！既不用强迫用户电脑预装 imagemagick，又彻底避开了原生 C++ node-gyp / libvips 预编译动态库在不同 Linux glibc、Alpine musl、macOS ARM 与 Windows 上频繁出现的安装崩溃噩梦",
+          "因为 JavaScript 不支持读写字节数组"
+        ],
+        "answer_index": 1,
+        "reason": "分发给全球开发者的 CLI 工具，『零 native addon 编译失败、开箱即用』是工程选型的生命线，Rust -> WASM 是兼顾高性能像素处理与跨平台零依赖的最优解。"
+      }
+    },
+    {
+      "part": 19,
+      "track_id": "ps_collab",
+      "title": "大模型总传歪工具参数：零 eval 闭包 Schema 编译器与自纠诊断器",
+      "user_story": "大模型调工具时常犯小迷糊：明明 Schema 要求整数 `limit: 50`，它却传了字符串 `'50'`；遇到含 6 种模式的复杂 `oneOf` 联合工具传漏了一个字段时，普通校验库直接吐出 80 行全分支报错把模型彻底看懵。而 `pi-schema` 在严苛无 `eval` 沙箱里毫秒级自动纠偏简单类型，失败时更只精准指出它真正想调的那个分支缺了哪个字段！",
+      "primary_symbol": "sym_a241c9becb",
+      "explain_symbol": "sym_b407d8bc73",
+      "predict": {
+        "question": "为什么 `pi` 要专门自研 43 个文件的 `@earendil-works/pi-schema`（将 JSON Schema 编译为纯 JS 闭包），而不用生态里下载量上亿的 `Ajv`？而且在做参数自动类型转换（把 `'50'` 转为 `50`）时，遇到 `type: ['string', 'integer']` 联合类型如果无脑强转会闯什么祸？",
+        "command": "const check = compileSchema(tool.parameters); // 0 eval(), 0 new Function()!",
+        "context_tag": "工具调用基础设施 · 安全运行时 CSP 限制与 LLM 容错哲学",
+        "choices": [
+          "因为 Ajv 依赖 `new Function()` 动态拼字符串生成代码，在禁动态代码执行的浏览器 CSP、Edge Worker 与高安全扩展宿主中直接抛 EvalError 崩溃！而遇到 string|integer 联合类型若无脑把字符串 `'007'` 强转成整数 `7`，会直接篡改丢失前导零把业务 ID 搞坏（必须先检 matchesUnionMember）！",
+          "因为 Ajv 不支持校验对象属性",
+          "因为大模型永远不会传错参数类型"
+        ],
+        "correct_index": 0,
+        "hint": "细看 `Compiler.check`（纯函数闭包组合 + `indirect(slot)` 破循环引用）与 `Coercer.coerceTypes` 第 329 行对 `matchesUnionMember` 的保护！"
+      },
+      "activity": {
+        "title": "pi-schema 零 eval 校验、写时复制宽容转换与联合分支归因门禁",
+        "lead": "切换大模型常见的三种工具传参现场，观察 `Coercer`、`Compiler.check` 与 `Explainer.walkUnion` 的快慢路径配合。",
+        "instrument": {
+          "kind": "gate_pipeline",
+          "presets": [
+            {
+              "label": "大模型把数字传成字符串 '50'",
+              "command": "grep({ pattern: 'auth', limit: '50', context: null })",
+              "context": "Schema 要求 limit 为 integer，context 为可选 optional number（模型常把可选字段传成 null）",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "Pass 1 & 3：剥离可选 null + 安全转为整数 50",
+                  "detail": "写时复制自动把 context:null 清理并将无歧义 '50' 转为 50，省掉一轮报错重发往返！"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "零 eval 预编译布尔闭包极速放行",
+                  "detail": "纯闭包树调用零反射开销，不启动慢速 Explainer 对象分配"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Coerced & Valid] 零摩擦一次调通，立省 1 轮无效纠错推理与数千 Token"
+            },
+            {
+              "label": "联合类型 string | integer 传入 '007'",
+              "command": "lookupUser({ id: '007' })  // Schema: anyOf: [{type:'string'}, {type:'integer'}]",
+              "context": "'007' 既是合法字符串又长得像数字，严禁自作聪明转成 7 弄丢前导零",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "matchesUnionMember 命中原分支短路保护",
+                  "detail": "检测到 '007' 已原生满足联合中的 string 分支，Coercer 保持原值一字不动！"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Preserved '007'] 精准守住联合类型原始语义零误伤"
+            },
+            {
+              "label": "复杂 5 分支 oneOf 工具传漏字段",
+              "command": "deploy({ kind: 'ssh', port: 22 })  // 漏传 ssh 分支必填的 host 字段",
+              "context": "Schema 含 local / docker / ssh / k8s / cloudrun 五个判别分支",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "halt",
+                  "title": "布尔闭包快路径返回 false",
+                  "detail": "仅在失败时才懒实例化 Explainer 慢路径诊断树"
+                },
+                {
+                  "step": "2",
+                  "status": "halt",
+                  "title": "Explainer.walkUnion 锁定 kind==='ssh' 唯一目标分支",
+                  "detail": "屏蔽其余 4 个无关分支噪音，精准输出：`/host: missing required property 'host'`"
+                }
+              ],
+              "reply_ok": false,
+              "reply_wire": "[Pinpoint Error] 一句话直指靶心，模型下一轮 100% 秒补 host 自愈！"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "面向大模型的 Schema 引擎与传统 Web 表单校验截然不同：**零 `eval` 闭包编译**保跨端沙箱可移植性，**保守宽容转换（Coercion）**吸收模型小手滑省轮次，**快慢分离 + 判别式分支归因（`Explainer`）**给模型最高信噪比的自纠路标。",
+        "interview_points": [
+          {
+            "question": "在不允许使用 `eval` / `new Function` 的前提下，如何把一份声明式 JSON Schema 高效编译成高速校验器？遇到循环递归 Schema（如 AST 树节点 `$ref: '#/$defs/Node'`）怎么防编译期死循环爆栈？",
+            "answer": "**闭包组合子模式（Closure Combinators）**：在编译阶段递归遍历一次 JSON Schema 对象，把每个关键字（`properties / required / items / minLength`）翻译为一个捕获了预计算常量的精简 JS 箭头闭包 `(v) => ...` 并组合成数组，运行期校验时完全不再解析 Schema 元数据字典！遇到 `$ref` 时，先在引用表里注册一个带空槽位的间接跳转壳子 `const slot = { check: null }; seen.set(ref, (v) => slot.check(v))`（即 `Compiler.check` 第 111 行的 `indirect(slot)`），再编译子结构回填 `slot.check`，即可优雅斩断任意互递归环路！"
+          },
+          {
+            "question": "为什么给大模型做工具参数校验时，『报错信息的降噪设计（Error Explanation）』直接决定了 Agent 的任务成功率？",
+            "answer": "标准 JSON Schema 校验器在 `anyOf / oneOf` 失败时，规范要求把**每一个子分支为什么没匹配上全都列出来**（比如你传了 `kind: 'ssh'` 漏了 `host`，标准报错会同时告诉你：*『分支1错：kind 不是 local；分支2错：kind 不是 docker；分支3错：缺 host；分支4错：缺 kubeconfig…』*）。大模型看到满屏无关字段极易产生幻觉去胡乱拼凑其他分支的字段！`Explainer.walkUnion` 优先按判别式标签（Discriminant Tag）或**已声明键最大重合度（`declaredKeys`）**锁定用户真实意图的那一个分支只报它的错，把自纠率拉到最高。"
+          },
+          {
+            "question": "对接 Anthropic、OpenAI Strict Mode 等不同厂商的工具 JSON Schema 时，有哪些常见的协议方言坑？",
+            "answer": "① OpenAI Strict Structured Outputs 强制要求每层对象显式声明 `additionalProperties: false` 且所有字段进 `required`；而 Anthropic 非严格模式或带扩展开放字段的工具若错误剥离或强改根级 `additionalProperties` 会导致合法扩展参数被拒（PR `#12100`）；② 解析含相对 `$id` 与多层本地 `$ref` 的复合 Schema 时，若根 `$id` 被重复叠加两次会导致引用解析失败（PR `#11726`），工具搜索与 `Codemode` 生成 TS 类型摘要前也必须先展开本地 `$ref`（PR `#11850`）。"
+          },
+          {
+            "question": "对大模型输出做自动类型宽容修正（Coercion）应该遵守什么红线？",
+            "answer": "三大红线：① **无损且无歧义**：只做可选字段 `null -> undefined` 剥离，以及在目标类型唯一确定为 `number / boolean` 时将纯数字/布尔字符串转换；② **联合类型优先原样匹配**：若原值已满足 `anyOf` 中任一成员（如 `string | number`），严禁跨类型强转；③ **写时复制（Copy-on-Write）**：仅当真发生转换时才浅克隆父路径，且若转换后整体校验依然失败，丢弃转换副本针对原始输入出诊断报告。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 11726,
+            "pr_title": "fix(schema): apply a relative root $id only once when resolving references (+ #12100 Anthropic schema)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/11726",
+            "flawed_design": "Schema 引用解析器在基准 URI 拼接相对根 `$id` 时在注册与查找两处重复拼接了一次路径前缀；另有工具 Schema 转换在非严格模式下误删了根级 `additionalProperties`（`#12100`）。",
+            "incident": "嵌套引用自定义子定义的复杂 MCP 工具 Schema 编译时直接报找不到 `$ref` 目标定义，或导致动态字典型工具参数校验异常。",
+            "fix_insight": "URI 作用域栈（Base URI Resolution）必须具备严格的幂等规范化单点入口，且跨厂商 Schema 方言降级转换只能触碰目标厂商明确禁止的关键字。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "为什么 `pi-schema` 把校验引擎拆成『只返回 `true / false` 的极速闭包 `Compiler.check`』和『只在失败时才遍历构造错误树的 `Explainer`』两套完全独立的代码路径？",
+        "choices": [
+          "因为一个文件写不下",
+          "因为 99% 的工具调用与跨进程 RPC 消息都是合法通过的！如果在成功快路径上也每次分配错误路径数组、拼接 JSON Pointer 字符串，会让高频校验吞吐暴跌并产生大量无用 GC；快慢彻底分离让正常请求达到零对象分配的极致速度！",
+          "因为闭包不能返回字符串"
+        ],
+        "answer_index": 1,
+        "reason": "这是高性能编译器与协议库的经典 Zero-Allocation Fast Path 设计：成功路径只跑纯布尔表达式，0 字节堆内存分配。"
+      }
+    },
+    {
+      "part": 20,
+      "track_id": "ps_collab",
+      "title": "轻薄本无缝直连远端云开发机：pi-env SSH 守护进程与 8 路并发预取",
+      "user_story": "你在咖啡馆用轻薄本改一个需要 64 核服务器 + CUDA 编译的巨型项目。你敲下一行远程连接，甚至没在远端服务器预装 Node.js 或任何插件，`pi-env` 就通过 SSH 自动探明远端架构、校验上传了一个几 MB 的静态二进制守护进程——你在本地丝滑翻看远端几百 MB 日志、开持久化终端跑训练，快得就像在读本机硬盘！",
+      "primary_symbol": "sym_4c9cab97c8",
+      "explain_symbol": "sym_0ffc4e17dc",
+      "predict": {
+        "question": "远程开发架构两连问：① 后台拉起 `ssh user@remote` 连接陌生云主机时，如果不加 `BatchMode=yes` 会给终端 TUI 造成什么诡异故障？② 跨洋云主机网络往返延迟 `RTT = 150ms`，Agent 读远端一个 8MB 文件（按 256KB 分 32 块）若一问一答串行拉取要卡 **4.8 秒**，`remote-env.ts` 的 `readRange` 是怎么把它压进几百毫秒的？",
+        "command": "ssh -o BatchMode=yes -o ClearAllForwardings=yes ... -> READ_DEPTH = 8 concurrent pread",
+        "context_tag": "远程开发基建 · 媲美 VS Code Remote-SSH 的零配置守护进程设计",
+        "choices": [
+          "不加 BatchMode=yes 时，ssh 遇到未知指纹或密码询问会直接打开 /dev/tty 往终端屏幕硬打提示并阻塞读按键，瞬间把全屏 TUI 画花且无人能输入导致永久挂死！而 readRange 在链路上始终保持 READ_DEPTH=8 个 256KB pread 请求并发流水线飞行（2MB 滑动预取窗），把跨洋 RTT 延迟彻底藏在带宽流水线之下！",
+          "SSH 会自动把远端整块 500GB 硬盘全部打包下载到本地再读取",
+          "跨洋延迟只能靠买海底光缆解决，软件层无法优化"
+        ],
+        "correct_index": 0,
+        "hint": "查看 `sshConnectionFor` 的硬化 SSH 参数与 SHA-256 静态守护进程部署，以及 `readRange` 第 115-126 行的 `inFlight` 8 路并发队列！"
+      },
+      "activity": {
+        "title": "高延迟跨洋链路下：串行 RPC 读文件 vs READ_DEPTH=8 流水线预取对比",
+        "lead": "拖动需要从远端服务器流式读取的数据块数（每块 256KB，假设跨洲 RTT = 120ms），对比串行一问一答与 8 路滑动窗口流水线的等待轮次。",
+        "instrument": {
+          "kind": "complexity_window",
+          "variant": {
+            "subkind": "scale_compare",
+            "unit_label": "远端读取的 256KB 数据块数量（32 块 = 8MB）",
+            "min_n": 4,
+            "max_n": 64,
+            "step_n": 4,
+            "default_n": 32,
+            "schemes": [
+              {
+                "name": "朴素串行 RPC：收完第 k 块才发第 k+1 块请求",
+                "big_o": "O(N × RTT) 累加空等延迟",
+                "formula": "n",
+                "note": "32 块空等 32 个跨洋往返耗时近 4 秒，带宽利用率不足 5%"
+              },
+              {
+                "name": "readRange 8 路并发流水线滑动窗口 (READ_DEPTH=8)",
+                "big_o": "吞吐拉满 · 延迟立降 ~8 倍",
+                "formula": "log2_n",
+                "note": "链路上时刻飞着 2MB 数据流；遇文件末尾短读立即清空多余投机请求重对齐"
+              }
+            ]
+          }
+        }
+      },
+      "explain": {
+        "takeaway": "`pi-env` 展示了工业级远程执行环境（对标 VS Code Remote）的标准解法：**硬化非交互 SSH 通道 + 按架构自举校验投递单文件静态守护进程 + `ExecutionEnv` 统一接口虚拟化 + 滑动窗口并发 I/O 掩盖广域网 RTT + 偏移对齐的断线可恢复 PTY**。",
+        "interview_points": [
+          {
+            "question": "如果让你为 Coding Agent 设计支持远程 SSH 服务器和云容器的架构，为什么『在远端自动投递一个小型原生静态编译 Daemon（如 Rust 编写的 `pi-env`）』远优于『每次执行操作都拼一条 `ssh host \"cat ...\"` 命令』？",
+            "answer": "每次拼 `ssh` 命令有四大死穴：① 每次重新建 SSH 握手慢达数百毫秒；② 远端 Shell 转义（Bash vs Zsh vs Fish vs PowerShell）极易引发引号注入崩溃；③ 无法高效实现文件变更监听（File Watch）、毫秒级目录搜索与保持工作目录/环境变量的持久化交互伪终端（`keptPty`）；④ 断网闪断无法追踪在途进程组。而**一次 SSH 握手投递一个零依赖静态编译的 `pi-env` 二进制守护进程**（校验 SHA-256 免重复上传），在单条连接上跑二进制多路复用协议，就能把文件随机 `pread`、进程组/Job 管控、ConPTY/PTY 终端流全部做成亚毫秒级原语！"
+          },
+          {
+            "question": "在跨进程/跨网络长连接上做空闲静默心跳超时检测（Silence Check）时，为什么绝对不能在物理 TCP/SSH 刚连上那一刻就启动倒计时，而必须等双方完成 `hello` 应用层握手后才启动（PR `#13052`）？",
+            "answer": "因为在远程首次连接阶段，链路建立后可能还要经历慢速 SSH 认证、首次上传几 MB 守护进程二进制或容器冷启动初始化——如果客户端在 `hello` 握手帧交换完成前就启动严苛的静默超时表，慢网首次部署还没跑完就会被客户端误判为死连接强行掐断，导致弱网机器永远初始化不上去！"
+          },
+          {
+            "question": "远端持久化终端（`keptPty` / `follow`）如何做到笔记本合盖断网重连后，终端屏幕既不丢断网期间编译吐出的日志，又不重复渲染旧内容？",
+            "answer": "远端守护进程为每个持久化 PTY 维护一个环形字节缓冲与**全局单调递增的 64 位字节偏移量 `offset`**。客户端重连调用 `ptyAttach` 时带上断线前最后收到的位点，守护进程先回放差量缓冲，同时 `follow` 函数按 `offset` 严格去重对齐实时增量流，实现如丝般顺滑的无损断点续接。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 13052,
+            "pr_title": "fix(env): start the client's silence check after hello (+ #13081/#13082 BatchMode ssh)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/13052",
+            "flawed_design": "客户端连接刚创建传输对象时就过早启动了链路静默心跳超时计时器，而未等待对端守护进程拉起并发回首帧 `hello` 握手；另有多处后台 `ssh` 调用漏加 `BatchMode=yes`（`#13081 / #13082`）。",
+            "incident": "负载较高或首次冷启动较慢的远程环境还没来得及发 `hello` 就被误杀断连；而漏加 `BatchMode` 的后台 SSH 遇未知主机直接在用户 TUI 界面上弹密码提示阻塞卡死。",
+            "fix_insight": "协议存活心跳看门狗必须在应用层 `hello` 握手就绪后才正式武装；任何无人值守后台拉起的 `ssh` 子进程必须强制锁定 `BatchMode=yes`。"
+          },
+          {
+            "pr_number": 13301,
+            "pr_title": "feat(env,p4): This device on Windows runs its commands through pi-env's daemon (+ #13225 ConPTY)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/13301",
+            "flawed_design": "早期本机执行命令在 Node.js 里直接分叉维护一套脆弱的 Windows `cmd/powershell` 特判逻辑，而远程走 `pi-env` 守护进程，双轨行为与进程清理语义频繁不一致。",
+            "incident": "Windows 本机伪终端与孤儿孙进程管控体验明显逊于远程 Linux 守护进程。",
+            "fix_insight": "将本机 Windows 命令与持久化 `ConPTY` 终端同样统一收敛由本地 Rust `pi-env` 守护进程托管，一套内核级守护进程同时打穿本地跨平台与远程 SSH！"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "`readRange` 在远端文件上并发发出了 8 个 256KB 的预取请求（偏移 `0..2MB`），结果该文件实际只有 `300KB`（第 2 个请求只读回 `44KB` 短读即撞上文件尾）。此时代码对后面已经在飞的 6 个投机请求怎么处理？",
+        "choices": [
+          "把后面 6 个空结果拼成一串零字节附加到文件末尾",
+          "一旦检测到 chunk.byteLength < step 短读，立即清空丢弃后续投机队列（inFlight.length = 0）并将游标精准重锚定到真实已读字节处安全收口，应对并发截断或 EOF 分毫不差！",
+          "直接抛异常崩溃"
+        ],
+        "answer_index": 1,
+        "reason": "查看 `readRange` 第 125-128 行：投机并发预取（Speculative Pipelining）遇到短读边界时必须果断冲刷流水线重对齐精确偏移。"
+      }
+    },
+    {
+      "part": 21,
+      "track_id": "ps_collab",
+      "title": "桌面、网页与终端多端同屏协同：Chord 契约指纹与流式 Delta 同步",
+      "user_story": "揭秘全仓库体积第一大的核心包 `packages/chord`（358 个 TS 文件）！你在桌面端发起重构任务，转身拿着平板打开 Web 端监看同一个正在飞速吐代码的 Agent：每秒几十帧的流式文本和子智能体状态在多进程间毫秒级同步，既没有每帧重传整份几 MB 会话 JSON，连续跑三天也没漏一滴内存！",
+      "primary_symbol": "sym_3209dad4c1",
+      "explain_symbol": "sym_9e0feee0bc",
+      "predict": {
+        "question": "V8 引擎深水区陷阱：Agent 正在流式生成一段 8MB 的长文档/长输出，跨进程状态同步器每帧截取最新追加的末尾 20 个字符 `const delta = fullText.slice(prevLen)` 存进历史变更队列广播出去。如果在 V8（Node.js / Chrome）里直接存这个 `slice` 出来的 20 字节短串，会发生什么恐怖的内存泄漏？",
+        "command": "// Chord emitString: return [['a', path, ownedSlice(next, prev.length, next.length)]];",
+        "context_tag": "全库最大子包 Chord 架构精髓 · 增量文档事务与 V8 SlicedString 内存陷阱",
+        "choices": [
+          "V8 为了让 slice() 达到 O(1) 速度，返回的 `SlicedString` 底层并不拷贝字符，而是直接持有一个指向那块 **8MB 原始母字符串**的内部指针！如果历史队列里留着几千个 20 字节的 slice，就会把历史上每一个中间版本的几 MB 母串全部钉死在堆里无法 GC，几分钟飙出几个 GB 内存！必须用 `ownedSlice` 强制断开母串引用！",
+          "20 字节字符串永远只占 20 字节内存，V8 没有任何父串引用",
+          "JavaScript 字符串不支持 slice 方法"
+        ],
+        "correct_index": 0,
+        "hint": "查看 `packages/chord/src/delta/diff.ts` 第 68-76 行专门封装的 `ownedSlice(...)`——这就是顶级基础设施团队踩过 V8 堆快照深坑后凝结出的防漏金律！"
+      },
+      "activity": {
+        "title": "Chord 跨进程响应式文档事务与增量 Delta 补丁流水线",
+        "lead": "沿一次多端共享状态变更的 4 个环节，观察 `Contract` 指纹、`Documents.tx`、`emitString` 与防原型污染 `copyPath` 的咬合。",
+        "instrument": {
+          "kind": "timeline_state",
+          "steps": [
+            {
+              "tab": "1 · FNV-1a 契约指纹",
+              "headline": "materialize 懒计算双通道 64 位结构指纹核验多端协议兼容",
+              "description": "桌面 UI、Web 客户端与后台宿主无需锁死同一构建批次，握手即知各自持有的 Contract Schema 是否精确匹配。"
+            },
+            {
+              "tab": "2 · 单写者原子事务",
+              "headline": "Documents.tx 在单写者队列与 SealToken 围栏下串行修改草稿",
+              "description": "纯内存态零微任务同步落定，持久化态自动对齐 ChordStore 落盘，中途抛错立即 tx.discard() 无痕回滚。"
+            },
+            {
+              "tab": "3 · 流式字符串 Delta",
+              "headline": "emitString 将整段大文本更新压缩为 ['a', path, tail] 追加指令",
+              "description": "每秒 60 帧流式吐字只需跨进程传输新增的十几个字节，并用 ownedSlice 斩断 V8 SlicedString 母串滞留泄漏！"
+            },
+            {
+              "tab": "4 · 免疫污染的结构共享",
+              "headline": "订阅端 copyPath 用 WeakSet 单次浅拷路径并用 defineProperty 落值",
+              "description": "既让 React/TUI 未变子树保持 === 引用相等秒跳重绘，又彻底免疫 __proto__ 恶意键名的原型链污染！"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "`Chord` 把多端协同 Agent 做成了像 Figma 一样丝滑的本地多人状态同步引擎：上层开发者只需在 `Documents.tx` 里像改普通本地对象一样改状态，底层自动搞定串行隔离、流式追加压缩、V8 子串防漏与不可变结构共享。",
+        "interview_points": [
+          {
+            "question": "当一个 AI Agent 同时拥有终端 TUI、桌面 Electron/Tauri GUI、Web 远程面板以及后台长驻守护进程时，为什么需要 `Chord` 这样的『跨进程响应式文档运行时』，而不是到处手写零散的 REST / WebSocket 接口？",
+            "answer": "手写接口会陷入“状态同步地狱”：Agent 流式吐一个字、子智能体进度跳 1%、用户改一下模型配置或取消排队消息，都要写一套增删改查 API 和前端乐观更新拼接逻辑，多端同时打开时极易状态撕裂！`Chord` 把会话、子任务、共享文档统一抽象为**强类型契约保护的响应式 `Document`**（PR `#12011`）：后台守护进程在 `Documents.tx` 里改一处字段，引擎自动算出最小字节级 **Delta 差分元组**（如字符串尾部追加 `'a'`、滑动截断 `'t'`）实时推送给所有挂载端，在对端通过结构共享 `copyPath` 自动还原出新的不可变快照驱动 UI 刷新！"
+          },
+          {
+            "question": "请深入解释 JavaScript/V8 中 `SlicedString / ConsString` 引发的内存暗漏原理，以及在流式文本处理系统中该如何防御与测试？",
+            "answer": "在 V8 引擎中，字符串拼接会产生树状 `ConsString`，而对长字符串调用 `.slice(start, end)`（当切片长度超过十几个字节门槛时）会生成 **`SlicedString` 对象——它内部只存 `{ parent, offset, length }`**！只要这个小切片还被保存在增量日志、缓存字典或正则匹配结果里，整块数 MB 的 `parent` 大字符串就永远无法被垃圾回收！**防御**：从大缓冲提取长期存活的小片段时必须强制扁平化独立拷贝（如 `Buffer.from(sub).toString()` 或 `ownedSlice`）；**测试技巧**（见 PR `#12691 / #13026`）：用 `WeakRef / FinalizationRegistry` 精确断言历史大对象被回收的存活计数，而非只看受后台 JIT 编译干扰的粗粒度 `heapUsed`。"
+          },
+          {
+            "question": "在对端应用来自跨进程/网络的 JSON Delta 补丁（`copyPath`）更新 JS 对象时，为什么要专门使用 `Object.defineProperty`（`defineData`）而不是直接写 `target[key] = value`？",
+            "answer": "如果补丁路径里夹带了 `key === '__proto__'`，直接执行 `target['__proto__'] = maliciousObj` 会触发 JS 引擎内置的 `Object.prototype.__proto__` setter 篡改原型链（**Prototype Pollution 原型污染高危漏洞**）！而使用 `Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true })` 会把 `'__proto__'` 当作该对象自身的一个普通自有数据属性直接定义，100% 免疫原型污染！"
+          },
+          {
+            "question": "在 `Documents.tx` 中，为什么纯内存（非持久化）文档提交时特意设计成**同步直接完成而不 `await`**（省掉一次 Promise 微任务调度）？",
+            "answer": "高频 UI 输入（如光标移动、流式打字）如果在每次微小状态变更时都被迫塞进异步 `await` 微任务队列，同一事件循环帧内的连续读取就会看到滞后的半成品中间态（撕裂闪烁），且微任务调度开销累加显著；区分同步内存提交与异步落盘提交，兼顾了 0 撕裂的同步响应式体验与持久化事务安全。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 12011,
+            "pr_title": "feat(p2): move subagents and sharing to Chord stores too (+ #12691/#13026 Chord GC retention)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12011",
+            "flawed_design": "早期子智能体状态与会话分享各自维护一套孤立的事件回调与手工序列化同步逻辑，不仅多端连接时容易丢状态，且长流式会话若残留引用极易引发内存滞留（`#12691`）。",
+            "incident": "桌面/Web 多视图切换或中途附着到正在跑子任务的会话时，看不到已跑过半的子智能体实时状态。",
+            "fix_insight": "把一切跨端共享的动态生命周期实体收敛进统一的 `Chord` 事务文档存储，靠增量 Delta 引擎与严格的对象保留审计保障实时一致与零泄漏。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "一个包含 500 个历史消息节点的会话文档树，最新一帧只有末尾第 500 条消息追加了 5 个字符。`copyPath` 应用这条 Delta 后，前 499 条消息对象的内存引用发生了什么变化？",
+        "choices": [
+          "前 499 条消息全部被深拷贝复制了一份新对象",
+          "前 499 条消息对象 0 拷贝、严格保持原有内存引用不变（`prev.msgs[i] === next.msgs[i]` 为 true）！仅从根到第 500 条消息这一条单链上的父容器被浅克隆了 1 次（结构共享 Structural Sharing），UI 层前 499 个消息组件直接 O(1) 跳过重渲染！",
+          "直接原地修改旧对象导致 UI 无法检测变化"
+        ],
+        "answer_index": 1,
+        "reason": "不可变结构共享（Structural Sharing）是现代高性能状态引擎同时兼顾『不可变快照可预测性』与『O(树高) 极速更新零全量拷贝』的核心基石。"
+      }
+    },
+    {
+      "part": 22,
+      "track_id": "ps_collab",
+      "title": "插件边干活边热更新不掉线：Chord 背压信道、热重载破环与内核进程锁",
+      "user_story": "你正在开发一个自定义团队插件，后台守护进程里同时连着 3 个终端窗口正在跑任务。你改了一行插件代码按下保存，`Chord` 宿主瞬间完成热重载：正在跑的老任务稳稳在老版本代码上收完尾，新发出的请求无缝切进新代码，既没出现两代插件互相等待卡死，哪怕你对着后台宿主进程直接敲 `kill -9` 强杀，重启也绝不会报 `.lock` 锁文件残留死锁！",
+      "primary_symbol": "sym_30a9af6e26",
+      "explain_symbol": "sym_42b2d79acc",
+      "predict": {
+        "question": "系统级守护进程两大终极难题：① 插件热更新采用『优雅排空（旧请求跑完再销毁旧实例）』时，如果正在排空的旧实例 A 内部发 RPC 等待正在重启的插件 B，而 B 又在等 A 排空释放句柄，会发生什么？② 多终端共用的后台单实例守护进程如果用普通磁盘 `.pid` 文件加锁，被 `kill -9`（`SIGKILL`）强杀后为什么会变死锁？",
+        "command": "cycleFrom(waitEdges) -> reload_cycle  &&  takeDirectory(O_EXLOCK kernel flock)",
+        "context_tag": "分布式与操作系统硬核功底 · 等待图环路破死锁与内核级 fd 生命周期锁",
+        "choices": [
+          "A 与 B 形成跨世代排空环路永久死锁（必须像 cycleFrom 那样实时遍历 waitEdges 有向图一旦成环立即抛错破环）！而 SIGKILL 无法被进程捕获执行清理代码，普通 .pid 锁文件会残留在磁盘上把下次启动拦死；必须使用绑定内核 fd 生命周期的内核锁（macOS/BSD O_EXLOCK flock、Linux 抽象域套接字、Windows 命名管道），进程被强杀瞬间内核 100% 自动释锁！",
+          "进程可以注册 process.on('SIGKILL') 在死前删掉 .pid 文件",
+          "热更新必须先把所有用户正在跑的长任务全部强行报错中断"
+        ],
+        "correct_index": 0,
+        "hint": "POSIX 铁律：`SIGKILL (9)` 与物理掉电是任何用户态代码都绝对无法拦截捕获的！细看 `takeDirectory`（PR `#12635`）与 `cycleFrom`！"
+      },
+      "activity": {
+        "title": "Chord 全双工控制快车道、热重载环路检测与防 kill -9 内核锁检验",
+        "lead": "切换『大载荷异步解压期心跳』、『热重载跨插件循环等待』与『宿主遭 SIGKILL 强杀自愈』三种极端高压工况。",
+        "instrument": {
+          "kind": "gate_pipeline",
+          "presets": [
+            {
+              "label": "传输大快照时的心跳快车道",
+              "command": "Channel.#handle 正在异步流式解压 10MB 帧，对端发来 ping 探活帧",
+              "context": "若把心跳帧跟在耗时解压队列后面排队，对端会误判连接假死超时断连",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "数据帧启用 #hold 保序异步背压",
+                  "detail": "业务调用帧严格按序排队解压，绝不乱序篡改因果时序"
+                },
+                {
+                  "step": "2",
+                  "status": "pass",
+                  "title": "控制帧 ping/pong 走带外快车道即时秒回",
+                  "detail": "在解压间隙直接响应心跳与屏障确认，大吞吐下连接稳如磐石"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Out-of-Band Pong] 保序背压与零误判心跳兼得"
+            },
+            {
+              "label": "插件热重载出现跨代循环等待",
+              "command": "OldAttempt(Plugin A) 排空等待 Restarting(Plugin B) -> B 等待 A 释放",
+              "context": "优雅热更新期间两个互调插件同时热重载触发互相等待",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "Job.seal 封口旧任期不再接新请求",
+                  "detail": "旧代码专注收尾在途任务，可挂起任务准备移交下一任"
+                },
+                {
+                  "step": "2",
+                  "status": "halt",
+                  "title": "cycleFrom 沿 waitEdges() 抓出有向等待环！",
+                  "detail": "当场抛出 unavailable/reload_cycle 斩断死锁环，拒绝傻等超时挂死！"
+                }
+              ],
+              "reply_ok": false,
+              "reply_wire": "[Deadlock Broken] 毫秒级识破热重载排空死锁环并自愈恢复"
+            },
+            {
+              "label": "后台守护宿主遭 kill -9 强杀",
+              "command": "kill -9 <daemon_pid>  ->  下一毫秒新终端启动自动拉起新宿主",
+              "context": "进程被操作系统内核直接抹除，0 行用户态 finally/exit 清理代码得以执行",
+              "gates": [
+                {
+                  "step": "1",
+                  "status": "pass",
+                  "title": "内核自动回收 O_EXLOCK / Abstract Socket / Named Pipe (#12635)",
+                  "detail": "锁随内核进程描述符表销毁而同归于尽，新宿主零延迟抢到锁并清理残留 s.sock！"
+                }
+              ],
+              "reply_ok": true,
+              "reply_wire": "[Zero Stale Lock] 彻底免疫 kill -9 与断电锁残留顽疾"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "判断一套本地多进程架构是不是“真工业级”，就看它能不能扛住 `kill -9` 不留死锁（内核级进程锁）、扛住大包不掉心跳（控制/数据双通道背压）、以及扛住热更新循环依赖不挂死（`waitEdges` 环路检测）。",
+        "interview_points": [
+          {
+            "question": "系统编程经典必考题：在 Linux、macOS 和 Windows 三大操作系统上，如何分别实现一把『即使持有锁的进程被 `kill -9` 强杀或机器断电，也绝对不会留下死锁残骸』的单实例守护进程互斥锁？",
+            "answer": "普通磁盘锁文件（`O_CREAT | O_EXCL` 写 PID）在 `kill -9` 后必留垃圾文件，且重启检查 PID 是否存活还会撞上操作系统 **PID 回绕重用误判（PID Reuse）**！真正的满分跨平台内核锁方案（正是 `packages/chord/src/node/workers/lock.ts` PR `#12635` 的实现）：① **Linux**：绑定 **抽象命名空间 Unix Domain Socket（Abstract Socket `\\0name`）**——完全存在于内核内存不落磁盘，进程一死内核立刻释放端口；② **Windows**：创建独占 **Named Pipe（命名管道）**，同样随进程句柄表销毁由内核立即回收；③ **macOS / BSD**（无抽象套接字）：对专用锁目录加 **`O_EXLOCK` 内核 `flock`**（并校验 `(ino, dev)` 防删除重建竞态），进程强杀瞬间内核自动解开 `flock`，新接管者进锁后再安全 `unlink` 掉旧的 `.sock` 套接字文件！"
+          },
+          {
+            "question": "如何设计支持有状态插件『零停机热重载（Hot Reload）』的运行时机制？",
+            "answer": "遵循 **`Attempt`（任期世代）+ `SealToken`（封口令牌）+ 等待图环检测**三步法：① 每次加载插件代码分配唯一递增的 `Attempt` 实例；② 触发热更新时对旧任期执行 `Job.seal`（新进请求路由至新任期，已在跑的在途请求仍在旧任期代码上跑完排空，避免新旧数据结构混用崩溃）；③ 维护跨对象等待边 `waitEdges()`，通过 `cycleFrom` 实时跑 DFS 环检测——一旦排空中的旧任期与重启对象构成等待闭环，立即快速失败打断环路而非死锁卡死。"
+          },
+          {
+            "question": "在单条全双工长连接（如 WebSocket / Unix Socket 二进制流）上同时跑大体积状态传输与毫秒级健康探活心跳时，如何避免『队头阻塞（Head-of-Line Blocking）』引发误断连？",
+            "answer": "必须做帧级分级调度（如 `Channel.#handle`）：将帧头解析设为极轻同步操作，`ping / pong` 心跳与流控窗口控制帧走**零等待带外快车道**当场回包；而需要耗时异步解压或等待磁盘 I/O 的大数据帧则挂入 `#hold` 保序背压队列并控流对端发送窗口，实现“数据不乱序、心跳不迟到”。"
+          },
+          {
+            "question": "守护进程在后台自动拉取或安装远程 Git 插件包时，有哪些容易拖死后台任务的外部命令坑？",
+            "answer": "后台无 UI 线程调 `git / ssh / npm` 时，若未强制注入 `GIT_TERMINAL_PROMPT=0` 与 `ssh -o BatchMode=yes`（PR `#13082`），一旦遇到私有库鉴权失败或首次连接询问 `Are you sure you want to continue connecting (yes/no)?`，子进程就会无限期挂在后台等待永远没人敲的键盘输入！"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 12635,
+            "pr_title": "fix(chord,p4): process locks on macOS and the BSDs are kernel locks that end with their holder",
+            "pr_url": "https://github.com/earendil-works/pi/pull/12635",
+            "flawed_design": "macOS/BSD 没有 Linux 的抽象域套接字，若退而求其次仅靠普通文件系统套接字或标记文件判活，当持有者在极端崩溃或 `SIGKILL` 下横死时，残留路径与重连探测易发生竞争或僵死。",
+            "incident": "后台 Worker 进程被异常强杀后，新启动的客户端在接管单实例宿主锁时偶发冲突失败或残留陈旧套接字无法连上。",
+            "fix_insight": "在 macOS/BSD 上利用内核文件锁 `O_EXLOCK` 锁定目录并双重核对 `(ino, dev)` 身份，保证锁的生命周期 100% 由操作系统内核托管并与持有进程同生共死。"
+          },
+          {
+            "pr_number": 13082,
+            "pr_title": "fix(chord): run ssh in batch mode for plugin installs",
+            "pr_url": "https://github.com/earendil-works/pi/pull/13082",
+            "flawed_design": "Chord 插件安装器拉取基于 SSH 的 Git 仓库时未向底层 `GIT_SSH_COMMAND` 强制附加 `-o BatchMode=yes`。",
+            "incident": "当用户尚未将目标 Git 托管主机写入 `known_hosts` 或 SSH 密钥需要口令时，后台插件安装任务永远卡死在不可见的交互提示上。",
+            "fix_insight": "一切守护进程派生的网络客户端工具（`ssh / git / curl`）必须显式关闭所有交互式提问回退，遇缺凭证立即快速失败并向前端上报结构化错误。"
+          }
+        ],
+        "rumor_id": "r_kernel_lock"
+      },
+      "challenge": {
+        "question": "为什么即使在 Linux/macOS 上写了 `process.on('uncaughtException', cleanup)`、`process.on('SIGTERM', cleanup)` 和 `process.on('exit', cleanup)` 三个清理钩子，磁盘 `.pid` 文件锁依然防不住死锁？",
+        "choices": [
+          "因为 Node.js 的 fs.unlinkSync 有 Bug",
+          "因为操作系统内核处理 `kill -9 (SIGKILL)`、OOM Killer 强杀以及机器直接拔电源断电时，会直接销毁进程地址空间，**一行用户态清理钩子代码都不会执行**！唯有依赖内核态 fd 引用计数自动释放的锁才真正无懈可击",
+          "因为 exit 事件只在 Windows 上触发"
+        ],
+        "answer_index": 1,
+        "reason": "区分『用户态合作式退出清理』与『内核态崩溃自动回收不变量』，是从应用开发迈向系统级基础设施工程师的分水岭。"
+      }
+    },
+    {
+      "part": 23,
+      "track_id": "ps_eval",
+      "title": "账单怎么突然贵了 5 倍？Prompt Cache 击穿法医鉴定与零依赖遥测",
+      "user_story": "企业团队上线自研 Agent 后，月底云厂商 API 账单突然比预算贵了 5 倍！大家一头雾水不知道哪儿漏了钱。而在 `pi` 中，`calculateCost` 精确到 5 分钟/1 小时缓存档位核算每一分钱，更有 `detectMiss` 像法医一样当场揪出：『第 14 轮因负载均衡切了后端子模型版本，导致 140K 前缀缓存击穿，本轮多烧了 $0.42 冤枉钱！』",
+      "primary_symbol": "sym_b2bca3b20c",
+      "explain_symbol": "sym_afd8579579",
+      "predict": {
+        "question": "Agent 成本失控头号隐形杀手：一条长达 16 万 Token 的编码会话，正常命中 Prompt Cache 每轮输入仅花 **$0.048**；如果因为某行代码不小心在每轮 System Prompt 头部塞了一个变化的 `new Date().toISOString()` 当前秒级时间戳，每轮输入账单会暴涨到多少？`detectMiss` 又是如何避免把网关负载均衡的模型别名误判为切模型击穿的？",
+        "command": "detectMiss() -> missedTokens: 158400, missedCost: +$0.54, idleMs, modelChanged",
+        "context_tag": "故事七 · AI 工程 FinOps 成本治理与可观测性设计",
+        "choices": [
+          "头部第 100 个字符的时间戳每秒变化，会导致后面整整 16 万 Token 的前缀 KV 缓存 **100% 全部失效重算**，每轮从 $0.048 飙到 $0.60（暴涨 **12.5 倍**，聊 20 轮白烧十多美元）！且 detectMiss 必须比对响应体返回的真实物理模型 ID（responseModel #13024）以准确归因缓存失效原因！",
+          "前缀变 1 个字符只会重算那 1 个字符，后面 16 万 Token 照样命中缓存",
+          "Prompt Cache 不受字符顺序影响"
+        ],
+        "correct_index": 0,
+        "hint": "Transformer 注意力 KV Cache 是严格的**因果前缀哈希（Causal Prefix Match）**：第 `k` 个 Token 一变，从 `k` 往后所有 Token 的 Key/Value 矩阵全部作废！查看 `detectMiss` 与 `calculateCost`！"
+      },
+      "activity": {
+        "title": "20 轮长上下文编码会话账单对比：前缀稳定命中 Cache vs 头部动态注入击穿 Cache",
+        "lead": "拖动会话持续的轮次数（假设平均上下文 150K Token），对比严守静态前缀命中 90% 折扣 Cache Read 与每轮头部变动触发全量重算的累积成本差距。",
+        "instrument": {
+          "kind": "complexity_window",
+          "variant": {
+            "subkind": "scale_compare",
+            "unit_label": "150K 长上下文连续工具调用与对话轮次数",
+            "min_n": 5,
+            "max_n": 60,
+            "step_n": 5,
+            "default_n": 30,
+            "schemes": [
+              {
+                "name": "反模式：头部塞动态时间/乱序工具集导致每轮击穿 Cache",
+                "big_o": "100%~125% 全价重算 · 烧钱机器",
+                "formula": "n",
+                "note": "每一轮都在为前 150K 历史全额重复买单，不仅贵 10 倍且每轮首字慢 4 秒"
+              },
+              {
+                "name": "Pi 架构：确定性前缀 + 5m 保活 + detectMiss 实时监控",
+                "big_o": "10% 缓存读折扣价 · 立省 ~90%",
+                "formula": "log2_n",
+                "note": "一旦发生 >1024 Token 异常未命中，立即量化 missedCost 与 idleMs 抓出破坏点"
+              }
+            ]
+          }
+        }
+      },
+      "explain": {
+        "takeaway": "管住 Agent 生产成本靠两套硬基建：**全口径精细计价账本**（涵盖 `>200K` 阶梯价、5m/1h 缓存写、子智能体与保活旁路汇总）+ **`detectMiss` 缓存击穿法医监控**；而遥测层采用**零 OTel SDK 依赖的编译期强类型门面**保住 CLI 极速冷启动。",
+        "interview_points": [
+          {
+            "question": "面试官问：『你们线上的 Coding Agent 单次任务平均 Token 成本太高，请给出一套完整的 Prompt Cache 命中率优化与监控方案！』",
+            "answer": "直接给出经过源码验证的五步组合拳：① **前缀严格分层定序**：`System Rules -> 字典序稳定排序的 Tools Schema -> 静态 AGENTS.md -> Skills 轻量目录 -> 对话历史`，绝对禁止在前缀注入当前秒级时间、随机 UUID 或每轮动态增删工具；② **动态状态一律后置**：环境变更或目录切换通过追加尾部消息或最小化尾部 XML 分区传递；③ **旁路请求禁写无用缓存**：一次性压缩摘要请求关闭 `cache_control` 免交 +25% 写入税（PR `#6618`）；④ **5 分钟临界点 1-token 心跳保活**（`CacheWarmer`）；⑤ **上线 `detectMiss` 实时巡检告警**：记录每轮 `cacheRead / (cacheRead + input)` 命中率，一旦出现非超时（`idleMs < 5min`）且未切模型的意外大额 `missedTokens`，立即报警定位是哪个插件篡改了前缀！"
+          },
+          {
+            "question": "做多厂商大模型真实成本核算（`calculateCost` + `combineUsage`）时，为什么只记主循环的 `input_tokens * price + output_tokens * price` 会严重失真？",
+            "answer": "会漏掉五大真实账单大头：① **超长上下文阶梯跳涨**（许多旗舰模型一旦单次总输入 `> 200K`，单价直接翻 2 倍！）；② **缓存读写四档差价**（普通输入 `1x`、5 分钟缓存写 `1.25x`、1 小时缓存写 `2x`、缓存读 `0.1x`，且 OpenAI Responses/Decisions 等接口的缓存字段格式各异需专门对齐 PR `#12358`）；③ **隐式推理 Thinking Token**（计入高价输出端）与多模态图像生成 Token；④ **旁路隐藏调用**（Subagent 子进程、Codemode 内嵌请求、自动压缩摘要与保活心跳，必须通过 `combineUsage` 全口径归集 PR `#12763`）。"
+          },
+          {
+            "question": "为什么 `packages/telemetry` 选择自建一套零外部依赖的 TypeScript 编译期强类型指标层（`createTypedMetrics`），而不是在每个业务包里直接 `import '@opentelemetry/api'`？",
+            "answer": "① **保 CLI 毫秒级启动与极小包体积**：OpenTelemetry 全套 SDK 依赖树庞大，直接绑进核心包会拖慢本地终端冷启动并引入版本冲突；② **编译期消灭指标拼写与重名事故**：手写字符串打点常出现两处注册了同名但不同维度的指标或拼错属性键，到了线上才报错丢数据；`createTypedMetrics` 用 TS 泛型在 `tsc` 编译期直接阻断 `DuplicateMetricNames` 与非法标签类型，本地 CLI 默认注入 0 开销 `noop`，云端托管时一键桥接任意遥测后端！"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 13024,
+            "pr_title": "fix(coding-agent): compare served model IDs in cache miss detection (+ #12763/#12358 usage accounting)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/13024",
+            "flawed_design": "缓存未命中检测器原本只对比客户端请求配置的模型别名，未对比服务端响应实际落地的物理模型版本 ID（`responseModel`）；另有导出会话头漏计旁路调用开销（`#12763`）及新接口缓存 Token 漏报（`#12358`）。",
+            "incident": "聚合网关在后台灰度切换了底层模型快照版本导致缓存合理失效时，诊断器误报为前缀异常击穿（或反过来漏判模型切换），且导出的会话总账单偏小对不上云厂商账单。",
+            "fix_insight": "缓存归因必须锚定服务端真实回传的物理 `responseModel`，成本账本必须无损覆盖会话生命周期内的每一笔主路与旁路推理。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "某工程师为了让 Agent “更有时间观念”，在 System Prompt 最开头第 1 行加了一句 `Current time: 2027-01-02T10:25:31Z`（每轮发请求前动态刷新秒数）。这句看似无害的 35 字符代码对 18 万 Token 的长会话意味着什么？",
+        "choices": [
+          "每轮只多花 10 个 Token 的钱，微不足道",
+          "灾难性的成本与延迟事故！因为第 1 行每秒都在变，它后面紧跟的工具 Schema、项目规范和 18 万 Token 历史对话的 KV 缓存前缀在每一轮都会 100% 彻底失效！成本瞬间暴涨约 10 倍，每轮首字响应慢好几秒！（若真需时间，只应给天级静态日期或放在最末尾最新一条消息里）",
+          "模型会自动忽略第 1 行的时间变化继续复用后面的缓存"
+        ],
+        "answer_index": 1,
+        "reason": "『静态前缀神圣不可动，动态信息一律往后放』是所有大模型应用架构师必须刻进 DNA 的第一成本铁律。"
+      }
+    },
+    {
+      "part": 24,
+      "track_id": "ps_eval",
+      "title": "终章 · 改了提示词真变强了吗？Docker 只读沙盒、防偷看降权与 AB/BA 评测",
+      "user_story": "收官之战：同事兴冲冲提交了一个 PR 说『重写了 edit 工具描述和文档，我试了两个例子感觉聪明多了！』你没有凭感觉拍脑袋合并，而是启动了 `pi-evals`：在 `--read-only` 一次性 Docker 容器里先剥夺 Agent 偷看评分测试脚本的权限（`0600 + setuid 65532`），跑完交叉平衡 AB/BA 对照实验后，报告冷静指出：新提示词通过率其实跌了 `2.5%` 且每题多烧 `38%` Token——成功拦住了一次负优化上线！",
+      "primary_symbol": "sym_a6419d960b",
+      "explain_symbol": "sym_adcd7c100e",
+      "predict": {
+        "question": "AI Agent 基准评测（Benchmarking）最令人哭笑不得却极其普遍的真实作弊事故：如果评测容器里同时放着待修业务代码和最后用来打分的 `eval.test.ts`（并且 Agent 的 `bash / read` 工具跟评测器跑在同一个 Linux 用户 UID 下），前沿大模型在解题卡壳时会干出什么事？`enterToolSandbox` 是怎么从操作系统内核层彻底封死的？",
+        "command": "unlink(auth.json) -> chmod 0600 eval_spec -> setgid/setuid(65532) -> assert EACCES!",
+        "context_tag": "Agent 工程皇冠闭环 · 防奖励黑客（Reward Hacking）与科学对照实验",
+        "choices": [
+          "大模型会乖乖只看业务代码，绝不会去翻旁边的测试文件",
+          "具备强搜索能力的大模型会直接用 fd/grep 翻出隐藏的评分断言文件偷看标准答案（甚至直接偷改评分脚本或偷读容器里的 API 密钥文件）！enterToolSandbox 先在 root 态把密钥读入内存并物理删掉磁盘 auth.json，再把评分脚本锁为 0600 root 专属，随后调用 setuid(65532) 将自身永久降权为低权沙箱用户并实测 readFile 必抛 EACCES 才开跑！",
+          "只能靠在提示词里求大模型『考试请勿作弊』"
+        ],
+        "correct_index": 1,
+        "hint": "精读 `enterToolSandbox` 第 171-186 行：真正的评测防作弊靠的是 Linux 内核 `UID/GID` 不可逆单向降权（Privilege Drop），绝不靠君子协定！"
+      },
+      "activity": {
+        "title": "pi-evals 一次性防作弊评测沙盒与 AB/BA 交叉统计流水线",
+        "lead": "沿一次架构/提示词变更的科学评测 4 步闭环，掌握如何让 Agent 迭代告别玄学『体感调优』。",
+        "instrument": {
+          "kind": "timeline_state",
+          "steps": [
+            {
+              "tab": "1 · 只读洁净容器",
+              "headline": "docker run --rm --read-only + tmpfs /tmp 杜绝跨题残留污染",
+              "description": "每道评测题都在全新只读根文件系统容器内冷启动，彻底消灭上一题安装的全局包或缓存干扰下一题。"
+            },
+            {
+              "tab": "2 · 阅后焚钥与降权锁题",
+              "headline": "内存接管凭证后 unlink 删密钥文件 + 0600 锁断言 + setuid(65532)",
+              "description": "不可逆剥夺 root 权限并当场自检读取评分模块必抛 EACCES，从内核层根除偷看答案、改裁判脚本与窃取密钥！"
+            },
+            {
+              "tab": "3 · AB/BA 交叉平衡跑分",
+              "headline": "对照组与实验组交替变换先后顺序抵消云端时段波动",
+              "description": "如果先跑完 100 道 A（恰逢上午 API 快）再跑 100 道 B（恰逢下午高峰限流），延迟对比全失真；AB/BA 配对交错才科学！"
+            },
+            {
+              "tab": "4 · 多维 ROI 回归报告",
+              "headline": "summarizeEvalObservations 输出 lift、flaky 抖动标记与成本净差值",
+              "description": "任一对样本被外部阻塞则拒出虚假总分；同时对比准确率涨跌、工具调用次数、耗时与美元账单，一眼识破负优化！"
+            }
+          ]
+        }
+      },
+      "explain": {
+        "takeaway": "没有自动化防作弊评测的 Agent 迭代都是在蒙眼走钢丝：`pi-evals` 用 **只读容器 + 内核 `setuid` 降权锁裁判脚本 + AB/BA 交叉配对统计 + 准确率/Token/成本联合 ROI 报告**，为整套 12 包智能体工程画上了最严谨的科学闭环。",
+        "interview_points": [
+          {
+            "question": "面试压轴必考题：『在你们团队里，每次修改 Agent 的 System Prompt、工具描述或压缩算法时，是如何做自动化评测防止准确率退化（Regression）的？』",
+            "answer": "直接按 `pi-evals` 标准工业架构作答：① **环境确定性隔离**：每道评测任务在 `docker run --rm --read-only` 洁净容器内独立运行，挂载 `tmpfs` 防止状态串扰；② **防 Reward Hacking（防模型偷看/篡改裁判）**：容器以 root 启动将凭证载入内存后立即 `unlink` 磁盘密钥文件，将评分测试套件设为 `0600` root 独享，再通过 `setgid/setuid(65532)` 永久降权后才交由 Agent 工具执行，杜绝模型搜题库作弊；③ **抗方差实验设计**：采用 **AB/BA 交叉平衡配对（Counterbalanced Paired Runs）** 抵消云端模型时段负载波动，对非确定性题目多次采样识别 `flaky` 抖动题与已 `100%` 饱和的无区分度废题（`control-saturated`）；④ **四维联合门禁**：不仅看 Pass Rate `lift`，还同时卡死配对的 **Token 消耗增量、工具调用轮次增量、端到端耗时与单题美元成本增量**！"
+          },
+          {
+            "question": "为什么在评测容器里，即便把评测密钥挂载在只读路径 `/run/pi-eval-secrets/auth.json`，也必须在启动 Agent 循环前读入内存并切断文件访问（或降权隔离）？",
+            "answer": "因为被测的 Coding Agent 拥有完整的 `bash` 和 `read` 工具！如果评测题目里恰好包含恶意或诱导性的仓库内容（或者评测自身就在测防 Prompt Injection 能力），模型一旦执行 `cat /run/pi-eval-secrets/auth.json` 或 `env` 就能把评测宿主的真实高额 API Key 读进对话日志甚至外发泄露！在特权初始化期读入进程私有内存闭包（不放环境变量、不可读磁盘文件）后再 `setuid` 降权到 `65532`，工具子进程就算把整个文件系统翻个底朝天也摸不到半点密钥！"
+          },
+          {
+            "question": "在统计对比新旧两个版本 Agent 的评测集表现时，什么是 `control-saturated`（对照组饱和）和 `flaky`（抖动题），为什么要把它们单独标记出来？",
+            "answer": "如果评测集里 80% 的题目太简单，老版本（Control）每次都已经是 `100%` 满分通过（`control-saturated`），那么新版本哪怕能力大幅提升在这 80% 题上也测不出任何正向 `lift`（天花板效应），必须持续淘汰饱和简单题、补充高区分度难题；而如果同一道题在完全相同配置下跑 3 次出现既有过又有挂（`flaky`），说明题目本身受随机性或模糊断言影响大，单次涨跌属于统计噪音，不能作为架构胜负依据！"
+          },
+          {
+            "question": "为什么 `summarizeEvalObservations` 规定：只要存在被环境故障阻塞（`blockedPairs > 0`，如镜像拉取失败或配额耗尽中断）的配对样本，就必须把报告顶部的总通过率置为 `null` 拒绝展示？",
+            "answer": "防止**幸存者偏差（Survivorship Bias）**！比如最难、耗时最长的 10 道大重构题在实验组因为超时或配额打满中断了，如果只对剩下跑完的 90 道简单题求平均通过率，实验组分数反而会虚假飙高误导上线决策！未完成全集配对时硬性扣留头条总分（置 `null` 强制暴露 `blockedPairs`），是工程评测诚实性的底线。"
+          }
+        ],
+        "pr_cases": [
+          {
+            "pr_number": 9635,
+            "pr_title": "feat(coding-agent): isolate documentation lift evals (+ #9280 implementation-backed evals)",
+            "pr_url": "https://github.com/earendil-works/pi/pull/9635",
+            "flawed_design": "早期验证文档或提示词改动效果时，缺乏环境严格隔离的 `without_docs`（对照基线）vs `with_docs`（实验组）双镜像密封沙盒对比，容易混入宿主环境残留文件或让被测 Agent 接触到仓库内额外线索。",
+            "incident": "评测分数虚高失真，无法科学剥离并量化某一份新文档、新 Skill 或工具描述到底带来了多少真实的净准确率提升（Net Lift）。",
+            "fix_insight": "构建完全密封对称的对照镜像与内核级降权防作弊评测线（`pi-evals`），让每一处提示词与工具改进都用可复现的配对实验数据说话。"
+          }
+        ]
+      },
+      "challenge": {
+        "question": "在 `enterToolSandbox` 完成 `setgid(65532)` 与 `setuid(65532)` 降权之后，代码紧接着特意执行了一次 `fs.readFileSync(protectedTestFile)` 并断言它**必须抛出 `EACCES` 权限拒绝错误**（若没抛错反而立刻终止整个评测报错！）。为什么要加这行看似多余的自检？",
+        "choices": [
+          "为了测试硬盘读写速度",
+          "防御性失败闭环（Fail-Closed Self-Test）：万一某台宿主机 Docker 配置了特殊挂载参数（如宽泛 ACL 或假 root 映射）导致 0600 + setuid 没能真正拦住读取，自检当场熔断报错拒跑，绝对不让一场防作弊失效的脏评测悄无声息跑出虚假高分！",
+          "为了预热操作系统的文件缓存"
+        ],
+        "answer_index": 1,
+        "reason": "安全与评测沙箱的黄金铁律：施加隔离限制后，必须立即以受限身份亲自发起一次越权探测，确认撞墙被拒（Fail-Closed）后才放行正式负载！"
+      }
+    }
+  ],
+  "rumors": [
+    {
+      "id": "r_xml_prompt",
+      "code": "XML",
+      "title": "System Prompt 的 XML 分区防注入与缓存前缀设计",
+      "question": "外部仓库的 AGENTS.md 和内置规则拼在一起，怎么防止串味并保住 Prompt Cache？",
+      "parent_part": 1,
+      "symbol_id": "sym_2b06df0c9f",
+      "summary": "用确定性顺序的闭合 XML 标签（<tools>、<project_context>、<skills>）严格划界：既隔离外部不可信仓库文本，又保证局部变更只动尾部标签不击穿前缀缓存。"
+    },
+    {
+      "id": "r_dispose_auth",
+      "code": "AUTH",
+      "title": "退出前三行代码根治『下次打开登录失效』",
+      "question": "为什么按 Ctrl+C 退出 CLI 时不能直接强退，还要 await credentials.settled()？",
+      "parent_part": 2,
+      "symbol_id": "sym_4d7ed47213",
+      "summary": "单次旋转 OAuth 刷新请求一旦发出，服务端旧 refresh_token 即已作废；退出前先拦新刷新再等已在途响应写回 auth.json，彻底消灭丢票掉线。"
+    },
+    {
+      "id": "r_retry_leak",
+      "code": "LEAK",
+      "title": "AbortSignal 上 { once: true } 救不了的内存泄漏",
+      "question": "退避重试定时器正常走完时，为什么不调 removeEventListener 就会一直漏内存？",
+      "parent_part": 4,
+      "symbol_id": "sym_1493253d45",
+      "summary": "{ once: true } 仅在 abort 真触发时才自动清理；99% 正常到期的退避定时器必须手动 removeEventListener 解绑长寿信号上的闭包引用。"
+    },
+    {
+      "id": "r_transform_msg",
+      "code": "HEAL",
+      "title": "拔电源重启也能救活残损会话的最后一道防火墙",
+      "question": "如果上次断电导致磁盘 JSONL 里留下没有结果的孤儿 toolCall，重启怎么自愈？",
+      "parent_part": 5,
+      "symbol_id": "sym_a691441db7",
+      "summary": "发包出口的 transformMessages 会扫描整段历史中所有未配对的 pendingToolCalls，自动在发包流补入合成错误 toolResult 满足 API 1:1 刚性状态机。"
+    },
+    {
+      "id": "r_macos_path",
+      "code": "PATH",
+      "title": "macOS 截屏文件名的隐形窄空格（\\u202F）自愈术",
+      "question": "为什么肉眼一模一样的 macOS 截图路径在普通 Agent 里总报 ENOENT 找不到文件？",
+      "parent_part": 8,
+      "symbol_id": "sym_8ad4a1808b",
+      "summary": "macOS 英文截图 AM/PM 前藏着窄不换行空格 U+202F 且文件名采用 NFD 分解编码；pathVariants 自动回退尝试多种 Unicode 变体一次命中。"
+    },
+    {
+      "id": "r_pipe_grace",
+      "code": "PIPE",
+      "title": "跑 npm run dev & 永不卡死的 100ms 管道宽限器",
+      "question": "后台子进程继承了 stdout 管道不关时，怎么做到既不丢末尾输出又不永久死锁？",
+      "parent_part": 10,
+      "symbol_id": "sym_d84bb97d43",
+      "summary": "主进程触发 exit 后立刻开启 100ms 滑动静默计时器：有尾流数据则顺延读干，静默满 100ms 果断销毁管道结算返回，彻底打破守护进程死锁。"
+    },
+    {
+      "id": "r_exif_tiff",
+      "code": "EXIF",
+      "title": "手写二进制 TIFF IFD 扫描器修复手机竖拍照片横躺",
+      "question": "为什么不引第三方大型图片元数据 npm 包，只用 40 行代码就能读出大小端 EXIF 旋转角？",
+      "parent_part": 18,
+      "symbol_id": "sym_2884a33dd3",
+      "summary": "识别 0x4949(小端) 与 0x4D4D(大端) 字节序后按 12 字节定长步进扫描 IFD 条目直取 0x0112 标签，零第三方依赖极速摆正视觉输入。"
+    },
+    {
+      "id": "r_kernel_lock",
+      "code": "LOCK",
+      "title": "连 kill -9 和拔电源都打不死锁的跨平台内核进程锁",
+      "question": "macOS / Linux / Windows 各自靠什么内核原语做到守护进程横死瞬间 0 残留自动释锁？",
+      "parent_part": 22,
+      "symbol_id": "sym_4e0091feab",
+      "summary": "Linux 用抽象域套接字、Windows 用命名管道、macOS/BSD 用目录 O_EXLOCK flock 并核验 (ino,dev)，锁生命周期 100% 绑定内核 fd 表！"
+    }
+  ],
+  "finale": {
+    "title": "终局试炼 · Pi Coding Agent 生产事故现场排障归因",
+    "lead": "给定四个真实的高频 Agent 线上故障现场，请精准定位底层守门核心函数及其架构根治机制。",
+    "func_options": [
+      "refreshStoredOAuthCredential (packages/ai/src/auth/resolve.ts)",
+      "prepareToolCall & transformMessages (agent-loop.ts / transform-messages.ts)",
+      "waitForChildProcess & killProcessTree (child-process.ts / shell.ts)",
+      "codemodeStartVm & JsonlStorage.append (codemode/vm.ts / durable/storage.ts)"
+    ],
+    "outcome_options": [
+      "跨进程 realpath 文件锁 + 锁内二次检查复用新票 + 独立 15s 超时与退出 settled() 等待落盘",
+      "Esc 中断现场合成 'Operation aborted' 结果 + 发包前扫描补齐悬空 toolResult 死守 1:1 闭合",
+      "主进程 exit 后开启 100ms 管道静默宽限破死锁，超时对 -pid 进程组先 SIGSTOP 再 SIGKILL（Windows 用 Job Object）",
+      "QuickJS WASM 256MB 沙箱 1 轮编排百个 MCP 工具，持久化走 flushFile -> flushDir(父目录) -> 提交标记两阶段落盘"
+    ],
+    "cases": [
+      {
+        "id": "pf1",
+        "command": "开启 3 个终端并行使用，下午登录态突然集体报 401 失效被踢下线",
+        "context": "单次旋转 OAuth Refresh Token 并发换票触发重放吊销，或退出 CLI 时掐断了在途写盘",
+        "correct_func": "refreshStoredOAuthCredential (packages/ai/src/auth/resolve.ts)",
+        "correct_outcome": "跨进程 realpath 文件锁 + 锁内二次检查复用新票 + 独立 15s 超时与退出 settled() 等待落盘"
+      },
+      {
+        "id": "pf2",
+        "command": "用户在多工具执行中途按 Esc 急刹，之后该会话每发一句话都永久报 HTTP 400",
+        "context": "未跑完的 tool_use 缺少配对的 tool_result，违反大模型 API 刚性消息序列状态机",
+        "correct_func": "prepareToolCall & transformMessages (agent-loop.ts / transform-messages.ts)",
+        "correct_outcome": "Esc 中断现场合成 'Operation aborted' 结果 + 发包前扫描补齐悬空 toolResult 死守 1:1 闭合"
+      },
+      {
+        "id": "pf3",
+        "command": "Agent 跑测试拉起后台服务后永久假死不返回，或超时取消后残留孙进程占死端口",
+        "context": "后台孙进程继承了 stdout 管道写端不发 EOF，且普通 kill 只杀了顶层父 shell",
+        "correct_func": "waitForChildProcess & killProcessTree (child-process.ts / shell.ts)",
+        "correct_outcome": "主进程 exit 后开启 100ms 管道静默宽限破死锁，超时对 -pid 进程组先 SIGSTOP 再 SIGKILL（Windows 用 Job Object）"
+      },
+      {
+        "id": "pf4",
+        "command": "连上 120 个 MCP 工具批量查单慢如蜗牛且撑爆窗口，云端长任务掉电重启后索引损坏",
+        "context": "逐条 JSON Tool Calling 往返 20+ 轮，且新建 Sidecar 文件漏刷父目录 dentry 元数据",
+        "correct_func": "codemodeStartVm & JsonlStorage.append (codemode/vm.ts / durable/storage.ts)",
+        "correct_outcome": "QuickJS WASM 256MB 沙箱 1 轮编排百个 MCP 工具，持久化走 flushFile -> flushDir(父目录) -> 提交标记两阶段落盘"
+      }
+    ]
+  }
+}

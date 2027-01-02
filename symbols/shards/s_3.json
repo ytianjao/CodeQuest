@@ -1,0 +1,675 @@
+{
+  "shard_id": "s_3",
+  "symbols": {
+    "sym_1493253d45": {
+      "id": "sym_1493253d45",
+      "symbol": "sleep (retry backoff)",
+      "file": "packages/ai/src/utils/retry.ts",
+      "start_line": 236,
+      "end_line": 251,
+      "highlight_lines": [
+        243,
+        247,
+        250
+      ],
+      "summary": "退避等待定时器：在 setTimeout 正常到期回调内显式调用 signal.removeEventListener('abort', onAbort)，杜绝长轮次共享信号上的闭包内存泄漏。",
+      "deep_note": "`{ once: true }` 只在 abort 真触发时才自动清理；99% 正常未取消的请求如果不手动解绑，监听器就会一路累加泄漏。",
+      "lines": [
+        {
+          "no": 236,
+          "text": "function sleep(ms: number, signal?: AbortSignal): Promise<void> {",
+          "spans": [
+            [
+              0,
+              8,
+              1
+            ],
+            [
+              9,
+              14,
+              2
+            ],
+            [
+              19,
+              25,
+              3
+            ],
+            [
+              36,
+              47,
+              3
+            ],
+            [
+              50,
+              57,
+              3
+            ],
+            [
+              58,
+              62,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 237,
+          "text": "    return new Promise((resolve, reject) => {",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              14,
+              1
+            ],
+            [
+              15,
+              22,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 238,
+          "text": "        if (signal?.aborted) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 239,
+          "text": "            reject(new RetrySleepAbortError());",
+          "spans": [
+            [
+              12,
+              18,
+              2
+            ],
+            [
+              19,
+              22,
+              1
+            ],
+            [
+              23,
+              43,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 240,
+          "text": "            return;",
+          "spans": [
+            [
+              12,
+              18,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 241,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 242,
+          "text": "        const onAbort = () => {",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 243,
+          "text": "            clearTimeout(timeout);",
+          "spans": [
+            [
+              12,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 244,
+          "text": "            reject(new RetrySleepAbortError());",
+          "spans": [
+            [
+              12,
+              18,
+              2
+            ],
+            [
+              19,
+              22,
+              1
+            ],
+            [
+              23,
+              43,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 245,
+          "text": "        };",
+          "spans": []
+        },
+        {
+          "no": 246,
+          "text": "        const timeout = setTimeout(() => {",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              24,
+              34,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 247,
+          "text": "            signal?.removeEventListener(\"abort\", onAbort);",
+          "spans": [
+            [
+              20,
+              39,
+              2
+            ],
+            [
+              40,
+              47,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 248,
+          "text": "            resolve();",
+          "spans": [
+            [
+              12,
+              19,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 249,
+          "text": "        }, ms);",
+          "spans": []
+        },
+        {
+          "no": 250,
+          "text": "        signal?.addEventListener(\"abort\", onAbort, { once: true });",
+          "spans": [
+            [
+              16,
+              32,
+              2
+            ],
+            [
+              33,
+              40,
+              4
+            ],
+            [
+              59,
+              63,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 251,
+          "text": "    });",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ebd653e225",
+          "symbol": "stream (anthropic-messages)",
+          "shard": "s_3",
+          "scent": "退避窗口结束后重新连接模型流"
+        }
+      ]
+    },
+    "sym_a101882d06": {
+      "id": "sym_a101882d06",
+      "symbol": "isContextOverflow",
+      "file": "packages/ai/src/utils/overflow.ts",
+      "start_line": 147,
+      "end_line": 160,
+      "highlight_lines": [
+        151,
+        153
+      ],
+      "summary": "跨 25+ 厂商上下文溢出检测器：先通过 `NON_OVERFLOW_PATTERNS` 过滤掉像 AWS Bedrock `'Too many tokens per minute'` 这类速率限流，命中真窗口/请求体超限才启动压缩自愈。",
+      "deep_note": "如果把每分钟 TPM 限流误判成窗口满了去调压缩，不仅白白丢掉精确源码上下文，连压缩请求自己也会一头撞在同一堵 429 限流墙上！",
+      "lines": [
+        {
+          "no": 147,
+          "text": "export function isContextOverflow(message: AssistantMessage, contextWindow?: number): boolean {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              15,
+              1
+            ],
+            [
+              16,
+              33,
+              2
+            ],
+            [
+              77,
+              83,
+              3
+            ],
+            [
+              86,
+              93,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 148,
+          "text": "    // Case 1: Check error message patterns",
+          "spans": [
+            [
+              4,
+              43,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 149,
+          "text": "    if (message.stopReason === \"error\" && message.errorMessage) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              31,
+              38,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 150,
+          "text": "        // Skip messages matching known non-overflow patterns (e.g. throttling / rate-limit)",
+          "spans": [
+            [
+              8,
+              92,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 151,
+          "text": "        const isNonOverflow = NON_OVERFLOW_PATTERNS.some((p) => p.test(message.errorMessage!));",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              30,
+              51,
+              3
+            ],
+            [
+              52,
+              56,
+              2
+            ],
+            [
+              66,
+              70,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 152,
+          "text": "        if (!isNonOverflow) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 153,
+          "text": "            if (OVERFLOW_PATTERNS.some((p) => p.test(message.errorMessage!))) {",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              16,
+              33,
+              3
+            ],
+            [
+              34,
+              38,
+              2
+            ],
+            [
+              48,
+              52,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 154,
+          "text": "                return true;",
+          "spans": [
+            [
+              16,
+              22,
+              1
+            ],
+            [
+              23,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 155,
+          "text": "            }",
+          "spans": []
+        },
+        {
+          "no": 156,
+          "text": "            if (message.provider === \"cerebras\" && CEREBRAS_BODYLESS_OVERFLOW_PATTERN.test(message.errorMessage)) {",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              37,
+              47,
+              4
+            ],
+            [
+              51,
+              85,
+              3
+            ],
+            [
+              86,
+              90,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 157,
+          "text": "                return true;",
+          "spans": [
+            [
+              16,
+              22,
+              1
+            ],
+            [
+              23,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 158,
+          "text": "            }",
+          "spans": []
+        },
+        {
+          "no": 159,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 160,
+          "text": "    }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_d3692ddb2c",
+          "symbol": "AgentSession._checkCompaction",
+          "shard": "s_0",
+          "scent": "确认真溢出后自动触发后台摘要瘦身并重发请求"
+        }
+      ]
+    },
+    "sym_ebd653e225": {
+      "id": "sym_ebd653e225",
+      "symbol": "stream (anthropic-messages)",
+      "file": "packages/ai/src/api/anthropic-messages.ts",
+      "start_line": 943,
+      "end_line": 958,
+      "highlight_lines": [
+        944,
+        951,
+        953
+      ],
+      "summary": "将 Anthropic / OpenAI / Gemini 异构 SSE 数据块统一归一化为 thinking_delta、text_delta、toolcall_delta 标准事件流。",
+      "deep_note": "原样保留推理块的加密签名（thinking signature / reasoning item），确保下一轮携带工具结果回传时通过模型厂商防篡改校验。",
+      "lines": [
+        {
+          "no": 943,
+          "text": "            type: \"thinking_delta\",",
+          "spans": [
+            [
+              12,
+              16,
+              1
+            ],
+            [
+              18,
+              34,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 944,
+          "text": "            contentIndex: open.contentIndex,",
+          "spans": []
+        },
+        {
+          "no": 945,
+          "text": "            delta: event.delta.thinking,",
+          "spans": []
+        },
+        {
+          "no": 946,
+          "text": "            partial: output,",
+          "spans": []
+        },
+        {
+          "no": 947,
+          "text": "        });",
+          "spans": []
+        },
+        {
+          "no": 948,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 949,
+          "text": "} else if (event.delta.type === \"input_json_delta\") {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              23,
+              27,
+              1
+            ],
+            [
+              32,
+              50,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 950,
+          "text": "    if (open?.block.type === \"toolCall\" && open.arguments !== undefined) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              20,
+              24,
+              1
+            ],
+            [
+              29,
+              39,
+              4
+            ],
+            [
+              62,
+              71,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 951,
+          "text": "        open.block.arguments = open.arguments.append(event.delta.partial_json);",
+          "spans": [
+            [
+              46,
+              52,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 952,
+          "text": "        stream.push({",
+          "spans": [
+            [
+              15,
+              19,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 953,
+          "text": "            type: \"toolcall_delta\",",
+          "spans": [
+            [
+              12,
+              16,
+              1
+            ],
+            [
+              18,
+              34,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 954,
+          "text": "            contentIndex: open.contentIndex,",
+          "spans": []
+        },
+        {
+          "no": 955,
+          "text": "            delta: event.delta.partial_json,",
+          "spans": []
+        },
+        {
+          "no": 956,
+          "text": "            partial: output,",
+          "spans": []
+        },
+        {
+          "no": 957,
+          "text": "        });",
+          "spans": []
+        },
+        {
+          "no": 958,
+          "text": "    }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_384e1a11c0",
+          "symbol": "ToolCallArgumentsStream.append",
+          "shard": "s_1",
+          "scent": "将流式工具 JSON 残片喂给 O(N) 增量状态机"
+        },
+        {
+          "to": "sym_1493253d45",
+          "symbol": "sleep (retry backoff)",
+          "shard": "s_3",
+          "scent": "遇到 429/529 瞬时过载时执行安全退避重试"
+        }
+      ]
+    }
+  }
+}

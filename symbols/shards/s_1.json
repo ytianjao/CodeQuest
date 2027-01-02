@@ -1,0 +1,2613 @@
+{
+  "shard_id": "s_1",
+  "symbols": {
+    "sym_118905618b": {
+      "id": "sym_118905618b",
+      "symbol": "JsonlStorage.append",
+      "file": "packages/durable/src/storage/jsonl/storage.ts",
+      "start_line": 411,
+      "end_line": 425,
+      "highlight_lines": [
+        412,
+        418,
+        424
+      ],
+      "summary": "工业级防掉电两阶段提交存储：先 `flushFile` 刷盘 Sidecar 数据文件，再对父目录执行 `flushDir` 持久化新建目录项，最后才往 `main.jsonl` 写入提交标记（Commit Marker）！",
+      "deep_note": "Linux 文件系统中光 `fsync` 新建的文件还不够——如果不 `fsync` 父目录（`flushDir`），断电重启后文件名目录项可能丢失，若此时主日志里的提交指针却落了盘就会指向不存在的文件导致整库损坏（PR #12685）！",
+      "lines": [
+        {
+          "no": 411,
+          "text": "    for (const sidecar of sidecars) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              14,
+              1
+            ],
+            [
+              23,
+              25,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 412,
+          "text": "        const result = await this.fs.flushFile(sidecar.path, context);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              23,
+              28,
+              1
+            ],
+            [
+              29,
+              33,
+              1
+            ],
+            [
+              37,
+              46,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 413,
+          "text": "        if (!result.ok) throw this.poison(errorFromFile(`flush of ${sidecar.file}`, result.error));",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              24,
+              29,
+              1
+            ],
+            [
+              30,
+              34,
+              1
+            ],
+            [
+              35,
+              41,
+              2
+            ],
+            [
+              42,
+              55,
+              2
+            ],
+            [
+              56,
+              82,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 414,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 415,
+          "text": "    // A sidecar this commit created (or one a reclamation replaced) has its content on disk, its name not yet:",
+          "spans": [
+            [
+              4,
+              111,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 416,
+          "text": "    // a marker that survived it would make the next open fail as corrupt.",
+          "spans": [
+            [
+              4,
+              74,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 417,
+          "text": "    if (sidecars.some((sidecar) => !this.durableSidecars.has(sidecar.file))) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              21,
+              2
+            ],
+            [
+              36,
+              40,
+              1
+            ],
+            [
+              57,
+              60,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 418,
+          "text": "        const result = await this.fs.flushDir(this.directory, context);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              23,
+              28,
+              1
+            ],
+            [
+              29,
+              33,
+              1
+            ],
+            [
+              37,
+              45,
+              2
+            ],
+            [
+              46,
+              50,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 419,
+          "text": "        if (!result.ok) throw this.poison(errorFromFile(\"flush of the storage directory\", result.error));",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              24,
+              29,
+              1
+            ],
+            [
+              30,
+              34,
+              1
+            ],
+            [
+              35,
+              41,
+              2
+            ],
+            [
+              42,
+              55,
+              2
+            ],
+            [
+              56,
+              88,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 420,
+          "text": "        for (const sidecar of sidecars) this.durableSidecars.add(sidecar.file);",
+          "spans": [
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              13,
+              18,
+              1
+            ],
+            [
+              27,
+              29,
+              1
+            ],
+            [
+              40,
+              44,
+              1
+            ],
+            [
+              61,
+              64,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 421,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 422,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 423,
+          "text": "const markers = commits.length === 1 ? commits[0]!.marker : commits.map((commit) => commit.marker).join(\"\");",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              35,
+              36,
+              5
+            ],
+            [
+              47,
+              48,
+              5
+            ],
+            [
+              68,
+              71,
+              2
+            ],
+            [
+              99,
+              103,
+              2
+            ],
+            [
+              104,
+              106,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 424,
+          "text": "const marker = await this.fs.appendFile(this.mainPath, markers, context);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              15,
+              20,
+              1
+            ],
+            [
+              21,
+              25,
+              1
+            ],
+            [
+              29,
+              39,
+              2
+            ],
+            [
+              40,
+              44,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 425,
+          "text": "if (!marker.ok) throw this.poison(errorFromFile(`append to ${MAIN_FILE}`, marker.error));",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              16,
+              21,
+              1
+            ],
+            [
+              22,
+              26,
+              1
+            ],
+            [
+              27,
+              33,
+              2
+            ],
+            [
+              34,
+              47,
+              2
+            ],
+            [
+              48,
+              72,
+              4
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_af1c9103ba",
+          "symbol": "TaskScheduler.open",
+          "shard": "s_c",
+          "scent": "启动恢复时凭 main.jsonl 提交标记裁定并截断未完成尾帧"
+        }
+      ]
+    },
+    "sym_3209dad4c1": {
+      "id": "sym_3209dad4c1",
+      "symbol": "Documents.tx",
+      "file": "packages/chord/src/documents/documents.ts",
+      "start_line": 218,
+      "end_line": 232,
+      "highlight_lines": [
+        221,
+        227,
+        232
+      ],
+      "summary": "单写者串行化的响应式文档原子事务：在 `SealToken` 围栏保护下，纯内存文档同步零微任务延迟即刻提交，持久化文档则等待 `ChordStore` 落盘后广播增量 Delta，异常自动 `discard()` 回滚。",
+      "deep_note": "把会话、子智能体进度与共享文档统一建模为 `Chord` 事务文档（PR `#12011`），桌面 GUI、Web 预览与 CLI 挂载同一份 Store 即可天然多端同屏实时联动！",
+      "lines": [
+        {
+          "no": 218,
+          "text": "try {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 219,
+          "text": "    this.assertAdmitted(token);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              9,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 220,
+          "text": "    admitted = true;",
+          "spans": [
+            [
+              15,
+              19,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 221,
+          "text": "    this.#holder = tx;",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 222,
+          "text": "    const result = await fn(tx);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              19,
+              24,
+              1
+            ],
+            [
+              25,
+              27,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 223,
+          "text": "    // Timed only when something records: the commit's duration metric, its event on the enclosing span.",
+          "spans": [
+            [
+              4,
+              104,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 224,
+          "text": "    const timed = !untraced(this.#owner.telemetry) || !untraced(context.telemetry);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              19,
+              27,
+              2
+            ],
+            [
+              28,
+              32,
+              1
+            ],
+            [
+              55,
+              63,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 225,
+          "text": "    const started = timed ? performance.now() : 0;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              40,
+              43,
+              2
+            ],
+            [
+              48,
+              49,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 226,
+          "text": "    // In-memory-only commits are synchronous (W12): no await unless the store's step is taken.",
+          "spans": [
+            [
+              4,
+              95,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 227,
+          "text": "    const step = tx.commit();",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              20,
+              26,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 228,
+          "text": "    if (step !== undefined) await step;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              26,
+              3
+            ],
+            [
+              28,
+              33,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 229,
+          "text": "    if (timed) this.#recordCommit(tx, performance.now() - started, context);",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              15,
+              19,
+              1
+            ],
+            [
+              21,
+              33,
+              2
+            ],
+            [
+              50,
+              53,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 230,
+          "text": "    return result;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 231,
+          "text": "} catch (error) {",
+          "spans": [
+            [
+              2,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 232,
+          "text": "    tx.discard();",
+          "spans": [
+            [
+              7,
+              14,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_9e0feee0bc",
+          "symbol": "emitString (Delta diff)",
+          "shard": "s_4",
+          "scent": "提交后自动计算最小结构与字符串增量差分包"
+        },
+        {
+          "to": "sym_34b6bd2ad9",
+          "symbol": "Job.seal",
+          "shard": "s_0",
+          "scent": "受 SealToken 保护防止插件热重载旧任期晚到脏写"
+        }
+      ]
+    },
+    "sym_384e1a11c0": {
+      "id": "sym_384e1a11c0",
+      "symbol": "ToolCallArgumentsStream.append",
+      "file": "packages/ai/src/utils/streaming-json.ts",
+      "start_line": 463,
+      "end_line": 478,
+      "highlight_lines": [
+        465,
+        466,
+        467
+      ],
+      "summary": "O(N) 增量流式 JSON 解析器：仅推进新到达 delta 切片的词法状态机，实时向 UI 吐出半成品参数预览对象，绝不反复从头重扫全文。",
+      "deep_note": "写一个 40KB 大文件分 2500 个 SSE chunk 流式吐出时，从头重扫是 O(N^2) 百万级字符操作，而增量状态机只扫一遍共 40K 字符！",
+      "lines": [
+        {
+          "no": 463,
+          "text": "/** Append a piece of argument text; returns the partial arguments, a new object whenever they changed. */",
+          "spans": [
+            [
+              0,
+              106,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 464,
+          "text": "append(delta: string): ToolCall[\"arguments\"] {",
+          "spans": [
+            [
+              0,
+              6,
+              2
+            ],
+            [
+              14,
+              20,
+              3
+            ],
+            [
+              32,
+              43,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 465,
+          "text": "    this.#text += delta;",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 466,
+          "text": "    this.#parser.append(delta);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              17,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 467,
+          "text": "    return this.#partial();",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              15,
+              1
+            ],
+            [
+              17,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 468,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 469,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 470,
+          "text": "/**",
+          "spans": [
+            [
+              0,
+              3,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 471,
+          "text": " * Take the provider's complete argument text. When it continues the text so far, returns the missing piece as",
+          "spans": [
+            [
+              20,
+              110,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 472,
+          "text": " * `delta`; otherwise starts over with `text`. Either way returns the partial arguments of `text`.",
+          "spans": [
+            [
+              3,
+              10,
+              4
+            ],
+            [
+              39,
+              45,
+              4
+            ],
+            [
+              88,
+              90,
+              1
+            ],
+            [
+              91,
+              97,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 473,
+          "text": " */",
+          "spans": []
+        },
+        {
+          "no": 474,
+          "text": "replace(text: string): { readonly delta: string | undefined; readonly arguments: ToolCall[\"arguments\"] } {",
+          "spans": [
+            [
+              0,
+              7,
+              2
+            ],
+            [
+              14,
+              20,
+              3
+            ],
+            [
+              25,
+              33,
+              1
+            ],
+            [
+              41,
+              47,
+              3
+            ],
+            [
+              50,
+              59,
+              3
+            ],
+            [
+              61,
+              69,
+              1
+            ],
+            [
+              90,
+              101,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 475,
+          "text": "    if (text.startsWith(this.#text)) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              13,
+              23,
+              2
+            ],
+            [
+              24,
+              28,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 476,
+          "text": "        const delta = text.slice(this.#text.length);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              27,
+              32,
+              2
+            ],
+            [
+              33,
+              37,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 477,
+          "text": "        return { delta, arguments: delta === \"\" ? this.#partial() : this.append(delta) };",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              45,
+              47,
+              4
+            ],
+            [
+              50,
+              54,
+              1
+            ],
+            [
+              56,
+              63,
+              2
+            ],
+            [
+              68,
+              72,
+              1
+            ],
+            [
+              73,
+              79,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 478,
+          "text": "    }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_e0393c99ee",
+          "symbol": "streamAssistantResponse",
+          "shard": "s_6",
+          "scent": "实时刷新上下文末尾消息驱动 TUI 代码预览流式滚动"
+        }
+      ]
+    },
+    "sym_4a4c1bcdd6": {
+      "id": "sym_4a4c1bcdd6",
+      "symbol": "loadProjectContextFiles",
+      "file": "packages/coding-agent/src/core/resource-loader.ts",
+      "start_line": 286,
+      "end_line": 300,
+      "highlight_lines": [
+        287,
+        294,
+        297
+      ],
+      "summary": "从当前工作目录一路向上回溯至根目录收集 AGENTS.md / CLAUDE.md，利用 unshift 头插维持『全局 -> 仓库根 -> 子包目录』由粗到细的覆盖优先级。",
+      "deep_note": "专门通过规范化真实目录路径（canonicalizePath）做去重与 Git Worktree 遮蔽过滤，防止软链接目录把同一份 AGENTS.md 重复灌入提示词两次。",
+      "lines": [
+        {
+          "no": 286,
+          "text": "while (true) {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              7,
+              11,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 287,
+          "text": "    const contextFile = loadContextFileFromDir(currentDir);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              24,
+              46,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 288,
+          "text": "    // Compare the directory's real path, not the file's: a worktree AGENTS.md that",
+          "spans": [
+            [
+              4,
+              83,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 289,
+          "text": "    // symlinks to the main repo's file resolves to the shadowed path itself.",
+          "spans": [
+            [
+              4,
+              77,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 290,
+          "text": "    const isShadowed =",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 291,
+          "text": "        shadowedContextFile !== undefined &&",
+          "spans": [
+            [
+              32,
+              41,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 292,
+          "text": "        contextFile !== null &&",
+          "spans": [
+            [
+              24,
+              28,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 293,
+          "text": "        pathsEqual(join(canonicalizePath(currentDir), basename(contextFile.path)), shadowedContextFile);",
+          "spans": [
+            [
+              8,
+              18,
+              2
+            ],
+            [
+              19,
+              23,
+              2
+            ],
+            [
+              24,
+              40,
+              2
+            ],
+            [
+              54,
+              62,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 294,
+          "text": "    if (contextFile && !isShadowed) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 295,
+          "text": "        const pathKey = getResourcePathKey(contextFile.path);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              24,
+              42,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 296,
+          "text": "        if (!seenPathKeys.has(pathKey)) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              26,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 297,
+          "text": "            ancestorContextFiles.unshift(contextFile);",
+          "spans": [
+            [
+              33,
+              40,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 298,
+          "text": "            seenPathKeys.add(pathKey);",
+          "spans": [
+            [
+              25,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 299,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 300,
+          "text": "    }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2b06df0c9f",
+          "symbol": "buildSystemPromptSections",
+          "shard": "s_c",
+          "scent": "将收集到的层级项目规范注入 <project_context> 分区"
+        }
+      ]
+    },
+    "sym_4e0091feab": {
+      "id": "sym_4e0091feab",
+      "symbol": "takeDirectory (Kernel Lock)",
+      "file": "packages/chord/src/node/workers/lock.ts",
+      "start_line": 174,
+      "end_line": 189,
+      "highlight_lines": [
+        180,
+        185,
+        189
+      ],
+      "summary": "跨平台防 `kill -9` 僵死的内核级单实例进程锁：macOS/BSD 使用目录级 `O_EXLOCK` 内核 `flock` 并核验 `(ino, dev)` 防释放竞态（配合 Linux 抽象域套接字与 Windows 命名管道），进程被强杀瞬间内核自动释锁并清理残余 `.sock`！",
+      "deep_note": "普通写 `.pid` 锁文件一旦遭遇 `SIGKILL` 强杀或断电就会留在磁盘上变成永远解不开的死锁（除非瞎猜 PID 是否重用）；唯独绑定内核文件描述符表生命周期的内核锁能在进程消亡的同一纳秒由 OS 100% 自动回收（PR `#12635`）！",
+      "lines": [
+        {
+          "no": 174,
+          "text": "if (opened.kind === \"held\") return undefined;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              20,
+              26,
+              4
+            ],
+            [
+              28,
+              34,
+              1
+            ],
+            [
+              35,
+              44,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 175,
+          "text": "if (opened.kind === \"gone\") continue;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              20,
+              26,
+              4
+            ],
+            [
+              28,
+              36,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 176,
+          "text": "const { fd } = opened;",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 177,
+          "text": "try {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 178,
+          "text": "    // A release removes the directory: this open may have locked a removed one while another process locks a new",
+          "spans": [
+            [
+              4,
+              113,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 179,
+          "text": "    // one at the same path.",
+          "spans": [
+            [
+              4,
+              28,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 180,
+          "text": "    if (!sameDirectory(fd, lock.directory)) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              9,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 181,
+          "text": "        closeSync(fd);",
+          "spans": [
+            [
+              8,
+              17,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 182,
+          "text": "        continue;",
+          "spans": [
+            [
+              8,
+              16,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 183,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 184,
+          "text": "    // A holder killed by a signal left its socket file; only the flock's owner binds here.",
+          "spans": [
+            [
+              4,
+              91,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 185,
+          "text": "    removeFile(lock.address);",
+          "spans": [
+            [
+              4,
+              14,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 186,
+          "text": "    if (!(await listened(server, lock.address))) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              10,
+              15,
+              1
+            ],
+            [
+              16,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 187,
+          "text": "        throw new Error(`processLock: ${lock.address} was made by another process`);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              14,
+              17,
+              1
+            ],
+            [
+              18,
+              23,
+              2
+            ],
+            [
+              24,
+              82,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 188,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 189,
+          "text": "    return { kind: \"flock\", fd, directory: lock.directory };",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              19,
+              26,
+              4
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_30a9af6e26",
+          "symbol": "Channel.#handle",
+          "shard": "s_7",
+          "scent": "抢锁成为唯一 Worker 宿主后监听域套接字承接多端连接"
+        }
+      ]
+    },
+    "sym_4f6ab674a4": {
+      "id": "sym_4f6ab674a4",
+      "symbol": "executeBashWithOperations",
+      "file": "packages/coding-agent/src/core/bash-executor.ts",
+      "start_line": 86,
+      "end_line": 100,
+      "highlight_lines": [
+        87,
+        88,
+        96
+      ],
+      "summary": "用户在输入框直接敲 `!cmd` 或 `!!cmd` 的本地流式执行器：内存只保留滑动窗口防爆，超 50KB 自动后台转存临时日志文件。",
+      "deep_note": "用户在编码中途无需切出终端即可用 `!git status` 把现场共享给 AI，或用 `!!htop / !!cat big.log` 自己偷看一眼而不花一分钱 Token！",
+      "lines": [
+        {
+          "no": 86,
+          "text": "// Start writing to temp file if exceeds threshold",
+          "spans": [
+            [
+              0,
+              50,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 87,
+          "text": "if (totalBytes > DEFAULT_MAX_BYTES) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              17,
+              34,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 88,
+          "text": "    ensureTempFile();",
+          "spans": [
+            [
+              4,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 89,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 90,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 91,
+          "text": "tempFile?.write(text);",
+          "spans": [
+            [
+              10,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 92,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 93,
+          "text": "// Keep rolling buffer",
+          "spans": [
+            [
+              0,
+              22,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 94,
+          "text": "outputChunks.push(text);",
+          "spans": [
+            [
+              13,
+              17,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 95,
+          "text": "outputBytes += text.length;",
+          "spans": []
+        },
+        {
+          "no": 96,
+          "text": "while (outputBytes > maxOutputBytes && outputChunks.length > 1) {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              61,
+              62,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 97,
+          "text": "    const removed = outputChunks.shift()!;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              33,
+              38,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 98,
+          "text": "    outputBytes -= removed.length;",
+          "spans": []
+        },
+        {
+          "no": 99,
+          "text": "    discardedOutput = true;",
+          "spans": [
+            [
+              22,
+              26,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 100,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_3c84e4157c",
+          "symbol": "convertToLlm",
+          "shard": "s_d",
+          "scent": "将 ! 输出转为上下文消息，将 !! 输出彻底隐身"
+        },
+        {
+          "to": "sym_040c87ad57",
+          "symbol": "estimateTokens",
+          "shard": "s_8",
+          "scent": "协同压缩估算器对 !! 输出计 0 Token"
+        }
+      ]
+    },
+    "sym_a2f9882e91": {
+      "id": "sym_a2f9882e91",
+      "symbol": "ExtensionRunner.emitToolCall",
+      "file": "packages/coding-agent/src/core/extensions/runner.ts",
+      "start_line": 1262,
+      "end_line": 1276,
+      "highlight_lines": [
+        1266,
+        1268,
+        1272
+      ],
+      "summary": "工具执行前安全拦截总线：按快照顺序依次调用扩展注册的 `tool_call` 处理器，任一扩展返回 `{ block: true, reason }` 立即短路拦截高危操作并把拒绝理由反馈给模型自纠。",
+      "deep_note": "结合工具定义覆写（如官方 Gondolin 扩展），甚至可以把宿主机上的 `bash/edit/write` 无缝透明地路由进本地轻量级 Linux 微虚拟机（Micro-VM）内隔离执行！",
+      "lines": [
+        {
+          "no": 1262,
+          "text": "async emitToolCall(event: ToolCallEvent): Promise<ToolCallEventResult | undefined> {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              6,
+              18,
+              2
+            ],
+            [
+              42,
+              49,
+              3
+            ],
+            [
+              72,
+              81,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1263,
+          "text": "    const ctx = this.createContext();",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              16,
+              20,
+              1
+            ],
+            [
+              21,
+              34,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1264,
+          "text": "    let result: ToolCallEventResult | undefined;",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              38,
+              47,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1265,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1266,
+          "text": "    for (const { handlers } of snapshotEventHandlers(this.extensions, \"tool_call\")) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              14,
+              1
+            ],
+            [
+              28,
+              30,
+              1
+            ],
+            [
+              31,
+              52,
+              2
+            ],
+            [
+              53,
+              57,
+              1
+            ],
+            [
+              70,
+              81,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1267,
+          "text": "        for (const handler of handlers) {",
+          "spans": [
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              13,
+              18,
+              1
+            ],
+            [
+              27,
+              29,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1268,
+          "text": "            const handlerResult = await handler(event, ctx);",
+          "spans": [
+            [
+              12,
+              17,
+              1
+            ],
+            [
+              34,
+              39,
+              1
+            ],
+            [
+              40,
+              47,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1269,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1270,
+          "text": "            if (handlerResult) {",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1271,
+          "text": "                result = handlerResult as ToolCallEventResult;",
+          "spans": []
+        },
+        {
+          "no": 1272,
+          "text": "                if (result.block) {",
+          "spans": [
+            [
+              16,
+              18,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1273,
+          "text": "                    return result;",
+          "spans": [
+            [
+              20,
+              26,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1274,
+          "text": "                }",
+          "spans": []
+        },
+        {
+          "no": 1275,
+          "text": "            }",
+          "spans": []
+        },
+        {
+          "no": 1276,
+          "text": "        }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ea692a7036",
+          "symbol": "ExtensionRunner.emitBeforeAgentStart",
+          "shard": "s_4",
+          "scent": "与回合启动前提示词/工具集动态编排钩子协同"
+        },
+        {
+          "to": "sym_20420032c5",
+          "symbol": "wrapToolDefinition",
+          "shard": "s_0",
+          "scent": "放行后通过上下文包装器注入 ExtensionToolContext 执行"
+        }
+      ]
+    },
+    "sym_afd8579579": {
+      "id": "sym_afd8579579",
+      "symbol": "detectMiss (Cache Forensics)",
+      "file": "packages/coding-agent/src/core/cache-stats.ts",
+      "start_line": 77,
+      "end_line": 90,
+      "highlight_lines": [
+        78,
+        86,
+        88
+      ],
+      "summary": "Prompt Cache 击穿法医鉴定器：一旦单轮未命中缓存超 `1024` Token 噪音线，立即对比前序请求定位真凶（是思考停顿超 5 分钟 TTL 过期？中途切了服务端真实模型 ID `#13024`？还是系统提示词前缀发生意外突变？），并精确算出这一轮多烧了几美分冤枉钱 `missedCost`！",
+      "deep_note": "这是调优工业级 Agent 成本的神器——任何破坏缓存前缀稳定性的 Bug 上线第一天就会被 `detectMiss` 抓个正着！",
+      "lines": [
+        {
+          "no": 77,
+          "text": "    const paidTokens = usage.input + usage.cacheWrite;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 78,
+          "text": "    const paidPerToken = paidTokens > 0 ? (usage.cost.input + usage.cost.cacheWrite) / paidTokens : 0;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              38,
+              39,
+              5
+            ],
+            [
+              100,
+              101,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 79,
+          "text": "    const readPerToken =",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 80,
+          "text": "        usage.cacheRead > 0",
+          "spans": [
+            [
+              26,
+              27,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 81,
+          "text": "            ? usage.cost.cacheRead / usage.cacheRead",
+          "spans": []
+        },
+        {
+          "no": 82,
+          "text": "            : (models.getModel(message.provider, message.model)?.cost.cacheRead ?? 0) / 1_000_000;",
+          "spans": [
+            [
+              22,
+              30,
+              2
+            ],
+            [
+              83,
+              84,
+              5
+            ],
+            [
+              88,
+              97,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 83,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 84,
+          "text": "    return {",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 85,
+          "text": "        missedTokens,",
+          "spans": []
+        },
+        {
+          "no": 86,
+          "text": "        missedCost: missedTokens * Math.max(0, paidPerToken - readPerToken),",
+          "spans": [
+            [
+              40,
+              43,
+              2
+            ],
+            [
+              44,
+              45,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 87,
+          "text": "        idleMs: Math.max(0, message.timestamp - prev.timestamp),",
+          "spans": [
+            [
+              21,
+              24,
+              2
+            ],
+            [
+              25,
+              26,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 88,
+          "text": "        modelChanged: servedModelKey(message) !== prev.modelKey,",
+          "spans": [
+            [
+              22,
+              36,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 89,
+          "text": "    };",
+          "spans": []
+        },
+        {
+          "no": 90,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_4090a68547",
+          "symbol": "createTypedMetrics",
+          "shard": "s_b",
+          "scent": "将缓存命中率、延迟与成本指标上报至强类型遥测层"
+        }
+      ]
+    },
+    "sym_db2ac9039c": {
+      "id": "sym_db2ac9039c",
+      "symbol": "DaemonCommands.exec",
+      "file": "packages/env/src/daemon-commands.ts",
+      "start_line": 179,
+      "end_line": 193,
+      "highlight_lines": [
+        180,
+        187,
+        191
+      ],
+      "summary": "远端与本地 Windows 统一的守护进程命令执行器：每条命令在远端独立进程组或 Windows `Job Object` 中隔离运行，完整回传溢写日志路径 `spillPath` 与退出后管道超时元数据。",
+      "deep_note": "正是这层 `ExecutionEnv` 抽象，让 `pi` 的所有核心工具无需写一行 `if (isRemote)` 就能原封不动跑在远端 SSH 主机或持久化容器上！",
+      "lines": [
+        {
+          "no": 179,
+          "text": "const failure =",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 180,
+          "text": "    error.code === \"timeout\"",
+          "spans": [
+            [
+              19,
+              28,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 181,
+          "text": "        ? new ExecutionError(\"timeout\", `timeout:${timeout}`)",
+          "spans": [
+            [
+              10,
+              13,
+              1
+            ],
+            [
+              14,
+              28,
+              2
+            ],
+            [
+              29,
+              38,
+              4
+            ],
+            [
+              40,
+              60,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 182,
+          "text": "        : error.code === \"aborted\"",
+          "spans": [
+            [
+              25,
+              34,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 183,
+          "text": "            ? stopped()",
+          "spans": [
+            [
+              14,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 184,
+          "text": "            : error.code === \"shell_unavailable\" || error.code === \"spawn_error\"",
+          "spans": [
+            [
+              29,
+              48,
+              4
+            ],
+            [
+              67,
+              80,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 185,
+          "text": "                ? new ExecutionError(error.code, error.message)",
+          "spans": [
+            [
+              18,
+              21,
+              1
+            ],
+            [
+              22,
+              36,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 186,
+          "text": "                : new ExecutionError(\"unknown\", error.message);",
+          "spans": [
+            [
+              18,
+              21,
+              1
+            ],
+            [
+              22,
+              36,
+              2
+            ],
+            [
+              37,
+              46,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 187,
+          "text": "if (typeof error.fields.spillPath === \"string\") failure.spillPath = error.fields.spillPath;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              38,
+              46,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 188,
+          "text": "// This call's own timer may have cancelled the command first, which the daemon then reports as `aborted`.",
+          "spans": [
+            [
+              0,
+              106,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 189,
+          "text": "const { exitCode, exitedAfterMs } = error.fields;",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 190,
+          "text": "if (failure.code === \"timeout\" && typeof exitCode === \"number\" && typeof exitedAfterMs === \"number\") {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              21,
+              30,
+              4
+            ],
+            [
+              34,
+              40,
+              1
+            ],
+            [
+              54,
+              62,
+              4
+            ],
+            [
+              66,
+              72,
+              1
+            ],
+            [
+              91,
+              99,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 191,
+          "text": "    failure.exited = { exitCode, afterMs: exitedAfterMs };",
+          "spans": []
+        },
+        {
+          "no": 192,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 193,
+          "text": "return err(failure);",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              10,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_7670d286cf",
+          "symbol": "killProcessTree",
+          "shard": "s_2",
+          "scent": "与本地进程树清理共享一致的超时强杀契约"
+        }
+      ]
+    },
+    "sym_fdbf1aa25c": {
+      "id": "sym_fdbf1aa25c",
+      "symbol": "formatSkillsForPrompt",
+      "file": "packages/coding-agent/src/core/skills.ts",
+      "start_line": 380,
+      "end_line": 393,
+      "highlight_lines": [
+        383,
+        386,
+        387
+      ],
+      "summary": "渐进式技能披露（Progressive Disclosure）：在 System Prompt 中仅注入每个 Skill 的名称、一句话适用场景与磁盘路径 `<location>`，正文 SOP 由模型命中意图后按需用 `read` 懒加载。",
+      "deep_note": "挂载 50 个团队技能包也仅占几百 Token 固定前缀，既省下 95% 常驻上下文费用，又彻底避免海量无关指令引发大模型『中间迷失（Lost in the Middle）』！",
+      "lines": [
+        {
+          "no": 380,
+          "text": "    \"<available_skills>\",",
+          "spans": [
+            [
+              4,
+              24,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 381,
+          "text": "];",
+          "spans": []
+        },
+        {
+          "no": 382,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 383,
+          "text": "for (const skill of visibleSkills) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              10,
+              1
+            ],
+            [
+              17,
+              19,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 384,
+          "text": "    lines.push(\"  <skill>\");",
+          "spans": [
+            [
+              10,
+              14,
+              2
+            ],
+            [
+              15,
+              26,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 385,
+          "text": "    lines.push(`    <name>${escapeXml(skill.name)}</name>`);",
+          "spans": [
+            [
+              10,
+              14,
+              2
+            ],
+            [
+              15,
+              58,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 386,
+          "text": "    lines.push(`    <description>${escapeXml(skill.description)}</description>`);",
+          "spans": [
+            [
+              10,
+              14,
+              2
+            ],
+            [
+              15,
+              79,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 387,
+          "text": "    lines.push(`    <location>${escapeXml(skill.filePath)}</location>`);",
+          "spans": [
+            [
+              10,
+              14,
+              2
+            ],
+            [
+              15,
+              70,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 388,
+          "text": "    lines.push(\"  </skill>\");",
+          "spans": [
+            [
+              10,
+              14,
+              2
+            ],
+            [
+              15,
+              27,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 389,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 390,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 391,
+          "text": "lines.push(\"</available_skills>\");",
+          "spans": [
+            [
+              6,
+              10,
+              2
+            ],
+            [
+              11,
+              32,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 392,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 393,
+          "text": "return lines.join(\"\\n\");",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              13,
+              17,
+              2
+            ],
+            [
+              18,
+              22,
+              4
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_8958dc87e0",
+          "symbol": "selectLinesFromStream",
+          "shard": "s_d",
+          "scent": "模型决定启用某技能时调用流式 read 读取完整 SKILL.md"
+        }
+      ]
+    },
+    "sym_ff7492739c": {
+      "id": "sym_ff7492739c",
+      "symbol": "togglePlanMode",
+      "file": "packages/coding-agent/examples/extensions/plan-mode/index.ts",
+      "start_line": 129,
+      "end_line": 143,
+      "highlight_lines": [
+        135,
+        138,
+        142
+      ],
+      "summary": "切换 `/plan` 只读规划模式：快照保存原有工具集，调用 `setActiveTools` 物理摘除 `edit / write` 写文件工具，并将模式状态写入会话树支持崩溃恢复。",
+      "deep_note": "光在提示词里嘱咐大模型『先别改代码只出方案』经常压不住它的改码冲动；从工具注册表直接把写工具撤掉才是 100% 确定性的只读保证！",
+      "lines": [
+        {
+          "no": 129,
+          "text": "function togglePlanMode(ctx: ExtensionContext): void {",
+          "spans": [
+            [
+              0,
+              8,
+              1
+            ],
+            [
+              9,
+              23,
+              2
+            ],
+            [
+              48,
+              52,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 130,
+          "text": "    planModeEnabled = !planModeEnabled;",
+          "spans": []
+        },
+        {
+          "no": 131,
+          "text": "    executionMode = false;",
+          "spans": [
+            [
+              20,
+              25,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 132,
+          "text": "    todoItems = [];",
+          "spans": []
+        },
+        {
+          "no": 133,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 134,
+          "text": "    if (planModeEnabled) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 135,
+          "text": "        enablePlanModeTools();",
+          "spans": [
+            [
+              8,
+              27,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 136,
+          "text": "        ctx.ui.notify(\"Plan mode enabled. Built-in write tools disabled.\");",
+          "spans": [
+            [
+              15,
+              21,
+              2
+            ],
+            [
+              22,
+              73,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 137,
+          "text": "    } else {",
+          "spans": [
+            [
+              6,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 138,
+          "text": "        restoreNormalModeTools();",
+          "spans": [
+            [
+              8,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 139,
+          "text": "        ctx.ui.notify(\"Plan mode disabled. Full access restored.\");",
+          "spans": [
+            [
+              15,
+              21,
+              2
+            ],
+            [
+              22,
+              65,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 140,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 141,
+          "text": "    updateStatus(ctx);",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 142,
+          "text": "    persistState();",
+          "spans": [
+            [
+              4,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 143,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_744643c5b2",
+          "symbol": "planModeExtension (bash guard)",
+          "shard": "s_6",
+          "scent": "同时挂载 tool_call 钩子封堵用 bash 重定向偷改文件的后门"
+        },
+        {
+          "to": "sym_451ceda82b",
+          "symbol": "AgentSession.setActiveToolsByName",
+          "shard": "s_4",
+          "scent": "驱动底层会话动态热切换激活工具集"
+        }
+      ]
+    }
+  }
+}

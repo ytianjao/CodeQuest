@@ -1,0 +1,1211 @@
+{
+  "shard_id": "s_8",
+  "symbols": {
+    "sym_040c87ad57": {
+      "id": "sym_040c87ad57",
+      "symbol": "estimateTokens",
+      "file": "packages/coding-agent/src/core/compaction/compaction.ts",
+      "start_line": 337,
+      "end_line": 348,
+      "highlight_lines": [
+        337,
+        339,
+        341
+      ],
+      "summary": "上下文体积估算器：显式对 `excludeFromContext` 的 `!!` 消息返回 0，防止本地自查大输出虚增水位误触发自动压缩（PR #12592）。",
+      "deep_note": "架构教训：凡是在发包层过滤掉的消息类型，在上下文预算层、Token 统计层、压缩切点层必须同步豁免，否则两边口径分裂必出诡异 Bug！",
+      "lines": [
+        {
+          "no": 337,
+          "text": "    case \"bashExecution\": {",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              9,
+              24,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 338,
+          "text": "        // !! output is excluded from the LLM context (see convertToLlm)",
+          "spans": [
+            [
+              8,
+              72,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 339,
+          "text": "        if (message.excludeFromContext) return 0;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              40,
+              46,
+              1
+            ],
+            [
+              47,
+              48,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 340,
+          "text": "        chars = message.command.length + message.output.length;",
+          "spans": []
+        },
+        {
+          "no": 341,
+          "text": "        return Math.ceil(chars / 4);",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              20,
+              24,
+              2
+            ],
+            [
+              33,
+              34,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 342,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 343,
+          "text": "    case \"branchSummary\":",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              9,
+              24,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 344,
+          "text": "    case \"compactionSummary\": {",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              9,
+              28,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 345,
+          "text": "        chars = message.summary.length;",
+          "spans": []
+        },
+        {
+          "no": 346,
+          "text": "        return Math.ceil(chars / 4);",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              20,
+              24,
+              2
+            ],
+            [
+              33,
+              34,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 347,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 348,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_d3692ddb2c",
+          "symbol": "AgentSession._checkCompaction",
+          "shard": "s_0",
+          "scent": "为自动压缩水位判断提供准确的真实上下文体积"
+        }
+      ]
+    },
+    "sym_4d7ed47213": {
+      "id": "sym_4d7ed47213",
+      "symbol": "ModelRuntime.dispose",
+      "file": "packages/coding-agent/src/core/model-runtime.ts",
+      "start_line": 676,
+      "end_line": 683,
+      "highlight_lines": [
+        676,
+        677,
+        678
+      ],
+      "summary": "切换会话或退出 CLI 时：先 abort 会话生命周期信号阻止发起新刷新，再 return credentials.settled() 耐心等已在飞的新 Token 写完磁盘再关机。",
+      "deep_note": "这短短 3 行修掉了无数 CLI 用户『聊完按 Ctrl+C 退出，下次打开突然提示登录失效要重登』的顽疾（PR #11812 / #13085）。",
+      "lines": [
+        {
+          "no": 676,
+          "text": "dispose(): Promise<void> {",
+          "spans": [
+            [
+              0,
+              7,
+              2
+            ],
+            [
+              11,
+              18,
+              3
+            ],
+            [
+              19,
+              23,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 677,
+          "text": "    this.lifetime.abort();",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              18,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 678,
+          "text": "    return this.credentials.settled();",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              15,
+              1
+            ],
+            [
+              28,
+              35,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 679,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 680,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 681,
+          "text": "private withLifetime(signal: AbortSignal | undefined): AbortSignal {",
+          "spans": [
+            [
+              0,
+              7,
+              1
+            ],
+            [
+              8,
+              20,
+              2
+            ],
+            [
+              29,
+              40,
+              3
+            ],
+            [
+              43,
+              52,
+              3
+            ],
+            [
+              55,
+              66,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 682,
+          "text": "    return signal ? AbortSignal.any([signal, this.lifetime.signal]) : this.lifetime.signal;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              20,
+              31,
+              3
+            ],
+            [
+              32,
+              35,
+              3
+            ],
+            [
+              45,
+              49,
+              1
+            ],
+            [
+              70,
+              74,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 683,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_df7f6d7fc9",
+          "symbol": "AuthStorage.modify",
+          "shard": "s_e",
+          "scent": "等待底层凭证存储锁安全释放"
+        }
+      ]
+    },
+    "sym_58354f1d65": {
+      "id": "sym_58354f1d65",
+      "symbol": "runLoop",
+      "file": "packages/agent/src/agent-loop.ts",
+      "start_line": 304,
+      "end_line": 318,
+      "highlight_lines": [
+        304,
+        311,
+        315
+      ],
+      "summary": "Agent 内外双层核心主循环：内层循环紧凑执行多步工具调用链与高优 Steering 实时纠偏；仅当内层自然停下时，外层循环才拉取 Follow-up 排队追问。",
+      "deep_note": "把『马上停手换方向（Steering）』和『忙完这单再顺便做（Follow-up）』从调度拓扑上彻底分开，交互体验极度符合直觉。",
+      "lines": [
+        {
+          "no": 304,
+          "text": "    pendingMessages = (await config.getSteeringMessages?.()) || [];",
+          "spans": [
+            [
+              23,
+              28,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 305,
+          "text": "    if (hasMoreToolCalls || pendingMessages.length > 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              53,
+              54,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 306,
+          "text": "        explicitContinuation = false;",
+          "spans": [
+            [
+              31,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 307,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 308,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 309,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 310,
+          "text": "// Agent would stop here. Check for follow-up messages.",
+          "spans": [
+            [
+              0,
+              55,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 311,
+          "text": "const followUpMessages = (await config.getFollowUpMessages?.()) || [];",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              26,
+              31,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 312,
+          "text": "if (followUpMessages.length > 0) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              30,
+              31,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 313,
+          "text": "    // Set as pending so inner loop processes them",
+          "spans": [
+            [
+              4,
+              50,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 314,
+          "text": "    explicitContinuation = false;",
+          "spans": [
+            [
+              27,
+              32,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 315,
+          "text": "    pendingMessages = followUpMessages;",
+          "spans": []
+        },
+        {
+          "no": 316,
+          "text": "    continue;",
+          "spans": [
+            [
+              4,
+              12,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 317,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 318,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_e0393c99ee",
+          "symbol": "streamAssistantResponse",
+          "shard": "s_6",
+          "scent": "推进下一轮模型生成"
+        },
+        {
+          "to": "sym_a8b79c8800",
+          "symbol": "PendingMessageQueue.peek",
+          "shard": "s_d",
+          "scent": "按模式从插话或追问队列提取待办消息"
+        }
+      ]
+    },
+    "sym_62883ea3f2": {
+      "id": "sym_62883ea3f2",
+      "symbol": "createGrepToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/grep.ts",
+      "start_line": 284,
+      "end_line": 298,
+      "highlight_lines": [
+        284,
+        291,
+        295
+      ],
+      "summary": "以 `--no-config --json` 模式流式驱动 ripgrep：直接从 rg JSON 事件流提取命中行与前后上下文行，凑满 limit 条数与尾随上下文后立即提前终止子进程。",
+      "deep_note": "传入 `--no-config` 屏蔽用户机器上千奇百怪的全局 `.ripgreprc`（比如改了输出格式或默认忽略规则），保证工具在任何开发者电脑上行为 100% 确定一致！",
+      "lines": [
+        {
+          "no": 284,
+          "text": "const isMatch = event.type === \"match\";",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              22,
+              26,
+              1
+            ],
+            [
+              31,
+              38,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 285,
+          "text": "if (!isMatch && event.type !== \"context\") return;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              22,
+              26,
+              1
+            ],
+            [
+              31,
+              40,
+              4
+            ],
+            [
+              42,
+              48,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 286,
+          "text": "const filePath = decodeRgText(event.data?.path);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              17,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 287,
+          "text": "const lineNumber = event.data?.line_number;",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 288,
+          "text": "if (!filePath || typeof lineNumber !== \"number\") return;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              17,
+              23,
+              1
+            ],
+            [
+              39,
+              47,
+              4
+            ],
+            [
+              49,
+              55,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 289,
+          "text": "const lineText = decodeRgText(event.data?.lines);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              17,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 290,
+          "text": "if (!limitHit) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 291,
+          "text": "    pushLine(filePath, lineNumber, lineText, isMatch);",
+          "spans": [
+            [
+              4,
+              12,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 292,
+          "text": "    if (!isMatch) return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              18,
+              24,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 293,
+          "text": "    matchCount++;",
+          "spans": []
+        },
+        {
+          "no": 294,
+          "text": "    if (matchCount >= effectiveLimit) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 295,
+          "text": "        limitHit = true;",
+          "spans": [
+            [
+              19,
+              23,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 296,
+          "text": "        trailingContextEnd = lineNumber + contextValue;",
+          "spans": []
+        },
+        {
+          "no": 297,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 298,
+          "text": "    return;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2ed554fc52",
+          "symbol": "createFindToolDefinition",
+          "shard": "s_2",
+          "scent": "与基于 fd 的文件名搜索工具组成代码定位双璧"
+        },
+        {
+          "to": "sym_95ccea86a0",
+          "symbol": "sliceHead / sliceTail",
+          "shard": "s_e",
+          "scent": "对超长单行匹配执行代理对安全的行内截断"
+        }
+      ]
+    },
+    "sym_782acaf70f": {
+      "id": "sym_782acaf70f",
+      "symbol": "resolveModelReference",
+      "file": "packages/coding-agent/src/core/model-resolver.ts",
+      "start_line": 150,
+      "end_line": 164,
+      "highlight_lines": [
+        158,
+        159,
+        162
+      ],
+      "summary": "解析用户输入或配置的 `provider/model:thinking` 引用（兼容像 `openrouter/z-ai/glm-5` 这类自带多级斜杠的聚合网关模型 ID），优先绑定已配置可用凭证的提供商。",
+      "deep_note": "将推理强度（如 `:high` / `:minimal`）与物理模型路由解耦，切换模型时自动适配目标厂商的推理预算协议。",
+      "lines": [
+        {
+          "no": 150,
+          "text": "export function resolveModelReference(",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              15,
+              1
+            ],
+            [
+              16,
+              37,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 151,
+          "text": "    request: ModelReferenceRequest,",
+          "spans": []
+        },
+        {
+          "no": 152,
+          "text": "    models: readonly Model<Api>[],",
+          "spans": [
+            [
+              12,
+              20,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 153,
+          "text": "    usable: (provider: string) => boolean,",
+          "spans": [
+            [
+              23,
+              29,
+              3
+            ],
+            [
+              34,
+              41,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 154,
+          "text": "): ModelReferenceResult {",
+          "spans": []
+        },
+        {
+          "no": 155,
+          "text": "    const text = request.text.trim();",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              30,
+              34,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 156,
+          "text": "    if (!text) return { status: \"not-found\" };",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              15,
+              21,
+              1
+            ],
+            [
+              32,
+              43,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 157,
+          "text": "    const constraint = request.provider?.toLowerCase();",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              41,
+              52,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 158,
+          "text": "    const pool = constraint ? models.filter((model) => model.provider.toLowerCase() === constraint) : models;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              37,
+              43,
+              2
+            ],
+            [
+              70,
+              81,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 159,
+          "text": "    const result = resolveText(text, request, pool, usable);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              19,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 160,
+          "text": "    if (result.status !== \"not-found\") return result;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              26,
+              37,
+              4
+            ],
+            [
+              39,
+              45,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 161,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 162,
+          "text": "    const split = splitProviderPrefix(text, pool);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              18,
+              37,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 163,
+          "text": "    const anchor = constraint ? pool[0] : pool.find((model) => model.provider === split?.provider);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              37,
+              38,
+              5
+            ],
+            [
+              47,
+              51,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 164,
+          "text": "    if (!anchor) return result;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              23,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ebd653e225",
+          "symbol": "stream (anthropic-messages)",
+          "shard": "s_3",
+          "scent": "选定物理模型适配器后建立归一化流式连接"
+        }
+      ]
+    },
+    "sym_d5a4af46a7": {
+      "id": "sym_d5a4af46a7",
+      "symbol": "readLocalFileChunks",
+      "file": "packages/coding-agent/src/core/tools/read.ts",
+      "start_line": 84,
+      "end_line": 95,
+      "highlight_lines": [
+        88,
+        91,
+        93
+      ],
+      "summary": "打开文件瞬间用 `fstat` 锁死读取终点 `end = stats.size - 1`，以分块异步流安全产出字节并在 `finally` 中必关文件句柄。",
+      "deep_note": "锁定 `end` 确保读取正在高频刷写的本地服务日志时不会无限追尾死循环；不在底层流上直接挂 `signal` 则避免了流尚未消费就被取消时抛出未捕获异常崩掉 CLI。",
+      "lines": [
+        {
+          "no": 84,
+          "text": "async function* readLocalFileChunks(path: string): AsyncIterable<Uint8Array> {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              6,
+              14,
+              1
+            ],
+            [
+              16,
+              35,
+              2
+            ],
+            [
+              42,
+              48,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 85,
+          "text": "    const handle = await fsOpen(path, \"r\");",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              19,
+              24,
+              1
+            ],
+            [
+              25,
+              31,
+              2
+            ],
+            [
+              38,
+              41,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 86,
+          "text": "    try {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 87,
+          "text": "        const stats = await handle.stat();",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              22,
+              27,
+              1
+            ],
+            [
+              35,
+              39,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 88,
+          "text": "        const end = stats.isFile() && stats.size > 0 ? stats.size - 1 : undefined;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              26,
+              32,
+              2
+            ],
+            [
+              51,
+              52,
+              5
+            ],
+            [
+              68,
+              69,
+              5
+            ],
+            [
+              72,
+              81,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 89,
+          "text": "        // No signal for the stream: one that aborts before the stream's iterator attaches makes the stream",
+          "spans": [
+            [
+              8,
+              107,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 90,
+          "text": "        // emit an 'error' no listener handles, which crashes the process (#11956).",
+          "spans": [
+            [
+              8,
+              83,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 91,
+          "text": "        yield* handle.createReadStream({ end, autoClose: false });",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              22,
+              38,
+              2
+            ],
+            [
+              57,
+              62,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 92,
+          "text": "    } finally {",
+          "spans": [
+            [
+              6,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 93,
+          "text": "        await handle.close();",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              21,
+              26,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 94,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 95,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_8958dc87e0",
+          "symbol": "selectLinesFromStream",
+          "shard": "s_d",
+          "scent": "送入流式 UTF-8 解码与滑动行窗口提取器"
+        }
+      ]
+    }
+  }
+}

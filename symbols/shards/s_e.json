@@ -1,0 +1,1427 @@
+{
+  "shard_id": "s_e",
+  "symbols": {
+    "sym_0ffc4e17dc": {
+      "id": "sym_0ffc4e17dc",
+      "symbol": "readRange",
+      "file": "packages/env/src/remote-env.ts",
+      "start_line": 114,
+      "end_line": 129,
+      "highlight_lines": [
+        115,
+        119,
+        126
+      ],
+      "summary": "隐藏跨洋 SSH 网络延迟的流水线文件读取器：在链路上同时保持 `READ_DEPTH = 8` 个 256KB `pread` 并发请求飞行（2MB 滑动预取窗口），遇到短读（EOF）立即清空投机队列重锚定偏移。",
+      "deep_note": "跨洲云主机单次 RTT 高达 150ms：如果串行一问一答读一个 10MB 日志要花 `40 × 150ms = 6 秒`；8 路并发流水线预取直接把耗时压回几百毫秒满带宽跑满！",
+      "lines": [
+        {
+          "no": 114,
+          "text": "        bytes.catch(() => {});",
+          "spans": [
+            [
+              14,
+              19,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 115,
+          "text": "        inFlight.push({ length: size, bytes });",
+          "spans": [
+            [
+              17,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 116,
+          "text": "        next += size;",
+          "spans": []
+        },
+        {
+          "no": 117,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 118,
+          "text": "    const head = inFlight.shift()!;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              26,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 119,
+          "text": "    const bytes = await head.bytes;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              18,
+              23,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 120,
+          "text": "    if (aborted()) return undefined;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              15,
+              2
+            ],
+            [
+              19,
+              25,
+              1
+            ],
+            [
+              26,
+              35,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 121,
+          "text": "    if (bytes.length === 0) break;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              25,
+              26,
+              5
+            ],
+            [
+              28,
+              33,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 122,
+          "text": "    chunks.push(bytes);",
+          "spans": [
+            [
+              11,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 123,
+          "text": "    total += bytes.length;",
+          "spans": []
+        },
+        {
+          "no": 124,
+          "text": "    if (bytes.length < head.length) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 125,
+          "text": "        // Reads already in flight assumed a full read; continue right after this one.",
+          "spans": [
+            [
+              8,
+              86,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 126,
+          "text": "        inFlight.length = 0;",
+          "spans": [
+            [
+              26,
+              27,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 127,
+          "text": "        next = offset + total;",
+          "spans": []
+        },
+        {
+          "no": 128,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 129,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_8958dc87e0",
+          "symbol": "selectLinesFromStream",
+          "shard": "s_d",
+          "scent": "无缝接入上层同构的流式 UTF-8 行窗口提取器"
+        }
+      ]
+    },
+    "sym_5018084661": {
+      "id": "sym_5018084661",
+      "symbol": "resizeImageInProcess",
+      "file": "packages/coding-agent/src/utils/image-resize-core.ts",
+      "start_line": 136,
+      "end_line": 151,
+      "highlight_lines": [
+        137,
+        139,
+        141
+      ],
+      "summary": "进程内 Rust/WASM（Photon）Lanczos3 智能缩图器：对比无损 PNG 与多档质量 JPEG 的真实字节大小，阶梯式降质/缩边，确保 Base64 载荷稳稳压在云厂商 5MB 红线（`4.5 MiB`）以内！",
+      "deep_note": "4K Retina 全屏截图动辄 8~12MB，直接发给 Claude API 会当场报 413 Request Too Large 炸掉对话；自动阶梯缩图既省下 70% 视觉 Token 又零报错。",
+      "lines": [
+        {
+          "no": 136,
+          "text": "while (true) {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              7,
+              11,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 137,
+          "text": "    const [png, jpeg, ...lowerQualityJpegs] = tryEncodings(currentWidth, currentHeight, qualitySteps);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              46,
+              58,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 138,
+          "text": "    // Prefer the smaller of PNG and JPEG at the configured quality; lower JPEG quality only if neither fits.",
+          "spans": [
+            [
+              4,
+              109,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 139,
+          "text": "    const preferred = jpeg && jpeg.encodedSize < png.encodedSize ? [jpeg, png] : [png, jpeg];",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 140,
+          "text": "    for (const candidate of [...preferred, ...lowerQualityJpegs]) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              14,
+              1
+            ],
+            [
+              25,
+              27,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 141,
+          "text": "        if (candidate && candidate.encodedSize < opts.maxBytes) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 142,
+          "text": "            return {",
+          "spans": [
+            [
+              12,
+              18,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 143,
+          "text": "                data: candidate.data,",
+          "spans": []
+        },
+        {
+          "no": 144,
+          "text": "                mimeType: candidate.mimeType,",
+          "spans": []
+        },
+        {
+          "no": 145,
+          "text": "                originalWidth,",
+          "spans": []
+        },
+        {
+          "no": 146,
+          "text": "                originalHeight,",
+          "spans": []
+        },
+        {
+          "no": 147,
+          "text": "                width: currentWidth,",
+          "spans": []
+        },
+        {
+          "no": 148,
+          "text": "                height: currentHeight,",
+          "spans": []
+        },
+        {
+          "no": 149,
+          "text": "                wasResized: true,",
+          "spans": [
+            [
+              28,
+              32,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 150,
+          "text": "            };",
+          "spans": []
+        },
+        {
+          "no": 151,
+          "text": "        }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_d001fc33a9",
+          "symbol": "processFileArguments",
+          "shard": "s_9",
+          "scent": "与 @file 命令行/输入框多模态附件挂载器共享同一套图像管线"
+        }
+      ]
+    },
+    "sym_84af001c5a": {
+      "id": "sym_84af001c5a",
+      "symbol": "getBillingLabel",
+      "file": "packages/coding-agent/src/core/billing.ts",
+      "start_line": 16,
+      "end_line": 31,
+      "highlight_lines": [
+        20,
+        28,
+        29
+      ],
+      "summary": "根据网关响应头 `x-radius-credit-pool` 与鉴权形态实时判定当前处于订阅包月池（`sub`）还是按量付费池（`payg`），额度耗尽自动切换时在会话内即时预警。",
+      "deep_note": "让开发者在沉浸编码时对计费模式切换保持透明零惊吓。",
+      "lines": [
+        {
+          "no": 16,
+          "text": "export function getBillingLabel(session: AgentSession): string | undefined {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              15,
+              1
+            ],
+            [
+              16,
+              31,
+              2
+            ],
+            [
+              56,
+              62,
+              3
+            ],
+            [
+              65,
+              74,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 17,
+          "text": "    const model = session.state.model;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 18,
+          "text": "    if (!model) return undefined;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              16,
+              22,
+              1
+            ],
+            [
+              23,
+              32,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 19,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 20,
+          "text": "    switch (getRadiusCreditPool(session, model)) {",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              12,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 21,
+          "text": "        case \"plan\":",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              13,
+              19,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 22,
+          "text": "            return \"(sub)\";",
+          "spans": [
+            [
+              12,
+              18,
+              1
+            ],
+            [
+              19,
+              26,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 23,
+          "text": "        case \"payg\":",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              13,
+              19,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 24,
+          "text": "            return \"(payg)\";",
+          "spans": [
+            [
+              12,
+              18,
+              1
+            ],
+            [
+              19,
+              27,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 25,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 26,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 27,
+          "text": "    // Kimi Coding is subscription-backed despite using API-key authentication.",
+          "spans": [
+            [
+              4,
+              79,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 28,
+          "text": "    if (model.provider === \"kimi-coding\") return \"(sub)\";",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              27,
+              40,
+              4
+            ],
+            [
+              42,
+              48,
+              1
+            ],
+            [
+              49,
+              56,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 29,
+          "text": "    if (session.modelRuntime.isUsingSubscription(model.provider)) return \"(sub)\";",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              29,
+              48,
+              2
+            ],
+            [
+              66,
+              72,
+              1
+            ],
+            [
+              73,
+              80,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 30,
+          "text": "    return undefined;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              20,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 31,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_afd8579579",
+          "symbol": "detectMiss (Cache Forensics)",
+          "shard": "s_1",
+          "scent": "搭配缓存命中率诊断器揪出异常烧钱元凶"
+        }
+      ]
+    },
+    "sym_95ccea86a0": {
+      "id": "sym_95ccea86a0",
+      "symbol": "sliceHead / sliceTail",
+      "file": "packages/coding-agent/src/core/tools/truncate.ts",
+      "start_line": 288,
+      "end_line": 303,
+      "highlight_lines": [
+        291,
+        292,
+        300
+      ],
+      "summary": "O(1) 检查切点两侧是否恰好劈开了 UTF-16 高位代理（`0xD800..0xDBFF`）与低位代理（`0xDC00..0xDFFF`），自动退让 1 码元杜绝产生非法半截 Emoji 炸崩下游 JSON 解析器。",
+      "deep_note": "JS 的 `str.slice(0, N)` 按 UTF-16 码元硬切，一旦腰斩代理对写进 JSONL，Rust `serde_json` 或严格 RPC 客户端读取时会直接报非法 UTF-8 崩溃（PR #11757）！",
+      "lines": [
+        {
+          "no": 288,
+          "text": "export function sliceHead(text: string, maxUnits: number): string {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              15,
+              1
+            ],
+            [
+              16,
+              25,
+              2
+            ],
+            [
+              32,
+              38,
+              3
+            ],
+            [
+              50,
+              56,
+              3
+            ],
+            [
+              59,
+              65,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 289,
+          "text": "    const end = Math.max(0, maxUnits);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              21,
+              24,
+              2
+            ],
+            [
+              25,
+              26,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 290,
+          "text": "    // A lone high surrogate before the cut would be invalid UTF-16; keep the whole character out instead.",
+          "spans": [
+            [
+              4,
+              106,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 291,
+          "text": "    return isHighSurrogate(text.charCodeAt(end - 1)) && isLowSurrogate(text.charCodeAt(end))",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              26,
+              2
+            ],
+            [
+              32,
+              42,
+              2
+            ],
+            [
+              49,
+              50,
+              5
+            ],
+            [
+              56,
+              70,
+              2
+            ],
+            [
+              76,
+              86,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 292,
+          "text": "        ? text.slice(0, end - 1)",
+          "spans": [
+            [
+              15,
+              20,
+              2
+            ],
+            [
+              21,
+              22,
+              5
+            ],
+            [
+              30,
+              31,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 293,
+          "text": "        : text.slice(0, end);",
+          "spans": [
+            [
+              15,
+              20,
+              2
+            ],
+            [
+              21,
+              22,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 294,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 295,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 296,
+          "text": "/** Returns at most the last `maxUnits` UTF-16 code units of `text`, without splitting a surrogate pair. */",
+          "spans": [
+            [
+              0,
+              107,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 297,
+          "text": "export function sliceTail(text: string, maxUnits: number): string {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              15,
+              1
+            ],
+            [
+              16,
+              25,
+              2
+            ],
+            [
+              32,
+              38,
+              3
+            ],
+            [
+              50,
+              56,
+              3
+            ],
+            [
+              59,
+              65,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 298,
+          "text": "    if (maxUnits <= 0) return \"\";",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              20,
+              21,
+              5
+            ],
+            [
+              23,
+              29,
+              1
+            ],
+            [
+              30,
+              32,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 299,
+          "text": "    const start = Math.max(0, text.length - maxUnits);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              23,
+              26,
+              2
+            ],
+            [
+              27,
+              28,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 300,
+          "text": "    return isLowSurrogate(text.charCodeAt(start)) && isHighSurrogate(text.charCodeAt(start - 1))",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              25,
+              2
+            ],
+            [
+              31,
+              41,
+              2
+            ],
+            [
+              53,
+              68,
+              2
+            ],
+            [
+              74,
+              84,
+              2
+            ],
+            [
+              93,
+              94,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 301,
+          "text": "        ? text.slice(start + 1)",
+          "spans": [
+            [
+              15,
+              20,
+              2
+            ],
+            [
+              29,
+              30,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 302,
+          "text": "        : text.slice(start);",
+          "spans": [
+            [
+              15,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 303,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_cbc3e5cab0",
+          "symbol": "SessionManager._appendEntry",
+          "shard": "s_c",
+          "scent": "保证落盘进会话树的所有文本块 100% 编码合法"
+        }
+      ]
+    },
+    "sym_ccfa74e0a6": {
+      "id": "sym_ccfa74e0a6",
+      "symbol": "buildContextEntries",
+      "file": "packages/coding-agent/src/core/session-manager.ts",
+      "start_line": 499,
+      "end_line": 514,
+      "highlight_lines": [
+        503,
+        507,
+        511
+      ],
+      "summary": "将最新一次 `CompactionEntry` 摘要与 `firstKeptEntryId` 之后保留的近期原始消息无缝拼接为当前模型可见上下文；全程用朴素 `for` 循环代替 `push(...slice)` 防十万级长会话爆栈。",
+      "deep_note": "被压缩的老消息依然完好躺在 JSONL 文件树里供用户翻阅或搜索，压缩只是在树上追加了一个新的视图投影检查点！",
+      "lines": [
+        {
+          "no": 499,
+          "text": "    const contextEntries: SessionEntry[] = [compaction];",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 500,
+          "text": "    let foundFirstKept = false;",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              25,
+              30,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 501,
+          "text": "    for (let i = 0; i < compactionIdx; i++) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              12,
+              1
+            ],
+            [
+              17,
+              18,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 502,
+          "text": "        const entry = path[i];",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 503,
+          "text": "        if (entry.id === compaction.firstKeptEntryId) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 504,
+          "text": "            foundFirstKept = true;",
+          "spans": [
+            [
+              29,
+              33,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 505,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 506,
+          "text": "        if (foundFirstKept && !(entry.type === \"message\" && entry.message.role === \"system\")) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              38,
+              42,
+              1
+            ],
+            [
+              47,
+              56,
+              4
+            ],
+            [
+              83,
+              91,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 507,
+          "text": "            contextEntries.push(entry);",
+          "spans": [
+            [
+              27,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 508,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 509,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 510,
+          "text": "    for (let i = compactionIdx + 1; i < path.length; i++) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              12,
+              1
+            ],
+            [
+              33,
+              34,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 511,
+          "text": "        contextEntries.push(path[i]);",
+          "spans": [
+            [
+              23,
+              27,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 512,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 513,
+          "text": "    return contextEntries;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 514,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_a29dabe6c0",
+          "symbol": "findProjectedCutPoint",
+          "shard": "s_2",
+          "scent": "计算绝不割裂工具调用对的 firstKeptEntryId 锚点"
+        }
+      ]
+    },
+    "sym_df7f6d7fc9": {
+      "id": "sym_df7f6d7fc9",
+      "symbol": "AuthStorage.modify",
+      "file": "packages/coding-agent/src/core/auth-storage.ts",
+      "start_line": 459,
+      "end_line": 473,
+      "highlight_lines": [
+        459,
+        461,
+        471
+      ],
+      "summary": "通过跨进程文件锁（withLockAsync + 0o600 权限）原子执行 auth.json 的『读取 -> 回调修改 -> 落盘』，防止开多个终端窗口同时跑 pi 时写坏凭证文件。",
+      "deep_note": "配合软链接真实路径解析（PR #11787），即使把 ~/.pi/agent/auth.json 软链到同步网盘或密钥目录，多个进程也能精准争用同一把物理文件锁。",
+      "lines": [
+        {
+          "no": 459,
+          "text": "const result = await this.storage.withLockAsync(async (content) => {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              15,
+              20,
+              1
+            ],
+            [
+              21,
+              25,
+              1
+            ],
+            [
+              34,
+              47,
+              2
+            ],
+            [
+              48,
+              53,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 460,
+          "text": "    const currentData = this.parseStorageData(content);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              24,
+              28,
+              1
+            ],
+            [
+              29,
+              45,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 461,
+          "text": "    const next = await fn(currentData[provider]);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              17,
+              22,
+              1
+            ],
+            [
+              23,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 462,
+          "text": "    if (next === undefined) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              26,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 463,
+          "text": "        latestData = currentData;",
+          "spans": []
+        },
+        {
+          "no": 464,
+          "text": "        revision = this.authPath ? getFileRevision(this.authPath) : undefined;",
+          "spans": [
+            [
+              19,
+              23,
+              1
+            ],
+            [
+              35,
+              50,
+              2
+            ],
+            [
+              51,
+              55,
+              1
+            ],
+            [
+              68,
+              77,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 465,
+          "text": "        return { result: currentData[provider] };",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 466,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 467,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 468,
+          "text": "    const merged: AuthStorageData = { ...currentData, [provider]: next };",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 469,
+          "text": "    latestData = merged;",
+          "spans": []
+        },
+        {
+          "no": 470,
+          "text": "    written = next;",
+          "spans": []
+        },
+        {
+          "no": 471,
+          "text": "    return { result: next, next: JSON.stringify(merged, null, 2) };",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              33,
+              37,
+              3
+            ],
+            [
+              38,
+              47,
+              2
+            ],
+            [
+              56,
+              60,
+              3
+            ],
+            [
+              62,
+              63,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 472,
+          "text": "}, options);",
+          "spans": []
+        },
+        {
+          "no": 473,
+          "text": "this.updateReadState(latestData, revision);",
+          "spans": [
+            [
+              0,
+              4,
+              1
+            ],
+            [
+              5,
+              20,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_6ba8bf48df",
+          "symbol": "refreshStoredOAuthCredential",
+          "shard": "s_f",
+          "scent": "在跨进程互斥锁保护下执行单次旋转 OAuth 令牌刷新"
+        }
+      ]
+    }
+  }
+}

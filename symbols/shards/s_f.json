@@ -1,0 +1,757 @@
+{
+  "shard_id": "s_f",
+  "symbols": {
+    "sym_6ba8bf48df": {
+      "id": "sym_6ba8bf48df",
+      "symbol": "refreshStoredOAuthCredential",
+      "file": "packages/ai/src/auth/resolve.ts",
+      "start_line": 132,
+      "end_line": 146,
+      "highlight_lines": [
+        136,
+        138,
+        140
+      ],
+      "summary": "双重检查锁（Double-Checked Locking）刷新 OAuth Token：拿到文件锁后再次检查 needsRefresh(current)，若隔壁窗口已刷好新 Token 则直接复用返回！",
+      "deep_note": "单次旋转（Single-Use Refresh Token）协议下，并发发两次 refresh 请求会导致第二次触发重放攻击警报直接吊销整个登录态！且注意第 140 行实际刷新 HTTP 请求使用独立的 15s 超时而非调用方的取消信号，防止用户按 Esc 中断对话时把服务端已签发的新 Refresh Token 半途扔掉。",
+      "lines": [
+        {
+          "no": 132,
+          "text": "post = await credentials.modify(",
+          "spans": [
+            [
+              7,
+              12,
+              1
+            ],
+            [
+              25,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 133,
+          "text": "    providerId,",
+          "spans": []
+        },
+        {
+          "no": 134,
+          "text": "    async (current) => {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 135,
+          "text": "        signal.removeEventListener(\"abort\", cancelLockWait);",
+          "spans": [
+            [
+              15,
+              34,
+              2
+            ],
+            [
+              35,
+              42,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 136,
+          "text": "        signal.throwIfAborted();",
+          "spans": [
+            [
+              15,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 137,
+          "text": "        if (current?.type !== \"oauth\") return undefined; // logged out meanwhile",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              21,
+              25,
+              1
+            ],
+            [
+              30,
+              37,
+              4
+            ],
+            [
+              39,
+              45,
+              1
+            ],
+            [
+              46,
+              55,
+              3
+            ],
+            [
+              57,
+              80,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 138,
+          "text": "        if (!needsRefresh(current)) return undefined; // another process/request refreshed",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              13,
+              25,
+              2
+            ],
+            [
+              36,
+              42,
+              1
+            ],
+            [
+              43,
+              52,
+              3
+            ],
+            [
+              54,
+              90,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 139,
+          "text": "        try {",
+          "spans": [
+            [
+              8,
+              11,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 140,
+          "text": "            return await oauth.refresh(current, AbortSignal.timeout(DEFAULT_OAUTH_REFRESH_TIMEOUT_MS));",
+          "spans": [
+            [
+              12,
+              18,
+              1
+            ],
+            [
+              19,
+              24,
+              1
+            ],
+            [
+              31,
+              38,
+              2
+            ],
+            [
+              48,
+              59,
+              3
+            ],
+            [
+              60,
+              67,
+              2
+            ],
+            [
+              68,
+              100,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 141,
+          "text": "        } catch (error) {",
+          "spans": [
+            [
+              10,
+              15,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 142,
+          "text": "            throw new ModelsError(\"oauth\", `OAuth refresh failed for ${providerId}`, { cause: error });",
+          "spans": [
+            [
+              12,
+              17,
+              1
+            ],
+            [
+              18,
+              21,
+              1
+            ],
+            [
+              22,
+              33,
+              2
+            ],
+            [
+              34,
+              41,
+              4
+            ],
+            [
+              43,
+              83,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 143,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 144,
+          "text": "    },",
+          "spans": []
+        },
+        {
+          "no": 145,
+          "text": "    { signal: lockWait.signal },",
+          "spans": []
+        },
+        {
+          "no": 146,
+          "text": ");",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_4d7ed47213",
+          "symbol": "ModelRuntime.dispose",
+          "shard": "s_8",
+          "scent": "退出或切会话时等待已在途的刷新写盘彻底落定"
+        },
+        {
+          "to": "sym_782acaf70f",
+          "symbol": "resolveModelReference",
+          "shard": "s_8",
+          "scent": "凭证就绪后参与多厂商可用模型路由裁决"
+        }
+      ]
+    },
+    "sym_adcd7c100e": {
+      "id": "sym_adcd7c100e",
+      "symbol": "summarizeEvalObservations",
+      "file": "packages/evals/src/report.ts",
+      "start_line": 388,
+      "end_line": 403,
+      "highlight_lines": [
+        397,
+        398,
+        402
+      ],
+      "summary": "交叉平衡（AB/BA 顺序抵消波动）评测统计引擎：严格配对比较对照组与实验组，自动标记 `negative-delta`（负优化退化）、`flaky`（结果抖动）与饱和题，并同时输出准确率提升（`lift`）与 Token/耗时/美元成本增减净值！",
+      "deep_note": "如果一个新提示词让通过率涨了 1%，但每道题平均 Token 暴涨 400%、耗时慢了 3 倍，配对成本效益报告一眼就能帮架构师拍板取舍。",
+      "lines": [
+        {
+          "no": 388,
+          "text": "    evalSet,",
+          "spans": []
+        },
+        {
+          "no": 389,
+          "text": "    totalPairs,",
+          "spans": []
+        },
+        {
+          "no": 390,
+          "text": "    eligiblePairs: pairs.length,",
+          "spans": []
+        },
+        {
+          "no": 391,
+          "text": "    blockedPairs: blockedPairCount,",
+          "spans": []
+        },
+        {
+          "no": 392,
+          "text": "    controlPassRate,",
+          "spans": []
+        },
+        {
+          "no": 393,
+          "text": "    treatmentPassRate,",
+          "spans": []
+        },
+        {
+          "no": 394,
+          "text": "    lift:",
+          "spans": []
+        },
+        {
+          "no": 395,
+          "text": "        controlPassRate === null || treatmentPassRate === null",
+          "spans": [
+            [
+              28,
+              32,
+              3
+            ],
+            [
+              58,
+              62,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 396,
+          "text": "            ? null",
+          "spans": [
+            [
+              14,
+              18,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 397,
+          "text": "            : difference(treatmentPassRate, controlPassRate),",
+          "spans": [
+            [
+              14,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 398,
+          "text": "    flags: comparisonFlags(pairs, controlPassRate, treatmentPassRate),",
+          "spans": [
+            [
+              11,
+              26,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 399,
+          "text": "    totalTokens: summarizeMetric(pairs, ({ totalTokens }) => totalTokens),",
+          "spans": [
+            [
+              17,
+              32,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 400,
+          "text": "    toolCalls: summarizeMetric(pairs, ({ toolCalls }) => toolCalls),",
+          "spans": [
+            [
+              15,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 401,
+          "text": "    totalMs: summarizeMetric(pairs, ({ totalMs }) => totalMs),",
+          "spans": [
+            [
+              13,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 402,
+          "text": "    estimatedCostUsd: summarizeMetric(pairs, ({ estimatedCostUsd }) => estimatedCostUsd),",
+          "spans": [
+            [
+              22,
+              37,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 403,
+          "text": "};",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_b2bca3b20c",
+          "symbol": "calculateCost",
+          "shard": "s_b",
+          "scent": "精确量化每一次架构或提示词迭代的投入产出比 (ROI)"
+        }
+      ]
+    },
+    "sym_bc392d2b09": {
+      "id": "sym_bc392d2b09",
+      "symbol": "startVm (QuickJS WASM)",
+      "file": "packages/codemode/src/runtime/vm.ts",
+      "start_line": 170,
+      "end_line": 181,
+      "highlight_lines": [
+        170,
+        172,
+        176
+      ],
+      "summary": "在独立 Worker 线程内启动 `quickjs-wasi` WebAssembly 隔离沙箱：硬限 256MB 内存上限、最大调用栈深度与字节码中断检查器（`interruptHandler`），安全执行模型编写的多工具编排脚本！",
+      "deep_note": "比如『先查 20 个 Issue、过滤出带 bug 标签的、再逐个拉评论汇总』：传统 Tool Calling 要来回跑 21 轮 LLM 推理耗费 2 分钟；在 Codemode 沙箱里模型只需写一段 10 行 `for` 循环 JS 脚本，**1 轮推理在本地沙箱秒级跑完且中间海量原始 JSON 完全不进 LLM 上下文**！",
+      "lines": [
+        {
+          "no": 170,
+          "text": "const vm = await QuickJS.create({",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              11,
+              16,
+              1
+            ],
+            [
+              25,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 171,
+          "text": "    wasm: options.wasm,",
+          "spans": []
+        },
+        {
+          "no": 172,
+          "text": "    memoryLimit: data.memoryLimitBytes,",
+          "spans": []
+        },
+        {
+          "no": 173,
+          "text": "    // Without a guard, deep recursion overflows the wasm stack and traps instead of throwing a",
+          "spans": [
+            [
+              4,
+              95,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 174,
+          "text": "    // catchable RangeError.",
+          "spans": [
+            [
+              4,
+              28,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 175,
+          "text": "    maxStackSize,",
+          "spans": []
+        },
+        {
+          "no": 176,
+          "text": "    interruptHandler: options.shouldInterrupt,",
+          "spans": []
+        },
+        {
+          "no": 177,
+          "text": "    wasi: clock ? deterministicWasi(clock) : discardOutput,",
+          "spans": [
+            [
+              18,
+              35,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 178,
+          "text": "    ...(clock ? { timezoneOffset: 0, intrinsics: Intrinsics.ALL & ~Intrinsics.WEAK_REF } : {}),",
+          "spans": [
+            [
+              34,
+              35,
+              5
+            ],
+            [
+              60,
+              63,
+              3
+            ],
+            [
+              78,
+              86,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 179,
+          "text": "});",
+          "spans": []
+        },
+        {
+          "no": 180,
+          "text": "if (clock) clock.creating = false;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              28,
+              33,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 181,
+          "text": "let disposed = false;",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              15,
+              20,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_0ecd68f498",
+          "symbol": "getMcpToolExposure",
+          "shard": "s_0",
+          "scent": "在隔离沙箱内通过受控异步桥调用宿主机 MCP 与本地工具"
+        }
+      ]
+    },
+    "sym_bd49c5c99c": {
+      "id": "sym_bd49c5c99c",
+      "symbol": "createWriteToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/write.ts",
+      "start_line": 75,
+      "end_line": 88,
+      "highlight_lines": [
+        77,
+        81,
+        82
+      ],
+      "summary": "在路径互斥队列保护下自动递归创建父目录并写入完整文件；仅在 I/O 间隙轮询 `throwIfAborted()`，绝不在底层 `writeFile` 尚未返回时提前释放路径锁。",
+      "deep_note": "如果用外部 Promise.race 监听 abort 提前退锁，前一个还在内核飞行的磁盘写操作就会与下一个紧跟而来的写操作发生物理交错写花文件！",
+      "lines": [
+        {
+          "no": 75,
+          "text": "    throwIfAborted();",
+          "spans": [
+            [
+              4,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 76,
+          "text": "    // Create parent directories if needed.",
+          "spans": [
+            [
+              4,
+              43,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 77,
+          "text": "    await ops.mkdir(dir);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              14,
+              19,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 78,
+          "text": "    throwIfAborted();",
+          "spans": [
+            [
+              4,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 79,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 80,
+          "text": "    // Write the file contents.",
+          "spans": [
+            [
+              4,
+              31,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 81,
+          "text": "    await ops.writeFile(absolutePath, content);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              14,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 82,
+          "text": "    throwIfAborted();",
+          "spans": [
+            [
+              4,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 83,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 84,
+          "text": "    return {",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 85,
+          "text": "        content: [{ type: \"text\", text: `Successfully wrote to ${path}` }],",
+          "spans": [
+            [
+              20,
+              24,
+              1
+            ],
+            [
+              26,
+              32,
+              4
+            ],
+            [
+              40,
+              71,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 86,
+          "text": "        details: undefined,",
+          "spans": [
+            [
+              17,
+              26,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 87,
+          "text": "    };",
+          "spans": []
+        },
+        {
+          "no": 88,
+          "text": "});",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_66a332356e",
+          "symbol": "withFileMutationQueues",
+          "shard": "s_6",
+          "scent": "全程持有目标物理文件路径互斥锁直至 I/O 落定"
+        }
+      ]
+    }
+  }
+}

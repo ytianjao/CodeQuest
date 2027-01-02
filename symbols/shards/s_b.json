@@ -1,0 +1,1237 @@
+{
+  "shard_id": "s_b",
+  "symbols": {
+    "sym_070b205a84": {
+      "id": "sym_070b205a84",
+      "symbol": "runRpcMode",
+      "file": "packages/coding-agent/src/modes/rpc/rpc-mode.ts",
+      "start_line": 414,
+      "end_line": 428,
+      "highlight_lines": [
+        416,
+        422,
+        427
+      ],
+      "summary": "面向桌面 GUI、IDE 插件与远程守护进程的双向 stdio JSONL RPC 引擎：通过 `preflightResult` 立即确认指令入队，同时全双工异步流式推送推理事件与权限弹窗回调。",
+      "deep_note": "用 `activeCommands` 精确追踪在途异步指令，确保扩展请求的 `ctx.shutdown()` 在当前任务流安全排空后优雅退出（PR #11746）。",
+      "lines": [
+        {
+          "no": 414,
+          "text": "activeCommands++;",
+          "spans": []
+        },
+        {
+          "no": 415,
+          "text": "void session",
+          "spans": [
+            [
+              0,
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 416,
+          "text": "    .prompt(command.message, {",
+          "spans": [
+            [
+              5,
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 417,
+          "text": "        images: command.images,",
+          "spans": []
+        },
+        {
+          "no": 418,
+          "text": "        streamingBehavior: command.streamingBehavior,",
+          "spans": []
+        },
+        {
+          "no": 419,
+          "text": "        source: \"rpc\",",
+          "spans": [
+            [
+              16,
+              21,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 420,
+          "text": "        preflightResult: (disposition) => {",
+          "spans": []
+        },
+        {
+          "no": 421,
+          "text": "            preflightSucceeded = true;",
+          "spans": [
+            [
+              33,
+              37,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 422,
+          "text": "            output(success(id, \"prompt\", { disposition }));",
+          "spans": [
+            [
+              12,
+              18,
+              2
+            ],
+            [
+              19,
+              26,
+              2
+            ],
+            [
+              31,
+              39,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 423,
+          "text": "        },",
+          "spans": []
+        },
+        {
+          "no": 424,
+          "text": "    })",
+          "spans": []
+        },
+        {
+          "no": 425,
+          "text": "    .catch((e) => {",
+          "spans": [
+            [
+              5,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 426,
+          "text": "        if (!preflightSucceeded) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 427,
+          "text": "            output(error(id, \"prompt\", e.message));",
+          "spans": [
+            [
+              12,
+              18,
+              2
+            ],
+            [
+              19,
+              24,
+              2
+            ],
+            [
+              29,
+              37,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 428,
+          "text": "        }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_af1c9103ba",
+          "symbol": "TaskScheduler.open",
+          "shard": "s_c",
+          "scent": "进一步升级至进程崩溃可断点续跑的 Durable 持久化运行时"
+        }
+      ]
+    },
+    "sym_33219f7860": {
+      "id": "sym_33219f7860",
+      "symbol": "createLsToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/ls.ts",
+      "start_line": 128,
+      "end_line": 142,
+      "highlight_lines": [
+        128,
+        137,
+        142
+      ],
+      "summary": "大小写无关稳定排序并显式为子目录附加 `/` 后缀，严格将 `stat` 系统调用限制在 `effectiveLimit`（500 项）以内，遇到含十万文件的 `node_modules` 或数据目录也瞬时返回。",
+      "deep_note": "对无权限或失效软链的 `stat` 异常做单条容错跳过，避免目录里躺着一个坏软链就炸掉整次列目录调用。",
+      "lines": [
+        {
+          "no": 128,
+          "text": "if (results.length >= effectiveLimit) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 129,
+          "text": "    entryLimitReached = true;",
+          "spans": [
+            [
+              24,
+              28,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 130,
+          "text": "    break;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 131,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 132,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 133,
+          "text": "const fullPath = nodePath.join(dirPath, entry);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              26,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 134,
+          "text": "let suffix = \"\";",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              13,
+              15,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 135,
+          "text": "try {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 136,
+          "text": "    const entryStat = await ops.stat(fullPath);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              22,
+              27,
+              1
+            ],
+            [
+              32,
+              36,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 137,
+          "text": "    if (entryStat.isDirectory()) suffix = \"/\";",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              18,
+              29,
+              2
+            ],
+            [
+              42,
+              45,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 138,
+          "text": "} catch {",
+          "spans": [
+            [
+              2,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 139,
+          "text": "    // Skip entries we cannot stat.",
+          "spans": [
+            [
+              4,
+              35,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 140,
+          "text": "    continue;",
+          "spans": [
+            [
+              4,
+              12,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 141,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 142,
+          "text": "results.push(entry + suffix);",
+          "spans": [
+            [
+              8,
+              12,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_8ad4a1808b",
+          "symbol": "variants (path-utils)",
+          "shard": "s_b",
+          "scent": "共享跨平台 Unicode 路径归一化解析器"
+        }
+      ]
+    },
+    "sym_4090a68547": {
+      "id": "sym_4090a68547",
+      "symbol": "createTypedMetrics",
+      "file": "packages/telemetry/src/metrics.ts",
+      "start_line": 129,
+      "end_line": 144,
+      "highlight_lines": [
+        136,
+        138,
+        141
+      ],
+      "summary": "`pi-telemetry` 零厂商绑定的编译期强类型指标门面：核心业务包对沉重的 OpenTelemetry SDK **零依赖**，用 TypeScript 类型体操在编译期直接拦截重名指标（`DuplicateMetricNames`）与非法标签属性！",
+      "deep_note": "CLI 默认挂载零开销 `noop` 实现保持毫秒级冷启动；企业服务端部署时只需在入口注入真实 OTel 适配器即可无缝输出全链路 Span 与直方图。",
+      "lines": [
+        {
+          "no": 129,
+          "text": "export function createTypedMetrics<const Schemas extends MetricSchemas>(",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              15,
+              1
+            ],
+            [
+              35,
+              40,
+              1
+            ],
+            [
+              49,
+              56,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 130,
+          "text": "    metrics: TelemetryMetrics,",
+          "spans": []
+        },
+        {
+          "no": 131,
+          "text": "    schemas: Schemas &",
+          "spans": []
+        },
+        {
+          "no": 132,
+          "text": "        ([DuplicateMetricNames<Schemas>] extends [never]",
+          "spans": [
+            [
+              41,
+              48,
+              1
+            ],
+            [
+              50,
+              55,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 133,
+          "text": "            ? unknown",
+          "spans": [
+            [
+              14,
+              21,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 134,
+          "text": "            : { readonly \"duplicate telemetry metric names\": DuplicateMetricNames<Schemas> }),",
+          "spans": [
+            [
+              16,
+              24,
+              1
+            ],
+            [
+              25,
+              59,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 135,
+          "text": "): TypedTelemetryMetrics<Schemas> {",
+          "spans": []
+        },
+        {
+          "no": 136,
+          "text": "    const definitions = new Map<string, TelemetryMetricDefinition>();",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              24,
+              27,
+              1
+            ],
+            [
+              28,
+              31,
+              3
+            ],
+            [
+              32,
+              38,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 137,
+          "text": "    for (const schema of schemas) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              14,
+              1
+            ],
+            [
+              22,
+              24,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 138,
+          "text": "        for (const [name, definition] of Object.entries(schema.metrics ?? {})) definitions.set(name, definition);",
+          "spans": [
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              13,
+              18,
+              1
+            ],
+            [
+              38,
+              40,
+              1
+            ],
+            [
+              48,
+              55,
+              2
+            ],
+            [
+              91,
+              94,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 139,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 140,
+          "text": "    return {",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 141,
+          "text": "        counter: (name: string) => metrics.counter(name, definitions.get(name)),",
+          "spans": [
+            [
+              24,
+              30,
+              3
+            ],
+            [
+              43,
+              50,
+              2
+            ],
+            [
+              69,
+              72,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 142,
+          "text": "        upDownCounter: (name: string) => metrics.upDownCounter(name, definitions.get(name)),",
+          "spans": [
+            [
+              30,
+              36,
+              3
+            ],
+            [
+              49,
+              62,
+              2
+            ],
+            [
+              81,
+              84,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 143,
+          "text": "        histogram: (name: string) => metrics.histogram(name, definitions.get(name)),",
+          "spans": [
+            [
+              26,
+              32,
+              3
+            ],
+            [
+              45,
+              54,
+              2
+            ],
+            [
+              73,
+              76,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 144,
+          "text": "    } as unknown as TypedTelemetryMetrics<Schemas>;",
+          "spans": [
+            [
+              9,
+              16,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_adcd7c100e",
+          "symbol": "summarizeEvalObservations",
+          "shard": "s_f",
+          "scent": "与离线基准评测报告对齐延迟、Token 与成本分布指标"
+        }
+      ]
+    },
+    "sym_8ad4a1808b": {
+      "id": "sym_8ad4a1808b",
+      "symbol": "variants (path-utils)",
+      "file": "packages/coding-agent/src/core/tools/path-utils.ts",
+      "start_line": 97,
+      "end_line": 106,
+      "highlight_lines": [
+        98,
+        101,
+        103
+      ],
+      "summary": "极其贴心的路径容错细节：自动尝试 macOS 文件系统的 NFD Unicode 分解编码、弯引号以及 macOS 截屏文件名里肉眼看不出的窄不换行空格（`\\u202F`）！",
+      "deep_note": "macOS 截屏默认文件名 `Screenshot ... at 10.00.00\\u202FAM.png` 被大模型手敲成普通空格 ` AM.png` 时，普通 Agent 全报 ENOENT 找不到文件，而 `pi` 一次丝滑命中！",
+      "lines": [
+        {
+          "no": 97,
+          "text": "function variants(filePath: string): string[] {",
+          "spans": [
+            [
+              0,
+              8,
+              1
+            ],
+            [
+              9,
+              17,
+              2
+            ],
+            [
+              28,
+              34,
+              3
+            ],
+            [
+              37,
+              43,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 98,
+          "text": "    const decomposed = filePath.normalize(\"NFD\");",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              32,
+              41,
+              2
+            ],
+            [
+              42,
+              47,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 99,
+          "text": "    return [",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 100,
+          "text": "        filePath,",
+          "spans": []
+        },
+        {
+          "no": 101,
+          "text": "        filePath.replace(/ (AM|PM)\\./gi, `${NARROW_NO_BREAK_SPACE}$1.`),",
+          "spans": [
+            [
+              17,
+              24,
+              2
+            ],
+            [
+              28,
+              30,
+              3
+            ],
+            [
+              31,
+              33,
+              3
+            ],
+            [
+              41,
+              70,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 102,
+          "text": "        decomposed,",
+          "spans": []
+        },
+        {
+          "no": 103,
+          "text": "        filePath.replace(/'/g, \"\\u2019\"),",
+          "spans": [
+            [
+              17,
+              24,
+              2
+            ],
+            [
+              26,
+              41,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 104,
+          "text": "        decomposed.replace(/'/g, \"\\u2019\"),",
+          "spans": [
+            [
+              19,
+              26,
+              2
+            ],
+            [
+              28,
+              43,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 105,
+          "text": "    ];",
+          "spans": []
+        },
+        {
+          "no": 106,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_d5a4af46a7",
+          "symbol": "readLocalFileChunks",
+          "shard": "s_8",
+          "scent": "为所有文件读写工具提供跨操作系统编码容错"
+        }
+      ]
+    },
+    "sym_b2bca3b20c": {
+      "id": "sym_b2bca3b20c",
+      "symbol": "calculateCost",
+      "file": "packages/ai/src/models.ts",
+      "start_line": 1348,
+      "end_line": 1362,
+      "highlight_lines": [
+        1349,
+        1356,
+        1358
+      ],
+      "summary": "毫厘不差的多维大模型账单引擎：同时处理超长上下文阶梯涨价（如 `>200K` 翻倍档）、区分 5 分钟 `cacheWrite`（`1.25x`）与 1 小时 `cacheWrite1h`（`2x`）、以及推理与多模态图像输出独立计价。",
+      "deep_note": "很多开源套壳工具只按 `input + output` 粗算价格，跟真实账单能差出 5~10 倍；精细到每一种缓存写入档位才能支撑真实的成本优化决策。",
+      "lines": [
+        {
+          "no": 1348,
+          "text": "    // Anthropic charges 2x base input for 1h cache writes.",
+          "spans": [
+            [
+              4,
+              59,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1349,
+          "text": "    const longWrite = usage.cacheWrite1h ?? 0;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              44,
+              45,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1350,
+          "text": "    const shortWrite = usage.cacheWrite - longWrite;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1351,
+          "text": "    // Image models price image tokens at `imageOutput` and the rest of output at `output`. Without the",
+          "spans": [
+            [
+              4,
+              103,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1352,
+          "text": "    // provider's split, all output counts as image tokens: the image price never undercharges.",
+          "spans": [
+            [
+              4,
+              95,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1353,
+          "text": "    const imageRate = model.cost.imageOutput;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1354,
+          "text": "    const imageTokens = imageRate === undefined ? 0 : Math.min(usage.output, usage.imageOutput ?? usage.output);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              38,
+              47,
+              3
+            ],
+            [
+              50,
+              51,
+              5
+            ],
+            [
+              59,
+              62,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1355,
+          "text": "    usage.cost.input = (rates.input / 1000000) * usage.input;",
+          "spans": [
+            [
+              38,
+              45,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1356,
+          "text": "    usage.cost.output = (rates.output * (usage.output - imageTokens) + (imageRate ?? 0) * imageTokens) / 1000000;",
+          "spans": [
+            [
+              85,
+              86,
+              5
+            ],
+            [
+              105,
+              112,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1357,
+          "text": "    usage.cost.cacheRead = (rates.cacheRead / 1000000) * usage.cacheRead;",
+          "spans": [
+            [
+              46,
+              53,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1358,
+          "text": "    usage.cost.cacheWrite = (rates.cacheWrite * shortWrite + rates.input * 2 * longWrite) / 1000000;",
+          "spans": [
+            [
+              75,
+              76,
+              5
+            ],
+            [
+              92,
+              99,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 1359,
+          "text": "    usage.cost.total = usage.cost.input + usage.cost.output + usage.cost.cacheRead + usage.cost.cacheWrite;",
+          "spans": []
+        },
+        {
+          "no": 1360,
+          "text": "    usage.cost.totalFromProvider = false;",
+          "spans": [
+            [
+              35,
+              40,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1361,
+          "text": "    return usage.cost;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1362,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_aa3f046b8f",
+          "symbol": "combineUsage",
+          "shard": "s_7",
+          "scent": "汇总主循环、子智能体、Codemode 与保活心跳的全口径开销"
+        },
+        {
+          "to": "sym_afd8579579",
+          "symbol": "detectMiss (Cache Forensics)",
+          "shard": "s_1",
+          "scent": "对比理想缓存读单价算出缓存意外击穿多花的冤枉钱"
+        }
+      ]
+    },
+    "sym_c806624213": {
+      "id": "sym_c806624213",
+      "symbol": "runSingleAgent",
+      "file": "packages/coding-agent/examples/extensions/subagent/index.ts",
+      "start_line": 488,
+      "end_line": 502,
+      "highlight_lines": [
+        490,
+        493,
+        498
+      ],
+      "summary": "派生隔离的子智能体进程（`pi --mode json -p --no-session`）：支持单任务、并发扇出（`MAX_CONCURRENCY = 4`）与链式流水线，仅将子 Agent 最终提炼结论带回主会话！",
+      "deep_note": "主 Agent 查 40 个文件会产生 10 万 Token 搜索噪音污染主窗口；委派给独立子进程跑完即焚，主上下文只收 500 字精华报告，且中止时遵循 SIGTERM -> 5s SIGKILL 二段式回收。",
+      "lines": [
+        {
+          "no": 488,
+          "text": "const abortProcess = () => {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 489,
+          "text": "    if (closed || exited || proc.exitCode !== null || proc.signalCode !== null) return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              46,
+              50,
+              3
+            ],
+            [
+              74,
+              78,
+              3
+            ],
+            [
+              80,
+              86,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 490,
+          "text": "    if (!proc.kill(\"SIGTERM\")) return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              14,
+              18,
+              2
+            ],
+            [
+              19,
+              28,
+              4
+            ],
+            [
+              31,
+              37,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 491,
+          "text": "    wasAborted = true;",
+          "spans": [
+            [
+              17,
+              21,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 492,
+          "text": "    killTimer = setTimeout(() => {",
+          "spans": [
+            [
+              16,
+              26,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 493,
+          "text": "        if (!closed && !exited) proc.kill(\"SIGKILL\");",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              37,
+              41,
+              2
+            ],
+            [
+              42,
+              51,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 494,
+          "text": "    }, 5000);",
+          "spans": [
+            [
+              7,
+              11,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 495,
+          "text": "};",
+          "spans": []
+        },
+        {
+          "no": 496,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 497,
+          "text": "try {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 498,
+          "text": "    proc = spawn(invocation.command, invocation.args, {",
+          "spans": [
+            [
+              11,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 499,
+          "text": "        cwd: effectiveCwd,",
+          "spans": []
+        },
+        {
+          "no": 500,
+          "text": "        shell: false,",
+          "spans": [
+            [
+              15,
+              20,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 501,
+          "text": "        stdio: [\"ignore\", \"pipe\", \"pipe\"],",
+          "spans": [
+            [
+              16,
+              24,
+              4
+            ],
+            [
+              26,
+              32,
+              4
+            ],
+            [
+              34,
+              40,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 502,
+          "text": "    });",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ff7492739c",
+          "symbol": "togglePlanMode",
+          "shard": "s_1",
+          "scent": "与只读架构规划模式配合实现『先并行调研对齐方案，再动手改码』"
+        }
+      ]
+    }
+  }
+}

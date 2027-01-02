@@ -1,0 +1,276 @@
+{
+  "shard_id": "s_5",
+  "symbols": {
+    "sym_aa6a185900": {
+      "id": "sym_aa6a185900",
+      "symbol": "TuiMainScreen.doRender",
+      "file": "packages/tui/src/tui-main-screen.ts",
+      "start_line": 554,
+      "end_line": 569,
+      "highlight_lines": [
+        555,
+        558,
+        566
+      ],
+      "summary": "零闪烁终端差分渲染核心：用 DEC 同步输出帧序列 `\\x1b[?2026h` 包裹整帧，仅重绘 `[firstChanged..lastChanged]` 变动行区间。",
+      "deep_note": "终端模拟器收到 `?2026h` 后在后台帧缓冲执行所有擦行与光标跳转，收到 `?2026l` 瞬间垂直同步原子上屏，彻底根除高频 Token 流式刷新时的输入框跳动与闪屏。",
+      "lines": [
+        {
+          "no": 554,
+          "text": "const output = new BoundedTerminalWriter((data) => this.terminal.write(data));",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              15,
+              18,
+              1
+            ],
+            [
+              19,
+              40,
+              2
+            ],
+            [
+              51,
+              55,
+              1
+            ],
+            [
+              65,
+              70,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 555,
+          "text": "output.append(\"\\x1b[?2026h\"); // Begin synchronized output",
+          "spans": [
+            [
+              7,
+              13,
+              2
+            ],
+            [
+              14,
+              27,
+              4
+            ],
+            [
+              30,
+              58,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 556,
+          "text": "output.append(this.deleteChangedKittyImages(firstChanged, lastChanged));",
+          "spans": [
+            [
+              7,
+              13,
+              2
+            ],
+            [
+              14,
+              18,
+              1
+            ],
+            [
+              19,
+              43,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 557,
+          "text": "const prevViewportBottom = prevViewportTop + height - 1;",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              54,
+              55,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 558,
+          "text": "const moveTargetRow = appendStart ? firstChanged - 1 : firstChanged;",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              51,
+              52,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 559,
+          "text": "if (moveTargetRow > prevViewportBottom) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 560,
+          "text": "    const currentScreenRow = Math.max(0, Math.min(height - 1, hardwareCursorRow - prevViewportTop));",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              34,
+              37,
+              2
+            ],
+            [
+              38,
+              39,
+              5
+            ],
+            [
+              46,
+              49,
+              2
+            ],
+            [
+              59,
+              60,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 561,
+          "text": "    const moveToBottom = height - 1 - currentScreenRow;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              34,
+              35,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 562,
+          "text": "    if (moveToBottom > 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              23,
+              24,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 563,
+          "text": "        output.append(`\\x1b[${moveToBottom}B`);",
+          "spans": [
+            [
+              15,
+              21,
+              2
+            ],
+            [
+              22,
+              45,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 564,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 565,
+          "text": "    const scroll = moveTargetRow - prevViewportBottom;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 566,
+          "text": "    output.append(\"\\r\\n\".repeat(scroll));",
+          "spans": [
+            [
+              11,
+              17,
+              2
+            ],
+            [
+              18,
+              24,
+              4
+            ],
+            [
+              25,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 567,
+          "text": "    prevViewportTop += scroll;",
+          "spans": []
+        },
+        {
+          "no": 568,
+          "text": "    viewportTop += scroll;",
+          "spans": []
+        },
+        {
+          "no": 569,
+          "text": "    hardwareCursorRow = moveTargetRow;",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_4dc6c464cb",
+          "symbol": "segmentGraphemes",
+          "shard": "s_2",
+          "scent": "计算含 ANSI 转义码、汉字与 Emoji 行的精确终端列宽"
+        }
+      ]
+    }
+  }
+}

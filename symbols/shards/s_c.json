@@ -1,0 +1,2083 @@
+{
+  "shard_id": "s_c",
+  "symbols": {
+    "sym_1c3beb09d2": {
+      "id": "sym_1c3beb09d2",
+      "symbol": "dockerArgs",
+      "file": "packages/evals/src/docker.ts",
+      "start_line": 109,
+      "end_line": 124,
+      "highlight_lines": [
+        110,
+        121,
+        122
+      ],
+      "summary": "`pi-evals` 可重现评测容器编排：以 `docker run --rm --read-only` 只读根文件系统启动洁净环境，仅将 `/tmp` 挂载为内存 `tmpfs`，确保每次跑分 100% 零宿主机状态污染。",
+      "deep_note": "评测智能体最怕上一轮测试留下的缓存文件或全局包污染下一轮结果；只读镜像 + 一次性容器保证了严格的科学对照实验。",
+      "lines": [
+        {
+          "no": 109,
+          "text": "        ...environment(\"PI_EVAL_RUNS_PER_VARIANT\", String(context.runsPerVariant)),",
+          "spans": [
+            [
+              11,
+              22,
+              2
+            ],
+            [
+              23,
+              49,
+              4
+            ],
+            [
+              51,
+              57,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 110,
+          "text": "        ...environment(\"PI_EVAL_SANDBOX_UID\", \"65532\"),",
+          "spans": [
+            [
+              11,
+              22,
+              2
+            ],
+            [
+              23,
+              44,
+              4
+            ],
+            [
+              46,
+              53,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 111,
+          "text": "        ...environment(\"PI_EVAL_SANDBOX_GID\", \"65532\"),",
+          "spans": [
+            [
+              11,
+              22,
+              2
+            ],
+            [
+              23,
+              44,
+              4
+            ],
+            [
+              46,
+              53,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 112,
+          "text": "        ...environment(\"PI_PROVIDER\", context.provider),",
+          "spans": [
+            [
+              11,
+              22,
+              2
+            ],
+            [
+              23,
+              36,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 113,
+          "text": "        ...environment(\"PI_MODEL\", context.model),",
+          "spans": [
+            [
+              11,
+              22,
+              2
+            ],
+            [
+              23,
+              33,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 114,
+          "text": "    ];",
+          "spans": []
+        },
+        {
+          "no": 115,
+          "text": "    if (typeof process.getuid === \"function\" && typeof process.getgid === \"function\") {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              34,
+              44,
+              4
+            ],
+            [
+              48,
+              54,
+              1
+            ],
+            [
+              74,
+              84,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 116,
+          "text": "        args.push(",
+          "spans": [
+            [
+              13,
+              17,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 117,
+          "text": "            ...environment(\"PI_EVAL_ARTIFACT_UID\", String(process.getuid())),",
+          "spans": [
+            [
+              15,
+              26,
+              2
+            ],
+            [
+              27,
+              49,
+              4
+            ],
+            [
+              51,
+              57,
+              2
+            ],
+            [
+              66,
+              72,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 118,
+          "text": "            ...environment(\"PI_EVAL_ARTIFACT_GID\", String(process.getgid())),",
+          "spans": [
+            [
+              15,
+              26,
+              2
+            ],
+            [
+              27,
+              49,
+              4
+            ],
+            [
+              51,
+              57,
+              2
+            ],
+            [
+              66,
+              72,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 119,
+          "text": "        );",
+          "spans": []
+        },
+        {
+          "no": 120,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 121,
+          "text": "    args.push(\"--mount\", `type=bind,source=${context.authPath},target=/run/pi-eval-secrets/auth.json,readonly`);",
+          "spans": [
+            [
+              9,
+              13,
+              2
+            ],
+            [
+              14,
+              23,
+              4
+            ],
+            [
+              25,
+              110,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 122,
+          "text": "    args.push(context.images[variant].name, ...entrypointArgs);",
+          "spans": [
+            [
+              9,
+              13,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 123,
+          "text": "    return args;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 124,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_a6419d960b",
+          "symbol": "enterToolSandbox",
+          "shard": "s_0",
+          "scent": "容器启动加载完密钥后立即执行防作弊权限剥夺"
+        }
+      ]
+    },
+    "sym_2b030e3960": {
+      "id": "sym_2b030e3960",
+      "symbol": "CacheWarmer.refresh",
+      "file": "packages/coding-agent/src/core/cache-warmer.ts",
+      "start_line": 259,
+      "end_line": 273,
+      "highlight_lines": [
+        260,
+        261,
+        265
+      ],
+      "summary": "当用户阅读代码思考停顿快满 5 分钟（Anthropic KV 缓存 TTL 临界点）且当前长上下文重建缓存成本高昂时，后台发送 1-token 极轻心跳续期缓存！",
+      "deep_note": "15 万 Token 上下文一旦过了 5 分钟冷掉，下一句提问就要重交全价输入费并多等几秒预填充；花 1 个输出 Token 续命能直接省下 90% 成本！",
+      "lines": [
+        {
+          "no": 259,
+          "text": "try {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 260,
+          "text": "    const message = await this.models",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              20,
+              25,
+              1
+            ],
+            [
+              26,
+              30,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 261,
+          "text": "        .streamSimple(run.model, run.context, getCacheWarmingRequestOptions(run.options, run.controller.signal))",
+          "spans": [
+            [
+              9,
+              21,
+              2
+            ],
+            [
+              46,
+              75,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 262,
+          "text": "        .result();",
+          "spans": [
+            [
+              9,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 263,
+          "text": "    if (!this.validateRun(run)) return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              9,
+              13,
+              1
+            ],
+            [
+              14,
+              25,
+              2
+            ],
+            [
+              32,
+              38,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 264,
+          "text": "    if (message.stopReason !== \"error\" && message.stopReason !== \"aborted\") {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              31,
+              38,
+              4
+            ],
+            [
+              65,
+              74,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 265,
+          "text": "        const entry = this.sessionManager.appendUsage(",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              22,
+              26,
+              1
+            ],
+            [
+              42,
+              53,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 266,
+          "text": "            \"cache_warm\",",
+          "spans": [
+            [
+              12,
+              24,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 267,
+          "text": "            message.provider,",
+          "spans": []
+        },
+        {
+          "no": 268,
+          "text": "            message.responseModel ?? message.model,",
+          "spans": []
+        },
+        {
+          "no": 269,
+          "text": "            message.usage,",
+          "spans": []
+        },
+        {
+          "no": 270,
+          "text": "            extensionOverride ? \"extension override\" : undefined,",
+          "spans": [
+            [
+              32,
+              52,
+              4
+            ],
+            [
+              55,
+              64,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 271,
+          "text": "        );",
+          "spans": []
+        },
+        {
+          "no": 272,
+          "text": "        this.onWarmed?.(entry);",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 273,
+          "text": "    }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ebd653e225",
+          "symbol": "stream (anthropic-messages)",
+          "shard": "s_3",
+          "scent": "复用完全一致的上下文前缀触发服务端缓存续期"
+        }
+      ]
+    },
+    "sym_2b06df0c9f": {
+      "id": "sym_2b06df0c9f",
+      "symbol": "buildSystemPromptSections",
+      "file": "packages/coding-agent/src/core/system-prompt.ts",
+      "start_line": 202,
+      "end_line": 213,
+      "highlight_lines": [
+        208,
+        210,
+        212
+      ],
+      "summary": "把 tools、rules、project_context、skills、cwd 等模块各自封装进确定性顺序的 XML 边界标签中，支撑会话中途最小化增量补丁而不打碎整段 Prompt Cache。",
+      "deep_note": "用清晰闭合的 `<project_context>...</project_context>` XML 标签隔离外部仓库文档与系统级核心规则，还能有效降低仓库文档里夹带 Prompt Injection 越权覆盖系统指令的风险。",
+      "lines": [
+        {
+          "no": 202,
+          "text": "    if (model) promptSections.model = renderModel(model);",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              38,
+              49,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 203,
+          "text": "    promptSections.cwd = cwd.replace(/\\\\/g, \"/\");",
+          "spans": [
+            [
+              29,
+              36,
+              2
+            ],
+            [
+              44,
+              47,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 204,
+          "text": "    for (const [name, content] of Object.entries(customSections)) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              14,
+              1
+            ],
+            [
+              31,
+              33,
+              1
+            ],
+            [
+              41,
+              48,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 205,
+          "text": "        if (content) promptSections[name] = content;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 206,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 207,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 208,
+          "text": "    const sections: SystemPromptSections = { preamble: promptSections.preamble };",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 209,
+          "text": "    for (const [name, content] of Object.entries(promptSections)) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              14,
+              1
+            ],
+            [
+              31,
+              33,
+              1
+            ],
+            [
+              41,
+              48,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 210,
+          "text": "        if (name !== \"preamble\") sections[name] = `<${name}>\\n${content}\\n</${name}>`;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              21,
+              31,
+              4
+            ],
+            [
+              50,
+              85,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 211,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 212,
+          "text": "    return sections;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 213,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_fdbf1aa25c",
+          "symbol": "formatSkillsForPrompt",
+          "shard": "s_1",
+          "scent": "在 <skills> 分区内仅渲染轻量技能目录索引"
+        },
+        {
+          "to": "sym_2b030e3960",
+          "symbol": "CacheWarmer.refresh",
+          "shard": "s_c",
+          "scent": "稳定不变的系统提示词前缀交由保活器维持厂商 KV 缓存热度"
+        }
+      ]
+    },
+    "sym_42b2d79acc": {
+      "id": "sym_42b2d79acc",
+      "symbol": "cycleFrom (Hot-Reload)",
+      "file": "packages/chord/src/host/reload-cycle.ts",
+      "start_line": 81,
+      "end_line": 96,
+      "highlight_lines": [
+        85,
+        89,
+        96
+      ],
+      "summary": "零停机插件热重载（*『旧任务在旧代码上跑完，新请求进新代码』*）的死锁环检测器：沿 `waitEdges()` 有向图实时追踪排空等待链，一旦发现旧任期任务与正在重启的新对象形成环路依赖，立即抛 `reload_cycle` 破死锁！",
+      "deep_note": "热更新最怕『旧实例等 B 重启完才肯退出，而 B 又在等旧实例释放资源』的哲学家进餐死锁；显式等待图环检测让热重载永不挂死。",
+      "lines": [
+        {
+          "no": 81,
+          "text": "function cycleFrom(start: ChordObject, contract: Contract, chain: ReadonlySet<OldWorkSource>): string[] | undefined {",
+          "spans": [
+            [
+              0,
+              8,
+              1
+            ],
+            [
+              9,
+              18,
+              2
+            ],
+            [
+              95,
+              101,
+              3
+            ],
+            [
+              106,
+              115,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 82,
+          "text": "    if (start.oldServes(contract.version, contract.fingerprint)) return undefined;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              14,
+              23,
+              2
+            ],
+            [
+              65,
+              71,
+              1
+            ],
+            [
+              72,
+              81,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 83,
+          "text": "    const visited = new Set<ChordObject>([start]);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              20,
+              23,
+              1
+            ],
+            [
+              24,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 84,
+          "text": "    const walk = (object: ChordObject): string[] | undefined => {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              40,
+              46,
+              3
+            ],
+            [
+              51,
+              60,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 85,
+          "text": "        for (const next of object.waitEdges()) {",
+          "spans": [
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              13,
+              18,
+              1
+            ],
+            [
+              24,
+              26,
+              1
+            ],
+            [
+              34,
+              43,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 86,
+          "text": "            if (visited.has(next)) continue;",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              24,
+              27,
+              2
+            ],
+            [
+              35,
+              43,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 87,
+          "text": "            visited.add(next);",
+          "spans": [
+            [
+              20,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 88,
+          "text": "            const old = next.openOldAttempt;",
+          "spans": [
+            [
+              12,
+              17,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 89,
+          "text": "            if (old !== undefined && chain.has(old)) return [next.label];",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              24,
+              33,
+              3
+            ],
+            [
+              43,
+              46,
+              2
+            ],
+            [
+              53,
+              59,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 90,
+          "text": "            const rest = walk(next);",
+          "spans": [
+            [
+              12,
+              17,
+              1
+            ],
+            [
+              25,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 91,
+          "text": "            if (rest !== undefined) return [next.label, ...rest];",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              25,
+              34,
+              3
+            ],
+            [
+              36,
+              42,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 92,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 93,
+          "text": "        return undefined;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              24,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 94,
+          "text": "    };",
+          "spans": []
+        },
+        {
+          "no": 95,
+          "text": "    const rest = walk(start);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              17,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 96,
+          "text": "    return rest === undefined ? undefined : [start.label, ...rest];",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              20,
+              29,
+              3
+            ],
+            [
+              32,
+              41,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_34b6bd2ad9",
+          "symbol": "Job.seal",
+          "shard": "s_0",
+          "scent": "配合任期封口机制优雅排空并交接后台长任务"
+        }
+      ]
+    },
+    "sym_4c9cab97c8": {
+      "id": "sym_4c9cab97c8",
+      "symbol": "sshConnectionFor",
+      "file": "packages/env/src/ssh.ts",
+      "start_line": 683,
+      "end_line": 698,
+      "highlight_lines": [
+        685,
+        691,
+        696
+      ],
+      "summary": "零预装连接远端云开发机：以硬化参数（`BatchMode=yes` 禁交互阻塞、`ClearAllForwardings=yes`）建立 SSH，自动探测远端 OS/CPU 架构、校验 SHA-256 并按需原子上传静态编译的 `pi-env` 守护进程！",
+      "deep_note": "如果 SSH 没加 `BatchMode=yes`，一旦遇到未知 HostKey 或需要输密码，后台 `ssh` 进程就会偷偷抢占终端 tty 弹出密码提示把全屏 TUI 界面彻底涂花卡死（PR `#13081 / #13082`）！",
+      "lines": [
+        {
+          "no": 683,
+          "text": "command: async (signal) => {",
+          "spans": [
+            [
+              9,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 684,
+          "text": "    if (state.remote === undefined) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              25,
+              34,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 685,
+          "text": "        const remote = await detectPlatform(options, signal);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              23,
+              28,
+              1
+            ],
+            [
+              29,
+              43,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 686,
+          "text": "        for (const warning of remote.warnings) options.onLog?.(`${warning}\\n`);",
+          "spans": [
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              13,
+              18,
+              1
+            ],
+            [
+              27,
+              29,
+              1
+            ],
+            [
+              63,
+              77,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 687,
+          "text": "        state.remote = remote;",
+          "spans": []
+        },
+        {
+          "no": 688,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 689,
+          "text": "    // A deployment that just verified the binary counts for the first start.",
+          "spans": [
+            [
+              4,
+              77,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 690,
+          "text": "    const file =",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 691,
+          "text": "        state.verified ?? (await deployDaemon(options, state.remote, binaryFor(options, state.remote), signal));",
+          "spans": [
+            [
+              27,
+              32,
+              1
+            ],
+            [
+              33,
+              45,
+              2
+            ],
+            [
+              69,
+              78,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 692,
+          "text": "    state.verified = undefined;",
+          "spans": [
+            [
+              21,
+              30,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 693,
+          "text": "    return [",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 694,
+          "text": "        options.ssh ?? \"ssh\",",
+          "spans": [
+            [
+              23,
+              28,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 695,
+          "text": "        ...sshArguments(options),",
+          "spans": [
+            [
+              11,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 696,
+          "text": "        launchCommand(state.remote, file, options.loginShell === true),",
+          "spans": [
+            [
+              8,
+              21,
+              2
+            ],
+            [
+              65,
+              69,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 697,
+          "text": "    ];",
+          "spans": []
+        },
+        {
+          "no": 698,
+          "text": "},",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_0ffc4e17dc",
+          "symbol": "readRange",
+          "shard": "s_e",
+          "scent": "通过全双工二进制帧连接驱动高吞吐远程文件读取"
+        },
+        {
+          "to": "sym_db2ac9039c",
+          "symbol": "DaemonCommands.exec",
+          "shard": "s_1",
+          "scent": "在远端守护进程中受控执行进程组/Job 命令"
+        },
+        {
+          "to": "sym_995edd5319",
+          "symbol": "follow (remote PTY)",
+          "shard": "s_d",
+          "scent": "挂载跨断线保持的远端交互式 PTY 终端"
+        }
+      ]
+    },
+    "sym_556bbf3c87": {
+      "id": "sym_556bbf3c87",
+      "symbol": "prepareToolCall",
+      "file": "packages/agent/src/agent-loop.ts",
+      "start_line": 715,
+      "end_line": 730,
+      "highlight_lines": [
+        718,
+        721,
+        729
+      ],
+      "summary": "一旦检测到用户按下 Esc 取消（signal.aborted），绝不静默跳过剩余未跑的 toolCall，而是立刻生成 'Operation aborted' 错误 toolResult 登记入账！",
+      "deep_note": "Claude 与 OpenAI 协议严禁出现没有对应 tool_result 的孤儿 tool_call，一旦漏记一条，该会话后续所有提问都会永久报 HTTP 400 作废。",
+      "lines": [
+        {
+          "no": 715,
+          "text": "): Promise<PreparedToolCall | ImmediateToolCallOutcome> {",
+          "spans": [
+            [
+              3,
+              10,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 716,
+          "text": "    // Once aborted, skip preparation and the hooks; callers still record this result, so no call",
+          "spans": [
+            [
+              4,
+              97,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 717,
+          "text": "    // is left without one (#9986).",
+          "spans": [
+            [
+              4,
+              35,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 718,
+          "text": "    if (signal?.aborted) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 719,
+          "text": "        return {",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 720,
+          "text": "            kind: \"immediate\",",
+          "spans": [
+            [
+              18,
+              29,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 721,
+          "text": "            result: createErrorToolResult(\"Operation aborted\"),",
+          "spans": [
+            [
+              20,
+              41,
+              2
+            ],
+            [
+              42,
+              61,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 722,
+          "text": "            isError: true,",
+          "spans": [
+            [
+              21,
+              25,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 723,
+          "text": "        };",
+          "spans": []
+        },
+        {
+          "no": 724,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 725,
+          "text": "    const tool = tools.find((t) => t.name === toolCall.name);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              23,
+              27,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 726,
+          "text": "    if (!tool) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 727,
+          "text": "        return {",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 728,
+          "text": "            kind: \"immediate\",",
+          "spans": [
+            [
+              18,
+              29,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 729,
+          "text": "            result: createErrorToolResult(config.missingToolError?.(toolCall) ?? `Tool ${toolCall.name} not found`),",
+          "spans": [
+            [
+              20,
+              41,
+              2
+            ],
+            [
+              81,
+              114,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 730,
+          "text": "            isError: true,",
+          "spans": [
+            [
+              21,
+              25,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_a691441db7",
+          "symbol": "transformMessages",
+          "shard": "s_0",
+          "scent": "与协议序列化兜底修补器构成双保险"
+        },
+        {
+          "to": "sym_a2f9882e91",
+          "symbol": "ExtensionRunner.emitToolCall",
+          "shard": "s_1",
+          "scent": "未取消时交由扩展钩子做执行前安全审计"
+        }
+      ]
+    },
+    "sym_af1c9103ba": {
+      "id": "sym_af1c9103ba",
+      "symbol": "TaskScheduler.open",
+      "file": "packages/durable/src/harness/scheduler.ts",
+      "start_line": 505,
+      "end_line": 519,
+      "highlight_lines": [
+        507,
+        512,
+        514
+      ],
+      "summary": "`pi-durable` 崩溃恢复调度器：服务重启打开存储时自动扫描所有任务记录，将断电前处于 `'running'` 态的在途任务递增 `restarts` 计数并重置回待执行检查点（`pendingAgain`）无缝续跑！",
+      "deep_note": "把脆弱的内存态 Agent 循环升级为类似 Temporal 的持久化状态机，云端 Worker 容器随时滚动重启或 OOM 重拉都不会丢掉跑了一半的长程研发任务。",
+      "lines": [
+        {
+          "no": 505,
+          "text": "for (const record of records) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              10,
+              1
+            ],
+            [
+              18,
+              20,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 506,
+          "text": "    this.#track(undefined, record);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              10,
+              15,
+              2
+            ],
+            [
+              16,
+              25,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 507,
+          "text": "    this.#resumed.add(record.id);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              18,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 508,
+          "text": "    if (this.#readOnly) continue;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              24,
+              32,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 509,
+          "text": "    // The registry may differ from the one a call parked at its gates under.",
+          "spans": [
+            [
+              4,
+              77,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 510,
+          "text": "    this.#wakeGate(record);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              10,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 511,
+          "text": "    if (record.abandonOnRestart === true) this.#abandoned.add(record.id);",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              36,
+              40,
+              3
+            ],
+            [
+              42,
+              46,
+              1
+            ],
+            [
+              58,
+              61,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 512,
+          "text": "    if (record.state.status === \"running\") {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              32,
+              41,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 513,
+          "text": "        const restarts = (record.restarts ?? 0) + 1;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              45,
+              46,
+              5
+            ],
+            [
+              50,
+              51,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 514,
+          "text": "        tx.setTask({ ...pendingAgain(record, record.state), restarts } as AnyTaskRecord);",
+          "spans": [
+            [
+              11,
+              18,
+              2
+            ],
+            [
+              24,
+              36,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 515,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 516,
+          "text": "    if (record.state.status === \"waiting\" && record.state.policy === \"failFast\") {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              32,
+              41,
+              4
+            ],
+            [
+              69,
+              79,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 517,
+          "text": "        this.#failFastChecks.add(record.id);",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              29,
+              32,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 518,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 519,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_118905618b",
+          "symbol": "JsonlStorage.append",
+          "shard": "s_1",
+          "scent": "依赖底层两阶段 Sidecar + flushDir 落盘保障断电零坏档"
+        },
+        {
+          "to": "sym_3209dad4c1",
+          "symbol": "Documents.tx",
+          "shard": "s_1",
+          "scent": "与 Chord 跨进程响应式文档存储协同支撑多端实时附着"
+        }
+      ]
+    },
+    "sym_cbc3e5cab0": {
+      "id": "sym_cbc3e5cab0",
+      "symbol": "SessionManager._appendEntry",
+      "file": "packages/coding-agent/src/core/session-manager.ts",
+      "start_line": 1222,
+      "end_line": 1237,
+      "highlight_lines": [
+        1226,
+        1228,
+        1236
+      ],
+      "summary": "单文件 Append-Only JSONL 会话有向树：每条记录仅追加一行 `{ id, parentId: leafId }`；磁盘写入抛错时立即原子回滚内存数组与 `leafId`，严防产生断链孤儿父指针。",
+      "deep_note": "像 Git 提交树一样组织对话历史，用户在 `/tree` 界面跳回半小时前的任意节点换思路重构时，只需移动 `leafId` 指针继续追加新行，旧探索分支分毫无损随时可切回对比！",
+      "lines": [
+        {
+          "no": 1222,
+          "text": "private _appendEntry(entry: SessionEntry): void {",
+          "spans": [
+            [
+              0,
+              7,
+              1
+            ],
+            [
+              8,
+              20,
+              2
+            ],
+            [
+              43,
+              47,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1223,
+          "text": "    const previousLeafId = this.leafId;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              27,
+              31,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1224,
+          "text": "    this.fileEntries.push(entry);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              21,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1225,
+          "text": "    this.byId.set(entry.id, entry);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              14,
+              17,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1226,
+          "text": "    this.leafId = entry.id;",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1227,
+          "text": "    try {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1228,
+          "text": "        this._persist(entry);",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              13,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1229,
+          "text": "    } catch (error) {",
+          "spans": [
+            [
+              6,
+              11,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1230,
+          "text": "        // Keep memory in line with the file: an entry that was not written must not become the",
+          "spans": [
+            [
+              8,
+              95,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1231,
+          "text": "        // parent of later entries, or the file would hold entries pointing to a missing parent.",
+          "spans": [
+            [
+              8,
+              96,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1232,
+          "text": "        this.fileEntries.pop();",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              25,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1233,
+          "text": "        // A later append at the same length would otherwise look covered by the cached session name.",
+          "spans": [
+            [
+              8,
+              101,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1234,
+          "text": "        this.sessionNameCache = undefined;",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              32,
+              41,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1235,
+          "text": "        this.byId.delete(entry.id);",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              18,
+              24,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1236,
+          "text": "        this.leafId = previousLeafId;",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1237,
+          "text": "        throw error;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ccfa74e0a6",
+          "symbol": "buildContextEntries",
+          "shard": "s_e",
+          "scent": "从当前 leafId 顺 parentId 逆向投影活跃对话路径"
+        }
+      ]
+    },
+    "sym_fadcb8f48c": {
+      "id": "sym_fadcb8f48c",
+      "symbol": "materialize (Contract)",
+      "file": "packages/chord/src/contracts/fingerprint.ts",
+      "start_line": 38,
+      "end_line": 53,
+      "highlight_lines": [
+        40,
+        41,
+        49
+      ],
+      "summary": "全仓库最大子包 `chord` 的跨进程契约基石：对接口结构规范化后懒计算双通道 64 位 FNV-1a 结构指纹（`fingerprint`），确保桌面端、Web 端与后台插件进程在零中心编译下严格核验协议兼容性。",
+      "deep_note": "采用首次读取时才计算的惰性指纹策略，导入上千个未激活契约版本时启动开销为 0。",
+      "lines": [
+        {
+          "no": 38,
+          "text": "    return {",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 39,
+          "text": "        version,",
+          "spans": []
+        },
+        {
+          "no": 40,
+          "text": "        get fingerprint() {",
+          "spans": [
+            [
+              12,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 41,
+          "text": "            fingerprint ??= fingerprintOf(versionNormal(kind, params, members, followed, ticks));",
+          "spans": [
+            [
+              28,
+              41,
+              2
+            ],
+            [
+              42,
+              55,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 42,
+          "text": "            return fingerprint;",
+          "spans": [
+            [
+              12,
+              18,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 43,
+          "text": "        },",
+          "spans": []
+        },
+        {
+          "no": 44,
+          "text": "        members,",
+          "spans": []
+        },
+        {
+          "no": 45,
+          "text": "        ticks,",
+          "spans": []
+        },
+        {
+          "no": 46,
+          "text": "        tickNames,",
+          "spans": []
+        },
+        {
+          "no": 47,
+          "text": "        grantable,",
+          "spans": []
+        },
+        {
+          "no": 48,
+          "text": "        followed,",
+          "spans": []
+        },
+        {
+          "no": 49,
+          "text": "        grants,",
+          "spans": []
+        },
+        {
+          "no": 50,
+          "text": "        changes,",
+          "spans": []
+        },
+        {
+          "no": 51,
+          "text": "        tickStep: step,",
+          "spans": []
+        },
+        {
+          "no": 52,
+          "text": "    };",
+          "spans": []
+        },
+        {
+          "no": 53,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_3209dad4c1",
+          "symbol": "Documents.tx",
+          "shard": "s_1",
+          "scent": "在强契约保护下开启跨进程响应式文档事务"
+        }
+      ]
+    }
+  }
+}

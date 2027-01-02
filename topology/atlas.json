@@ -1,0 +1,554 @@
+{
+  "canvas_height": 1420,
+  "nodes": [
+    {
+      "id": "m1",
+      "kind": "main",
+      "part": 1,
+      "x": 17.0,
+      "y": 5.0,
+      "title": "陌生仓库首次敲下 pi",
+      "mobile_title": "陌生仓库首次敲下 pi：信任门禁与层级 AGENTS.md",
+      "short_sym": "resolveProjectTrusted",
+      "full_sym": "resolveProjectTrusted (project-trust.ts)",
+      "symbol_id": "sym_1b301f626a"
+    },
+    {
+      "id": "r_xml_prompt",
+      "kind": "rumor",
+      "rumor_id": "r_xml_prompt",
+      "parent_part": 1,
+      "x": 50.0,
+      "y": 5.0,
+      "title": "支线 · XML",
+      "mobile_title": "System Prompt 的 XML 分区防注入与缓存前缀设计",
+      "short_sym": "buildSystemPromptSecti",
+      "full_sym": "buildSystemPromptSections (system-prompt.ts)",
+      "symbol_id": "sym_2b06df0c9f"
+    },
+    {
+      "id": "m2",
+      "kind": "main",
+      "part": 2,
+      "x": 83.0,
+      "y": 5.0,
+      "title": "敲下 /login 连接模型",
+      "mobile_title": "敲下 /login 连接模型：多窗口凭证锁与 5 分钟缓存续命",
+      "short_sym": "refreshStoredOAuthCred",
+      "full_sym": "refreshStoredOAuthCredential (resolve.ts)",
+      "symbol_id": "sym_6ba8bf48df"
+    },
+    {
+      "id": "r_dispose_auth",
+      "kind": "rumor",
+      "rumor_id": "r_dispose_auth",
+      "parent_part": 2,
+      "x": 83.0,
+      "y": 14.0,
+      "title": "支线 · AUTH",
+      "mobile_title": "退出前三行代码根治『下次打开登录失效』",
+      "short_sym": "ModelRuntime.dispose",
+      "full_sym": "ModelRuntime.dispose (model-runtime.ts)",
+      "symbol_id": "sym_4d7ed47213"
+    },
+    {
+      "id": "m3",
+      "kind": "main",
+      "part": 3,
+      "x": 50.0,
+      "y": 14.0,
+      "title": "敲入首句需求看流式输出",
+      "mobile_title": "敲入首句需求看流式输出：零闪烁 TUI 与 20 倍字素快路径",
+      "short_sym": "TuiMainScreen.doRender",
+      "full_sym": "TuiMainScreen.doRender (tui-main-screen.ts)",
+      "symbol_id": "sym_aa6a185900"
+    },
+    {
+      "id": "m4",
+      "kind": "main",
+      "part": 4,
+      "x": 17.0,
+      "y": 14.0,
+      "title": "多模型流式网关",
+      "mobile_title": "多模型流式网关：O(N) 增量 JSON 参数流与退避防泄漏",
+      "short_sym": "stream (anthropic-mess",
+      "full_sym": "stream (anthropic-messages) (anthropic-messages.ts)",
+      "symbol_id": "sym_ebd653e225"
+    },
+    {
+      "id": "r_retry_leak",
+      "kind": "rumor",
+      "rumor_id": "r_retry_leak",
+      "parent_part": 4,
+      "x": 17.0,
+      "y": 23.0,
+      "title": "支线 · LEAK",
+      "mobile_title": "AbortSignal 上 { once: true } 救不了的内存泄漏",
+      "short_sym": "sleep (retry backoff)",
+      "full_sym": "sleep (retry backoff) (retry.ts)",
+      "symbol_id": "sym_1493253d45"
+    },
+    {
+      "id": "m5",
+      "kind": "main",
+      "part": 5,
+      "x": 50.0,
+      "y": 23.0,
+      "title": "看模型跑偏立刻插话",
+      "mobile_title": "看模型跑偏立刻插话：双层循环与 ToolCall 闭合铁律",
+      "short_sym": "runLoop",
+      "full_sym": "runLoop (agent-loop.ts)",
+      "symbol_id": "sym_58354f1d65"
+    },
+    {
+      "id": "r_transform_msg",
+      "kind": "rumor",
+      "rumor_id": "r_transform_msg",
+      "parent_part": 5,
+      "x": 83.0,
+      "y": 23.0,
+      "title": "支线 · HEAL",
+      "mobile_title": "拔电源重启也能救活残损会话的最后一道防火墙",
+      "short_sym": "transformMessages",
+      "full_sym": "transformMessages (transform-messages.ts)",
+      "symbol_id": "sym_a691441db7"
+    },
+    {
+      "id": "m6",
+      "kind": "main",
+      "part": 6,
+      "x": 83.0,
+      "y": 32.0,
+      "title": "输入框敲 !git status 与 !!env",
+      "mobile_title": "输入框敲 !git status 与 !!env：本地逃逸与预算一致性",
+      "short_sym": "executeBashWithOperati",
+      "full_sym": "executeBashWithOperations (bash-executor.ts)",
+      "symbol_id": "sym_4f6ab674a4"
+    },
+    {
+      "id": "m7",
+      "kind": "main",
+      "part": 7,
+      "x": 50.0,
+      "y": 32.0,
+      "title": "摸清十万行陌生代码库",
+      "mobile_title": "摸清十万行陌生代码库：grep / find / ls 的确定性与取消守卫",
+      "short_sym": "createGrepToolDefiniti",
+      "full_sym": "createGrepToolDefinition (grep.ts)",
+      "symbol_id": "sym_62883ea3f2"
+    },
+    {
+      "id": "m8",
+      "kind": "main",
+      "part": 8,
+      "x": 17.0,
+      "y": 32.0,
+      "title": "查看 800MB 日志与 macOS 截图",
+      "mobile_title": "查看 800MB 日志与 macOS 截图：流式窗口读取与路径编码自愈",
+      "short_sym": "readLocalFileChunks",
+      "full_sym": "readLocalFileChunks (read.ts)",
+      "symbol_id": "sym_d5a4af46a7"
+    },
+    {
+      "id": "r_macos_path",
+      "kind": "rumor",
+      "rumor_id": "r_macos_path",
+      "parent_part": 8,
+      "x": 17.0,
+      "y": 41.0,
+      "title": "支线 · PATH",
+      "mobile_title": "macOS 截屏文件名的隐形窄空格（\\u202F）自愈术",
+      "short_sym": "variants (path-utils)",
+      "full_sym": "variants (path-utils) (path-utils.ts)",
+      "symbol_id": "sym_8ad4a1808b"
+    },
+    {
+      "id": "m9",
+      "kind": "main",
+      "part": 9,
+      "x": 50.0,
+      "y": 41.0,
+      "title": "修改核心业务代码",
+      "mobile_title": "修改核心业务代码：唯一锚点嫁接与物理路径并发锁",
+      "short_sym": "createEditToolDefiniti",
+      "full_sym": "createEditToolDefinition (edit.ts)",
+      "symbol_id": "sym_61f1f8839e"
+    },
+    {
+      "id": "m10",
+      "kind": "main",
+      "part": 10,
+      "x": 83.0,
+      "y": 41.0,
+      "title": "跑单测与启服务",
+      "mobile_title": "跑单测与启服务：进程树连根清理与 100ms 管道破死锁",
+      "short_sym": "createLocalShellOperat",
+      "full_sym": "createLocalShellOperations (bash.ts)",
+      "symbol_id": "sym_b497dc0849"
+    },
+    {
+      "id": "r_pipe_grace",
+      "kind": "rumor",
+      "rumor_id": "r_pipe_grace",
+      "parent_part": 10,
+      "x": 83.0,
+      "y": 50.0,
+      "title": "支线 · PIPE",
+      "mobile_title": "跑 npm run dev & 永不卡死的 100ms 管道宽限器",
+      "short_sym": "waitForChildProcess",
+      "full_sym": "waitForChildProcess (child-process.ts)",
+      "symbol_id": "sym_d84bb97d43"
+    },
+    {
+      "id": "m11",
+      "kind": "main",
+      "part": 11,
+      "x": 50.0,
+      "y": 50.0,
+      "title": "测试喷出 5MB 编译日志",
+      "mobile_title": "测试喷出 5MB 编译日志：头尾双维截断与 UTF-16 代理对防爆",
+      "short_sym": "truncateTail",
+      "full_sym": "truncateTail (truncate.ts)",
+      "symbol_id": "sym_aedc03fbd4"
+    },
+    {
+      "id": "m12",
+      "kind": "main",
+      "part": 12,
+      "x": 17.0,
+      "y": 50.0,
+      "title": "改了 20 轮发现走偏了",
+      "mobile_title": "改了 20 轮发现走偏了：用 /tree 在单文件会话树原地分叉",
+      "short_sym": "SessionManager._append",
+      "full_sym": "SessionManager._appendEntry (session-manager.ts)",
+      "symbol_id": "sym_cbc3e5cab0"
+    },
+    {
+      "id": "m13",
+      "kind": "main",
+      "part": 13,
+      "x": 17.0,
+      "y": 59.0,
+      "title": "聊满 200K 窗口不翻车",
+      "mobile_title": "聊满 200K 窗口不翻车：真假溢出甄别、安全切点与缓存税避坑",
+      "short_sym": "AgentSession._checkCom",
+      "full_sym": "AgentSession._checkCompaction (agent-session.ts)",
+      "symbol_id": "sym_d3692ddb2c"
+    },
+    {
+      "id": "m14",
+      "kind": "main",
+      "part": 14,
+      "x": 50.0,
+      "y": 59.0,
+      "title": "装 50 个团队技能包也不臃肿",
+      "mobile_title": "装 50 个团队技能包也不臃肿：Skills 渐进披露与微虚拟机拦截",
+      "short_sym": "formatSkillsForPrompt",
+      "full_sym": "formatSkillsForPrompt (skills.ts)",
+      "symbol_id": "sym_fdbf1aa25c"
+    },
+    {
+      "id": "m15",
+      "kind": "main",
+      "part": 15,
+      "x": 83.0,
+      "y": 59.0,
+      "title": "接入百个外部 MCP 工具",
+      "mobile_title": "接入百个外部 MCP 工具：QuickJS 沙箱 Codemode 一轮秒跑批处理",
+      "short_sym": "getMcpToolExposure",
+      "full_sym": "getMcpToolExposure (mcp-servers.ts)",
+      "symbol_id": "sym_0ecd68f498"
+    },
+    {
+      "id": "m16",
+      "kind": "main",
+      "part": 16,
+      "x": 83.0,
+      "y": 68.0,
+      "title": "接入 CI、IDE 与云端长任务",
+      "mobile_title": "接入 CI、IDE 与云端长任务：双向 RPC 与断电自愈 Durable",
+      "short_sym": "runRpcMode",
+      "full_sym": "runRpcMode (rpc-mode.ts)",
+      "symbol_id": "sym_070b205a84"
+    },
+    {
+      "id": "m17",
+      "kind": "main",
+      "part": 17,
+      "x": 50.0,
+      "y": 68.0,
+      "title": "跨 50 个文件大重构先谋后动",
+      "mobile_title": "跨 50 个文件大重构先谋后动：只读 /plan 模式与 Subagent 并发分治",
+      "short_sym": "togglePlanMode",
+      "full_sym": "togglePlanMode (index.ts)",
+      "symbol_id": "sym_ff7492739c"
+    },
+    {
+      "id": "m18",
+      "kind": "main",
+      "part": 18,
+      "x": 17.0,
+      "y": 68.0,
+      "title": "直接 Ctrl+V 贴报错图与 @file",
+      "mobile_title": "直接 Ctrl+V 贴报错图与 @file：剪贴板嗅探、EXIF 摆正与 WASM 缩图",
+      "short_sym": "readClipboardImage",
+      "full_sym": "readClipboardImage (clipboard-image.ts)",
+      "symbol_id": "sym_b36d43e500"
+    },
+    {
+      "id": "r_exif_tiff",
+      "kind": "rumor",
+      "rumor_id": "r_exif_tiff",
+      "parent_part": 18,
+      "x": 17.0,
+      "y": 77.0,
+      "title": "支线 · EXIF",
+      "mobile_title": "手写二进制 TIFF IFD 扫描器修复手机竖拍照片横躺",
+      "short_sym": "readOrientationFromTif",
+      "full_sym": "readOrientationFromTiff (exif-orientation.ts)",
+      "symbol_id": "sym_2884a33dd3"
+    },
+    {
+      "id": "m19",
+      "kind": "main",
+      "part": 19,
+      "x": 50.0,
+      "y": 77.0,
+      "title": "大模型总传歪工具参数",
+      "mobile_title": "大模型总传歪工具参数：零 eval 闭包 Schema 编译器与自纠诊断器",
+      "short_sym": "Compiler.check",
+      "full_sym": "Compiler.check (compiler.ts)",
+      "symbol_id": "sym_a241c9becb"
+    },
+    {
+      "id": "m20",
+      "kind": "main",
+      "part": 20,
+      "x": 83.0,
+      "y": 77.0,
+      "title": "轻薄本无缝直连远端云开发机",
+      "mobile_title": "轻薄本无缝直连远端云开发机：pi-env SSH 守护进程与 8 路并发预取",
+      "short_sym": "sshConnectionFor",
+      "full_sym": "sshConnectionFor (ssh.ts)",
+      "symbol_id": "sym_4c9cab97c8"
+    },
+    {
+      "id": "m21",
+      "kind": "main",
+      "part": 21,
+      "x": 83.0,
+      "y": 86.0,
+      "title": "桌面、网页与终端多端同屏协同",
+      "mobile_title": "桌面、网页与终端多端同屏协同：Chord 契约指纹与流式 Delta 同步",
+      "short_sym": "Documents.tx",
+      "full_sym": "Documents.tx (documents.ts)",
+      "symbol_id": "sym_3209dad4c1"
+    },
+    {
+      "id": "m22",
+      "kind": "main",
+      "part": 22,
+      "x": 50.0,
+      "y": 86.0,
+      "title": "插件边干活边热更新不掉线",
+      "mobile_title": "插件边干活边热更新不掉线：Chord 背压信道、热重载破环与内核进程锁",
+      "short_sym": "Channel.#handle",
+      "full_sym": "Channel.#handle (channel.ts)",
+      "symbol_id": "sym_30a9af6e26"
+    },
+    {
+      "id": "r_kernel_lock",
+      "kind": "rumor",
+      "rumor_id": "r_kernel_lock",
+      "parent_part": 22,
+      "x": 17.0,
+      "y": 86.0,
+      "title": "支线 · LOCK",
+      "mobile_title": "连 kill -9 和拔电源都打不死锁的跨平台内核进程锁",
+      "short_sym": "takeDirectory (Kernel ",
+      "full_sym": "takeDirectory (Kernel Lock) (lock.ts)",
+      "symbol_id": "sym_4e0091feab"
+    },
+    {
+      "id": "m23",
+      "kind": "main",
+      "part": 23,
+      "x": 17.0,
+      "y": 95.0,
+      "title": "账单怎么突然贵了 5 倍？Prompt Cache 击穿法医鉴定与零依赖遥测",
+      "mobile_title": "账单怎么突然贵了 5 倍？Prompt Cache 击穿法医鉴定与零依赖遥测",
+      "short_sym": "calculateCost",
+      "full_sym": "calculateCost (models.ts)",
+      "symbol_id": "sym_b2bca3b20c"
+    },
+    {
+      "id": "m24",
+      "kind": "main",
+      "part": 24,
+      "x": 50.0,
+      "y": 95.0,
+      "title": "改了提示词真变强了吗？Docker 只读沙盒、防偷看降权与 AB/BA 评测",
+      "mobile_title": "终章 · 改了提示词真变强了吗？Docker 只读沙盒、防偷看降权与 AB/BA 评测",
+      "short_sym": "enterToolSandbox",
+      "full_sym": "enterToolSandbox (harness.ts)",
+      "symbol_id": "sym_a6419d960b"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m1",
+      "to": "m2",
+      "rumor": false
+    },
+    {
+      "from": "m2",
+      "to": "m3",
+      "rumor": false
+    },
+    {
+      "from": "m3",
+      "to": "m4",
+      "rumor": false
+    },
+    {
+      "from": "m4",
+      "to": "m5",
+      "rumor": false
+    },
+    {
+      "from": "m5",
+      "to": "m6",
+      "rumor": false
+    },
+    {
+      "from": "m6",
+      "to": "m7",
+      "rumor": false
+    },
+    {
+      "from": "m7",
+      "to": "m8",
+      "rumor": false
+    },
+    {
+      "from": "m8",
+      "to": "m9",
+      "rumor": false
+    },
+    {
+      "from": "m9",
+      "to": "m10",
+      "rumor": false
+    },
+    {
+      "from": "m10",
+      "to": "m11",
+      "rumor": false
+    },
+    {
+      "from": "m11",
+      "to": "m12",
+      "rumor": false
+    },
+    {
+      "from": "m12",
+      "to": "m13",
+      "rumor": false
+    },
+    {
+      "from": "m13",
+      "to": "m14",
+      "rumor": false
+    },
+    {
+      "from": "m14",
+      "to": "m15",
+      "rumor": false
+    },
+    {
+      "from": "m15",
+      "to": "m16",
+      "rumor": false
+    },
+    {
+      "from": "m16",
+      "to": "m17",
+      "rumor": false
+    },
+    {
+      "from": "m17",
+      "to": "m18",
+      "rumor": false
+    },
+    {
+      "from": "m18",
+      "to": "m19",
+      "rumor": false
+    },
+    {
+      "from": "m19",
+      "to": "m20",
+      "rumor": false
+    },
+    {
+      "from": "m20",
+      "to": "m21",
+      "rumor": false
+    },
+    {
+      "from": "m21",
+      "to": "m22",
+      "rumor": false
+    },
+    {
+      "from": "m22",
+      "to": "m23",
+      "rumor": false
+    },
+    {
+      "from": "m23",
+      "to": "m24",
+      "rumor": false
+    },
+    {
+      "from": "m1",
+      "to": "r_xml_prompt",
+      "rumor": true
+    },
+    {
+      "from": "m2",
+      "to": "r_dispose_auth",
+      "rumor": true
+    },
+    {
+      "from": "m4",
+      "to": "r_retry_leak",
+      "rumor": true
+    },
+    {
+      "from": "m5",
+      "to": "r_transform_msg",
+      "rumor": true
+    },
+    {
+      "from": "m8",
+      "to": "r_macos_path",
+      "rumor": true
+    },
+    {
+      "from": "m10",
+      "to": "r_pipe_grace",
+      "rumor": true
+    },
+    {
+      "from": "m18",
+      "to": "r_exif_tiff",
+      "rumor": true
+    },
+    {
+      "from": "m22",
+      "to": "r_kernel_lock",
+      "rumor": true
+    }
+  ]
+}

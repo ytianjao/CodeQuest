@@ -1,0 +1,1695 @@
+{
+  "shard_id": "s_4",
+  "symbols": {
+    "sym_1b301f626a": {
+      "id": "sym_1b301f626a",
+      "symbol": "resolveProjectTrusted",
+      "file": "packages/coding-agent/src/core/project-trust.ts",
+      "start_line": 48,
+      "end_line": 55,
+      "highlight_lines": [
+        49,
+        52,
+        53
+      ],
+      "summary": "首次在陌生目录启动 pi 时的安全门卫：先以不可信模式冷启动，仅当目录内存在 .pi/mcp.json 或本地扩展脚本等可执行配置时才弹窗请求信任授权。",
+      "deep_note": "普通只含源码与 AGENTS.md 的干净项目无需打扰用户弹窗，一旦含项目级 MCP 子进程或 Hook 扩展则强制拦截，严防『克隆恶意仓库即触发 RCE 远程代码执行』供应链攻击！",
+      "lines": [
+        {
+          "no": 48,
+          "text": "export async function resolveProjectTrusted(options: ResolveProjectTrustedOptions): Promise<boolean> {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              12,
+              1
+            ],
+            [
+              13,
+              21,
+              1
+            ],
+            [
+              22,
+              43,
+              2
+            ],
+            [
+              84,
+              91,
+              3
+            ],
+            [
+              92,
+              99,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 49,
+          "text": "    if (options.trustOverride !== undefined) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              34,
+              43,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 50,
+          "text": "        return options.trustOverride;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 51,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 52,
+          "text": "    if (!hasTrustRequiringProjectResources(options.cwd)) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              9,
+              42,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 53,
+          "text": "        return options.trustStore.get(options.cwd) ?? true;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              34,
+              37,
+              2
+            ],
+            [
+              54,
+              58,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 54,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 55,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_4a4c1bcdd6",
+          "symbol": "loadProjectContextFiles",
+          "shard": "s_1",
+          "scent": "信任状态确认后按目录层级向上搜集 AGENTS.md 规范"
+        },
+        {
+          "to": "sym_a2f9882e91",
+          "symbol": "ExtensionRunner.emitToolCall",
+          "shard": "s_1",
+          "scent": "受信后才允许挂载项目本地的自定义扩展拦截器"
+        }
+      ]
+    },
+    "sym_451ceda82b": {
+      "id": "sym_451ceda82b",
+      "symbol": "AgentSession.setActiveToolsByName",
+      "file": "packages/coding-agent/src/core/agent-session.ts",
+      "start_line": 1678,
+      "end_line": 1689,
+      "highlight_lines": [
+        1680,
+        1686,
+        1687
+      ],
+      "summary": "会话中途动态增减可用工具集的核心实现：更新激活列表、重建下一轮 `<tools>` 提示词声明并清理挂起的旧工具状态。",
+      "deep_note": "同样支撑大规模工具按需检索（Tool Search）与模式切换，无需重启会话即可动态变形能力边界。",
+      "lines": [
+        {
+          "no": 1678,
+          "text": "setActiveToolsByName(toolNames: string[]): void {",
+          "spans": [
+            [
+              0,
+              20,
+              2
+            ],
+            [
+              32,
+              38,
+              3
+            ],
+            [
+              43,
+              47,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1679,
+          "text": "    const previous = this.getActiveToolNames();",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              21,
+              25,
+              1
+            ],
+            [
+              26,
+              44,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1680,
+          "text": "    this._setActiveTools(toolNames);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              9,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1681,
+          "text": "    // A loadout that deactivates a tool of the restored one replaces it, and its pending tools are",
+          "spans": [
+            [
+              4,
+              99,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1682,
+          "text": "    // dropped. One that only adds tools, like activating tool_search, keeps them, and so does one",
+          "spans": [
+            [
+              4,
+              98,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1683,
+          "text": "    // that only deactivates tools outside the restored loadout, such as an extension's own tool that",
+          "spans": [
+            [
+              4,
+              101,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1684,
+          "text": "    // the restore or reload activated as newly registered.",
+          "spans": [
+            [
+              4,
+              59,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 1685,
+          "text": "    const active = new Set(this.getActiveToolNames());",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              19,
+              22,
+              1
+            ],
+            [
+              23,
+              26,
+              3
+            ],
+            [
+              27,
+              31,
+              1
+            ],
+            [
+              32,
+              50,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1686,
+          "text": "    if (previous.some((name) => !active.has(name) && this._restoredToolNames.has(name))) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              21,
+              2
+            ],
+            [
+              40,
+              43,
+              2
+            ],
+            [
+              53,
+              57,
+              1
+            ],
+            [
+              77,
+              80,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1687,
+          "text": "        this._pendingToolNames.clear();",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              31,
+              36,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1688,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 1689,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2b06df0c9f",
+          "symbol": "buildSystemPromptSections",
+          "shard": "s_c",
+          "scent": "在下一轮启动时精准重渲染 <tools> XML 分区"
+        }
+      ]
+    },
+    "sym_9abbe850b1": {
+      "id": "sym_9abbe850b1",
+      "symbol": "applyEditsToNormalizedContent",
+      "file": "packages/coding-agent/src/core/tools/edit-diff.ts",
+      "start_line": 364,
+      "end_line": 376,
+      "highlight_lines": [
+        366,
+        371,
+        373
+      ],
+      "summary": "严格拒绝盲改：目标 `oldText` 出现 0 次报未找到，出现 `> 1` 次报歧义重复逼迫模型补充唯一上下文，多块编辑区间重叠亦当场拦截。",
+      "deep_note": "为什么绝不用行号替换？大模型数错 1 行按行号替换会悄无声息删掉好代码，而 `oldText` 唯一内容锚定具备天然的自校验防呆能力！",
+      "lines": [
+        {
+          "no": 364,
+          "text": "for (let i = 0; i < normalizedEdits.length; i++) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              8,
+              1
+            ],
+            [
+              13,
+              14,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 365,
+          "text": "    const edit = normalizedEdits[i];",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 366,
+          "text": "    const matchResult = fuzzyFindText(replacementBaseContent, edit.oldText);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              24,
+              37,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 367,
+          "text": "    if (!matchResult.found) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 368,
+          "text": "        throw getNotFoundError(path, i, normalizedEdits.length);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              14,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 369,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 370,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 371,
+          "text": "    const occurrences = countOccurrences(replacementBaseContent, edit.oldText);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              24,
+              40,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 372,
+          "text": "    if (occurrences > 1) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              22,
+              23,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 373,
+          "text": "        throw getDuplicateError(path, i, normalizedEdits.length, occurrences);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              14,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 374,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 375,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 376,
+          "text": "    matchedEdits.push({",
+          "spans": [
+            [
+              17,
+              21,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_61f1f8839e",
+          "symbol": "createEditToolDefinition",
+          "shard": "s_7",
+          "scent": "返回所有无冲突替换块的精确字符偏移"
+        }
+      ]
+    },
+    "sym_9e0feee0bc": {
+      "id": "sym_9e0feee0bc",
+      "symbol": "emitString (Delta diff)",
+      "file": "packages/chord/src/delta/diff.ts",
+      "start_line": 65,
+      "end_line": 78,
+      "highlight_lines": [
+        68,
+        71,
+        76
+      ],
+      "summary": "专为大模型流式输出定制的字符串增量差分压缩器：自动识别尾部追加生成 `['a', path, slice]` 指令与滑动窗口重叠裁剪指令，并用 `ownedSlice` 斩断 V8 `SlicedString` 对历史数 MB 父缓冲的隐式内存钉死！",
+      "deep_note": "极其老辣的 V8 内存细节！在 V8 里对 10MB 大字符串取 `.slice(9999990)` 得到 10 字节子串，底层 `SlicedString` 会一直引用并阻止那 10MB 母串被 GC 回收！显式拷贝出独立短串 `ownedSlice` 才能杜绝长会话内存暗漏！",
+      "lines": [
+        {
+          "no": 65,
+          "text": "const emitString = (before: string, after: string, path: NonEmptyPath, operations: Op[]): void => {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              28,
+              34,
+              3
+            ],
+            [
+              43,
+              49,
+              3
+            ],
+            [
+              90,
+              94,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 66,
+          "text": "    if (before === after) return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              26,
+              32,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 67,
+          "text": "    if (after.length > before.length && after.slice(0, before.length) === before) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              46,
+              51,
+              2
+            ],
+            [
+              52,
+              53,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 68,
+          "text": "        emitOperation(operations, [\"a\", path, ownedSlice(after, before.length)]);",
+          "spans": [
+            [
+              8,
+              21,
+              2
+            ],
+            [
+              35,
+              38,
+              4
+            ],
+            [
+              46,
+              56,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 69,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 70,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 71,
+          "text": "    const shared = overlap(before, after, DEFAULT_OVERLAP_SCAN);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              19,
+              26,
+              2
+            ],
+            [
+              42,
+              62,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 72,
+          "text": "    if (shared === 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              19,
+              20,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 73,
+          "text": "        emitOperation(operations, [\"s\", path, after]);",
+          "spans": [
+            [
+              8,
+              21,
+              2
+            ],
+            [
+              35,
+              38,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 74,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 75,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 76,
+          "text": "    emitOperation(operations, [\"t\", path, before.length - shared]);",
+          "spans": [
+            [
+              4,
+              17,
+              2
+            ],
+            [
+              31,
+              34,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 77,
+          "text": "    if (after.length > shared) emitOperation(operations, [\"a\", path, ownedSlice(after, shared)]);",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              31,
+              44,
+              2
+            ],
+            [
+              58,
+              61,
+              4
+            ],
+            [
+              69,
+              79,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 78,
+          "text": "};",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_5cdf33962a",
+          "symbol": "copyPath (Immutable apply)",
+          "shard": "s_a",
+          "scent": "对端收到紧凑 Delta 元组后执行结构共享不可变合并"
+        }
+      ]
+    },
+    "sym_b36d43e500": {
+      "id": "sym_b36d43e500",
+      "symbol": "readClipboardImage",
+      "file": "packages/coding-agent/src/utils/clipboard-image.ts",
+      "start_line": 213,
+      "end_line": 227,
+      "highlight_lines": [
+        216,
+        218,
+        220
+      ],
+      "summary": "跨平台 `Ctrl+V` 贴图引擎：依次适配 Wayland (`wl-paste`)、X11 (`xclip`)、WSL 跨宿主读取 Windows `Win+Shift+S` 截屏以及原生 TUI 剪贴板。",
+      "deep_note": "极其讲究的返回值契约：严格区分 `undefined`（当前桌面后端不存在，继续尝试下一个后端）与 `null`（后端存在但剪贴板当前无图，立即停止回退，防止空 Wayland 剪贴板误读出残留在 XWayland 里的陈年旧图）！",
+      "lines": [
+        {
+          "no": 213,
+          "text": "if (platform === \"linux\") {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              17,
+              24,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 214,
+          "text": "    const wsl = isWSL(platform, env);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              16,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 215,
+          "text": "    if (isWaylandSession(env) || wsl) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              24,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 216,
+          "text": "        image = await readClipboardImageViaWlPaste();",
+          "spans": [
+            [
+              16,
+              21,
+              1
+            ],
+            [
+              22,
+              50,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 217,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 218,
+          "text": "    if (image === undefined) image = await readClipboardImageViaXclip();",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              18,
+              27,
+              3
+            ],
+            [
+              37,
+              42,
+              1
+            ],
+            [
+              43,
+              69,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 219,
+          "text": "    // Preserve Linux's empty/unavailable distinction if Windows has no image.",
+          "spans": [
+            [
+              4,
+              78,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 220,
+          "text": "    if (!image && wsl) image = (await readClipboardImageViaPowerShell()) ?? image;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              32,
+              37,
+              1
+            ],
+            [
+              38,
+              69,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 221,
+          "text": "    if (image === undefined) image = await readClipboardImageViaNativeClipboard();",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              18,
+              27,
+              3
+            ],
+            [
+              37,
+              42,
+              1
+            ],
+            [
+              43,
+              79,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 222,
+          "text": "} else {",
+          "spans": [
+            [
+              2,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 223,
+          "text": "    image = await readClipboardImageViaNativeClipboard();",
+          "spans": [
+            [
+              12,
+              17,
+              1
+            ],
+            [
+              18,
+              54,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 224,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 225,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 226,
+          "text": "if (!image) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 227,
+          "text": "    return null;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              11,
+              15,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2884a33dd3",
+          "symbol": "readOrientationFromTiff",
+          "shard": "s_d",
+          "scent": "捕获图像字节后先解析 EXIF 物理拍摄旋转角"
+        },
+        {
+          "to": "sym_5018084661",
+          "symbol": "resizeImageInProcess",
+          "shard": "s_e",
+          "scent": "送入 Rust/WASM 图像管线缩图控体积"
+        }
+      ]
+    },
+    "sym_b407d8bc73": {
+      "id": "sym_b407d8bc73",
+      "symbol": "Coercer.coerceTypes",
+      "file": "packages/schema/src/coerce.ts",
+      "start_line": 325,
+      "end_line": 339,
+      "highlight_lines": [
+        326,
+        329,
+        336
+      ],
+      "summary": "面向大模型工具调用的写时复制（Copy-on-Write）安全类型修正器：当模型把整数参数 `limit: 50` 误传成字符串 `'50'` 时自动无损纠正，但严查 `matchesUnionMember` 绝不篡改合法联合类型！",
+      "deep_note": "如果工具参数声明为 `string | number` 联合类型，无脑把 `'50'` 转成 `50` 反而会篡改语义（比如前导零 ID `'007'` 变成 `7`）；先判当前值是否已满足任一联合分支是极关键的防误伤护栏！",
+      "lines": [
+        {
+          "no": 325,
+          "text": "    const types = typesOf(schema);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              18,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 326,
+          "text": "    const matchesUnionMember = types.length > 1 && types.some((type) => matchesType(next, type));",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              46,
+              47,
+              5
+            ],
+            [
+              57,
+              61,
+              2
+            ],
+            [
+              63,
+              67,
+              1
+            ],
+            [
+              72,
+              83,
+              2
+            ],
+            [
+              90,
+              94,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 327,
+          "text": "    if (types.length > 0 && !matchesUnionMember) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              23,
+              24,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 328,
+          "text": "        for (const type of types) {",
+          "spans": [
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              13,
+              18,
+              1
+            ],
+            [
+              19,
+              23,
+              1
+            ],
+            [
+              24,
+              26,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 329,
+          "text": "            const candidate = coercePrimitive(next, type);",
+          "spans": [
+            [
+              12,
+              17,
+              1
+            ],
+            [
+              30,
+              45,
+              2
+            ],
+            [
+              52,
+              56,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 330,
+          "text": "            if (candidate !== next) {",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 331,
+          "text": "                next = candidate;",
+          "spans": []
+        },
+        {
+          "no": 332,
+          "text": "                break;",
+          "spans": [
+            [
+              16,
+              21,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 333,
+          "text": "            }",
+          "spans": []
+        },
+        {
+          "no": 334,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 335,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 336,
+          "text": "    if (types.includes(\"object\") && isPlainObject(next)) next = this.coerceProperties(next, schema, b);",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              14,
+              22,
+              2
+            ],
+            [
+              23,
+              31,
+              4
+            ],
+            [
+              36,
+              49,
+              2
+            ],
+            [
+              64,
+              68,
+              1
+            ],
+            [
+              69,
+              85,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 337,
+          "text": "    if (types.includes(\"array\") && Array.isArray(next)) next = this.coerceItems(next, schema, b);",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              14,
+              22,
+              2
+            ],
+            [
+              23,
+              30,
+              4
+            ],
+            [
+              35,
+              40,
+              3
+            ],
+            [
+              41,
+              48,
+              2
+            ],
+            [
+              63,
+              67,
+              1
+            ],
+            [
+              68,
+              79,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 338,
+          "text": "    return next;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 339,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_6ac969a6ca",
+          "symbol": "Explainer.walkUnion",
+          "shard": "s_9",
+          "scent": "无法宽容修正的真结构错误交由解释器定位最接近分支"
+        }
+      ]
+    },
+    "sym_ea692a7036": {
+      "id": "sym_ea692a7036",
+      "symbol": "ExtensionRunner.emitBeforeAgentStart",
+      "file": "packages/coding-agent/src/core/extensions/runner.ts",
+      "start_line": 1460,
+      "end_line": 1474,
+      "highlight_lines": [
+        1461,
+        1467,
+        1473
+      ],
+      "summary": "每轮推理启动前的扩展编排点：允许插件（如 Plan 只读规划模式、自定义安全策略或外部记忆注入器）按需裁剪可用工具集或追加动态上下文消息。",
+      "deep_note": "通过统一 `_startRun` 管线保证无论是用户敲回车还是后台消息触发都会一致走过此钩子（PR #10739）。",
+      "lines": [
+        {
+          "no": 1460,
+          "text": "    ...trigger,",
+          "spans": []
+        },
+        {
+          "no": 1461,
+          "text": "    type: \"before_agent_start\",",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              10,
+              30,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 1462,
+          "text": "    get systemPrompt() {",
+          "spans": [
+            [
+              8,
+              20,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1463,
+          "text": "        return renderCurrentSystemPrompt();",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              40,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1464,
+          "text": "    },",
+          "spans": []
+        },
+        {
+          "no": 1465,
+          "text": "    systemPromptOptions: currentOptions,",
+          "spans": []
+        },
+        {
+          "no": 1466,
+          "text": "};",
+          "spans": []
+        },
+        {
+          "no": 1467,
+          "text": "const handlerResult = await handler(event, ctx);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              22,
+              27,
+              1
+            ],
+            [
+              28,
+              35,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1468,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 1469,
+          "text": "if (handlerResult) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1470,
+          "text": "    const result = handlerResult as BeforeAgentStartEventResult;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 1471,
+          "text": "    if (result.message) messages.push(result.message);",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              33,
+              37,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 1472,
+          "text": "    if (result.systemPrompt !== undefined) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              32,
+              41,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 1473,
+          "text": "        currentOptions.forceSystemPrompt = result.systemPrompt;",
+          "spans": []
+        },
+        {
+          "no": 1474,
+          "text": "    }",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_2b06df0c9f",
+          "symbol": "buildSystemPromptSections",
+          "shard": "s_c",
+          "scent": "以 XML 分区差量方式更新系统提示词"
+        }
+      ]
+    },
+    "sym_f12c322f34": {
+      "id": "sym_f12c322f34",
+      "symbol": "McpClient.connect",
+      "file": "packages/mcp/src/client.ts",
+      "start_line": 350,
+      "end_line": 362,
+      "highlight_lines": [
+        351,
+        355,
+        356
+      ],
+      "summary": "兼容传统有状态 `initialize` 握手与新一代无状态 `server/discover` 协议的 MCP 客户端连接器，握手失败时在 catch 中强制关闭残留传输管道。",
+      "deep_note": "配合 `StdioTransport.close()` 的硬截止超时保护（PR #12979），防止有 Bug 的外部 MCP 子进程死抓管道不退出拖死主程序。",
+      "lines": [
+        {
+          "no": 350,
+          "text": "    try {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 351,
+          "text": "        await transport.start();",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              24,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 352,
+          "text": "        const result =",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 353,
+          "text": "            this.options.protocol === STATELESS_PROTOCOL_VERSION",
+          "spans": [
+            [
+              12,
+              16,
+              1
+            ],
+            [
+              38,
+              64,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 354,
+          "text": "                ? await this.discover(transport, this.connectTimeoutMs())",
+          "spans": [
+            [
+              18,
+              23,
+              1
+            ],
+            [
+              24,
+              28,
+              1
+            ],
+            [
+              29,
+              37,
+              2
+            ],
+            [
+              49,
+              53,
+              1
+            ],
+            [
+              54,
+              70,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 355,
+          "text": "                : await this.initializeOrDiscover(transport);",
+          "spans": [
+            [
+              18,
+              23,
+              1
+            ],
+            [
+              24,
+              28,
+              1
+            ],
+            [
+              29,
+              49,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 356,
+          "text": "        this.state = \"connected\";",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              21,
+              32,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 357,
+          "text": "        return result;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 358,
+          "text": "    } catch (error) {",
+          "spans": [
+            [
+              6,
+              11,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 359,
+          "text": "        await this.close().catch(() => {});",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              14,
+              18,
+              1
+            ],
+            [
+              19,
+              24,
+              2
+            ],
+            [
+              27,
+              32,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 360,
+          "text": "        throw error;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 361,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 362,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_0ecd68f498",
+          "symbol": "getMcpToolExposure",
+          "shard": "s_0",
+          "scent": "连接成功后按暴露策略分发为直接工具或 Codemode API"
+        }
+      ]
+    }
+  }
+}

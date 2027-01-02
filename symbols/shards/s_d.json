@@ -1,0 +1,1114 @@
+{
+  "shard_id": "s_d",
+  "symbols": {
+    "sym_2884a33dd3": {
+      "id": "sym_2884a33dd3",
+      "symbol": "readOrientationFromTiff",
+      "file": "packages/coding-agent/src/utils/exif-orientation.ts",
+      "start_line": 21,
+      "end_line": 36,
+      "highlight_lines": [
+        25,
+        30,
+        32
+      ],
+      "summary": "零外部依赖的二进制 TIFF IFD 扫描器：同时兼容小端（`0x4949`）与大端（`0x4D4D`）字节序，精准提取 JPEG/WebP 中的 EXIF `0x0112` 方向标签（`1..8`）。",
+      "deep_note": "手机竖拍的白板架构照片物理像素其实是横躺着的（全靠 EXIF Orientation=6 告诉看图软件顺时针转 90 度）；如果不先按 EXIF 把像素真正摆正再发给多模态大模型，OCR 识字与 UI 坐标定位准确率会惨烈暴跌！",
+      "lines": [
+        {
+          "no": 21,
+          "text": "const ifdOffset = read32(tiffStart + 4);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              18,
+              24,
+              2
+            ],
+            [
+              37,
+              38,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 22,
+          "text": "const ifdStart = tiffStart + ifdOffset;",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 23,
+          "text": "if (ifdStart + 2 > bytes.length) return 1;",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              15,
+              16,
+              5
+            ],
+            [
+              33,
+              39,
+              1
+            ],
+            [
+              40,
+              41,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 24,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 25,
+          "text": "const entryCount = read16(ifdStart);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              19,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 26,
+          "text": "for (let i = 0; i < entryCount; i++) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              8,
+              1
+            ],
+            [
+              13,
+              14,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 27,
+          "text": "    const entryPos = ifdStart + 2 + i * 12;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              32,
+              33,
+              5
+            ],
+            [
+              40,
+              42,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 28,
+          "text": "    if (entryPos + 12 > bytes.length) return 1;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              19,
+              21,
+              5
+            ],
+            [
+              38,
+              44,
+              1
+            ],
+            [
+              45,
+              46,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 29,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 30,
+          "text": "    if (read16(entryPos) === 0x0112) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              14,
+              2
+            ],
+            [
+              29,
+              35,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 31,
+          "text": "        const value = read16(entryPos + 8);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              22,
+              28,
+              2
+            ],
+            [
+              40,
+              41,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 32,
+          "text": "        return value >= 1 && value <= 8 ? value : 1;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              24,
+              25,
+              5
+            ],
+            [
+              38,
+              39,
+              5
+            ],
+            [
+              50,
+              51,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 33,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 34,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 35,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 36,
+          "text": "return 1;",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              8,
+              5
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_5018084661",
+          "symbol": "resizeImageInProcess",
+          "shard": "s_e",
+          "scent": "摆正像素方向后执行 Lanczos3 高清降采样"
+        }
+      ]
+    },
+    "sym_3c84e4157c": {
+      "id": "sym_3c84e4157c",
+      "symbol": "convertToLlm",
+      "file": "packages/coding-agent/src/core/messages.ts",
+      "start_line": 157,
+      "end_line": 171,
+      "highlight_lines": [
+        161,
+        163,
+        168
+      ],
+      "summary": "AgentMessage 到 LLM Message 的边界过滤器：遇到 `excludeFromContext: true`（即 `!!cmd`）直接返回 undefined 剔除，绝不发给云端模型。",
+      "deep_note": "既保护了开发者的本地敏感调试输出（如 `!!env` 检查密钥是否存在）不外泄给云端 API，又保持对话历史在本地 TUI 屏幕完整可见。",
+      "lines": [
+        {
+          "no": 157,
+          "text": "export function convertToLlm(messages: AgentMessage[]): Message[] {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              15,
+              1
+            ],
+            [
+              16,
+              28,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 158,
+          "text": "    return messages",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 159,
+          "text": "        .map((m): Message | undefined => {",
+          "spans": [
+            [
+              9,
+              12,
+              2
+            ],
+            [
+              28,
+              37,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 160,
+          "text": "            switch (m.role) {",
+          "spans": [
+            [
+              12,
+              18,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 161,
+          "text": "                case \"bashExecution\":",
+          "spans": [
+            [
+              16,
+              20,
+              1
+            ],
+            [
+              21,
+              36,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 162,
+          "text": "                    // Skip messages excluded from context (!! prefix)",
+          "spans": [
+            [
+              20,
+              70,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 163,
+          "text": "                    if (m.excludeFromContext) {",
+          "spans": [
+            [
+              20,
+              22,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 164,
+          "text": "                        return undefined;",
+          "spans": [
+            [
+              24,
+              30,
+              1
+            ],
+            [
+              31,
+              40,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 165,
+          "text": "                    }",
+          "spans": []
+        },
+        {
+          "no": 166,
+          "text": "                    return {",
+          "spans": [
+            [
+              20,
+              26,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 167,
+          "text": "                        role: \"user\",",
+          "spans": [
+            [
+              30,
+              36,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 168,
+          "text": "                        content: [{ type: \"text\", text: bashExecutionToText(m) }],",
+          "spans": [
+            [
+              36,
+              40,
+              1
+            ],
+            [
+              42,
+              48,
+              4
+            ],
+            [
+              56,
+              75,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 169,
+          "text": "                        timestamp: m.timestamp,",
+          "spans": []
+        },
+        {
+          "no": 170,
+          "text": "                    };",
+          "spans": []
+        },
+        {
+          "no": 171,
+          "text": "                case \"custom\": {",
+          "spans": [
+            [
+              16,
+              20,
+              1
+            ],
+            [
+              21,
+              29,
+              4
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_040c87ad57",
+          "symbol": "estimateTokens",
+          "shard": "s_8",
+          "scent": "必须与 Token 计数器保持完全一致的过滤谓词"
+        }
+      ]
+    },
+    "sym_8958dc87e0": {
+      "id": "sym_8958dc87e0",
+      "symbol": "selectLinesFromStream",
+      "file": "packages/coding-agent/src/core/tools/read.ts",
+      "start_line": 216,
+      "end_line": 230,
+      "highlight_lines": [
+        218,
+        219,
+        224
+      ],
+      "summary": "利用 `TextDecoder({ stream: true })` 安全跨块拼合多字节 UTF-8 字符，仅在内存中留存 `[offset, limit)` 窗口内的文本，读 1GB 大文件也绝不 OOM。",
+      "deep_note": "读完顺带返回全文件精确总行数，生成『当前第 1-200 行 / 共 18400 行，传 offset=201 翻下一页』的分页导航提示。",
+      "lines": [
+        {
+          "no": 216,
+          "text": "    for await (const chunk of chunks) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              15,
+              20,
+              1
+            ],
+            [
+              27,
+              29,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 217,
+          "text": "        // Leaving the loop closes the stream.",
+          "spans": [
+            [
+              8,
+              46,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 218,
+          "text": "        if (signal?.aborted) throw new Error(\"Operation aborted\");",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              29,
+              34,
+              1
+            ],
+            [
+              35,
+              38,
+              1
+            ],
+            [
+              39,
+              44,
+              2
+            ],
+            [
+              45,
+              64,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 219,
+          "text": "        select(decoder.decode(chunk, { stream: true }));",
+          "spans": [
+            [
+              8,
+              14,
+              2
+            ],
+            [
+              23,
+              29,
+              2
+            ],
+            [
+              47,
+              51,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 220,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 221,
+          "text": "    select(decoder.decode());",
+          "spans": [
+            [
+              4,
+              10,
+              2
+            ],
+            [
+              19,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 222,
+          "text": "    if (line >= startLine && line < endLine) finishLine();",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              45,
+              55,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 223,
+          "text": "    const truncation: TruncationResult = {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 224,
+          "text": "        ...truncateHead(storedLines.join(\"\\n\")),",
+          "spans": [
+            [
+              11,
+              23,
+              2
+            ],
+            [
+              36,
+              40,
+              2
+            ],
+            [
+              41,
+              45,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 225,
+          "text": "        // truncateHead's counts for the joined selected lines, which drop a trailing empty line.",
+          "spans": [
+            [
+              8,
+              97,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 226,
+          "text": "        totalLines: selectedBytes === 0 ? 0 : selectedLines - (lastLineEmpty ? 1 : 0),",
+          "spans": [
+            [
+              38,
+              39,
+              5
+            ],
+            [
+              42,
+              43,
+              5
+            ],
+            [
+              79,
+              80,
+              5
+            ],
+            [
+              83,
+              84,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 227,
+          "text": "        totalBytes: selectedBytes,",
+          "spans": []
+        },
+        {
+          "no": 228,
+          "text": "    };",
+          "spans": []
+        },
+        {
+          "no": 229,
+          "text": "    return { totalFileLines: line + 1, truncation, firstLineBytes };",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              36,
+              37,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 230,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_8ad4a1808b",
+          "symbol": "variants (path-utils)",
+          "shard": "s_b",
+          "scent": "打开前自动兼容 macOS NFD 变音符与特殊窄空格路径"
+        }
+      ]
+    },
+    "sym_995edd5319": {
+      "id": "sym_995edd5319",
+      "symbol": "follow (remote PTY)",
+      "file": "packages/env/src/terminal.ts",
+      "start_line": 214,
+      "end_line": 229,
+      "highlight_lines": [
+        218,
+        221,
+        226
+      ],
+      "summary": "支持断线重连的远端持久化伪终端（`keptPty`）：基于单调递增字节偏移 `offset` 无缝衔接历史屏幕回放（Replay）与实时增量流，类似内建在 Agent 协议里的轻量 `tmux`！",
+      "deep_note": "Windows 端底层则通过 `ConPTY` + 自带控制台宿主桥接（PR `#13225`），抹平了 POSIX `pty` 与 Windows 终端的鸿沟。",
+      "lines": [
+        {
+          "no": 214,
+          "text": "onStart: (id, session) => {",
+          "spans": []
+        },
+        {
+          "no": 215,
+          "text": "    request = { id, session };",
+          "spans": []
+        },
+        {
+          "no": 216,
+          "text": "},",
+          "spans": []
+        },
+        {
+          "no": 217,
+          "text": "onEvent: (event, payload) => {",
+          "spans": []
+        },
+        {
+          "no": 218,
+          "text": "    if (event.kind === \"output\") {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              23,
+              31,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 219,
+          "text": "        const offset = typeof event.offset === \"number\" ? event.offset : counted;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              23,
+              29,
+              1
+            ],
+            [
+              47,
+              55,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 220,
+          "text": "        counted = offset + payload.length;",
+          "spans": []
+        },
+        {
+          "no": 221,
+          "text": "        onData(payload, offset);",
+          "spans": [
+            [
+              8,
+              14,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 222,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 223,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 224,
+          "text": "    if ((event.kind !== \"started\" && event.kind !== \"attached\") || request === undefined) return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              24,
+              33,
+              4
+            ],
+            [
+              52,
+              62,
+              4
+            ],
+            [
+              79,
+              88,
+              3
+            ],
+            [
+              90,
+              96,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 225,
+          "text": "    const id = typeof event.kept === \"string\" ? event.kept : json.id;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              15,
+              21,
+              1
+            ],
+            [
+              37,
+              45,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 226,
+          "text": "    const terminal: TerminalRequest = {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 227,
+          "text": "        connection,",
+          "spans": []
+        },
+        {
+          "no": 228,
+          "text": "        ...request,",
+          "spans": []
+        },
+        {
+          "no": 229,
+          "text": "        abort,",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_4c9cab97c8",
+          "symbol": "sshConnectionFor",
+          "shard": "s_c",
+          "scent": "复用同一条多路复用 SSH 守护进程长连接"
+        }
+      ]
+    },
+    "sym_a8b79c8800": {
+      "id": "sym_a8b79c8800",
+      "symbol": "PendingMessageQueue.peek",
+      "file": "packages/agent/src/agent.ts",
+      "start_line": 167,
+      "end_line": 177,
+      "highlight_lines": [
+        168,
+        170,
+        174
+      ],
+      "summary": "控制插话与追问的出队粒度：支持 one-at-a-time（每次只喂一条让 Agent 稳步响应）与 all（一次性合并注入）。",
+      "deep_note": "先 peek 再在真正消费点 drain，防止出队瞬间若遇异常把用户刚敲的长段指令吞没丢失。",
+      "lines": [
+        {
+          "no": 167,
+          "text": "peek(): AgentMessage[] {",
+          "spans": [
+            [
+              0,
+              4,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 168,
+          "text": "    if (this.mode === \"all\") return this.messages.slice();",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              22,
+              27,
+              4
+            ],
+            [
+              29,
+              35,
+              1
+            ],
+            [
+              36,
+              40,
+              1
+            ],
+            [
+              50,
+              55,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 169,
+          "text": "    const first = this.messages[0];",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              18,
+              22,
+              1
+            ],
+            [
+              32,
+              33,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 170,
+          "text": "    return first ? [first] : [];",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 171,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 172,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 173,
+          "text": "drain(): AgentMessage[] {",
+          "spans": [
+            [
+              0,
+              5,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 174,
+          "text": "    const drained = this.peek();",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              20,
+              24,
+              1
+            ],
+            [
+              25,
+              29,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 175,
+          "text": "    this.messages = this.messages.slice(drained.length);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              20,
+              24,
+              1
+            ],
+            [
+              34,
+              39,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 176,
+          "text": "    return drained;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 177,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_556bbf3c87",
+          "symbol": "prepareToolCall",
+          "shard": "s_c",
+          "scent": "配合工具准备门禁在中断点安全收口在途批次"
+        }
+      ]
+    }
+  }
+}

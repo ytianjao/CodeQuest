@@ -1,0 +1,225 @@
+{
+  "shard_id": "s_a",
+  "symbols": {
+    "sym_5cdf33962a": {
+      "id": "sym_5cdf33962a",
+      "symbol": "copyPath (Immutable apply)",
+      "file": "packages/chord/src/delta/apply-immutable-trusted.ts",
+      "start_line": 70,
+      "end_line": 85,
+      "highlight_lines": [
+        75,
+        79,
+        81
+      ],
+      "summary": "React/UI 友好的不可变结构共享（Structural Sharing）补丁器：用 `WeakSet` 记录本批次已克隆过的路径容器（每层最多浅拷 1 次），并通过 `Object.defineProperty` 写入彻底免疫 `__proto__` 原型链污染攻击！",
+      "deep_note": "未变动子树保持严格 `===` 引用相等，使得挂载在顶层的 React / TUI 组件可以 `O(1)` 跳过未变分支重渲染。",
+      "lines": [
+        {
+          "no": 70,
+          "text": "    let destination = copiedRoot as JsonContainer;",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 71,
+          "text": "    for (let index = 0; index < length; index++) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              12,
+              1
+            ],
+            [
+              21,
+              22,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 72,
+          "text": "        const segment = path[index]!;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 73,
+          "text": "        const child = read(destination, segment);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              22,
+              26,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 74,
+          "text": "        if (!isContainer(child)) throw new TypeError(\"Trusted operation path is not a container\");",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              13,
+              24,
+              2
+            ],
+            [
+              33,
+              38,
+              1
+            ],
+            [
+              39,
+              42,
+              1
+            ],
+            [
+              43,
+              52,
+              2
+            ],
+            [
+              53,
+              96,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 75,
+          "text": "        if (owned.has(child)) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              18,
+              21,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 76,
+          "text": "            destination = child;",
+          "spans": []
+        },
+        {
+          "no": 77,
+          "text": "            continue;",
+          "spans": [
+            [
+              12,
+              20,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 78,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 79,
+          "text": "        const copy = shallowCopy(child);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              21,
+              32,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 80,
+          "text": "        defineData(destination, segment, copy);",
+          "spans": [
+            [
+              8,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 81,
+          "text": "        owned.add(copy);",
+          "spans": [
+            [
+              14,
+              17,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 82,
+          "text": "        destination = copy;",
+          "spans": []
+        },
+        {
+          "no": 83,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 84,
+          "text": "    return { root: copiedRoot, target: destination };",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 85,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_30a9af6e26",
+          "symbol": "Channel.#handle",
+          "shard": "s_7",
+          "scent": "经由全双工跨进程 Link 通道实时同步至所有订阅端"
+        }
+      ]
+    }
+  }
+}

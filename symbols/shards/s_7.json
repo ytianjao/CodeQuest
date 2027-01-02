@@ -1,0 +1,667 @@
+{
+  "shard_id": "s_7",
+  "symbols": {
+    "sym_30a9af6e26": {
+      "id": "sym_30a9af6e26",
+      "symbol": "Channel.#handle",
+      "file": "packages/chord/src/link/channel.ts",
+      "start_line": 215,
+      "end_line": 230,
+      "highlight_lines": [
+        220,
+        222,
+        226
+      ],
+      "summary": "`Chord` 全双工跨进程通信信道：严守 `hello` 握手门禁，将心跳与因果屏障 `ping/pong` 控制帧置于快车道即时响应，并在遇到需异步解压的大载荷帧时启动 `#hold` 保序背压队列。",
+      "deep_note": "控制面心跳与数据面大包解压分离，防止传输几 MB 快照时误判心跳超时断连。",
+      "lines": [
+        {
+          "no": 215,
+          "text": "    if (state.kind === \"greeting\") {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              23,
+              33,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 216,
+          "text": "        this.#greet(bytes, state.queued);",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              14,
+              19,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 217,
+          "text": "        return;",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 218,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 219,
+          "text": "    const message = this.#decode(bytes);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              20,
+              24,
+              1
+            ],
+            [
+              26,
+              32,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 220,
+          "text": "    if (message.kind === \"hello\") throw new Error(\"handshake: a second hello\");",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              25,
+              32,
+              4
+            ],
+            [
+              34,
+              39,
+              1
+            ],
+            [
+              40,
+              43,
+              1
+            ],
+            [
+              44,
+              49,
+              2
+            ],
+            [
+              50,
+              77,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 221,
+          "text": "    // Control of the link itself, never queued behind the window.",
+          "spans": [
+            [
+              4,
+              66,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 222,
+          "text": "    if (message.kind === \"ping\") this.#link.send(this.#codec.encode({ kind: \"pong\" }));",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              25,
+              31,
+              4
+            ],
+            [
+              33,
+              37,
+              1
+            ],
+            [
+              44,
+              48,
+              2
+            ],
+            [
+              49,
+              53,
+              1
+            ],
+            [
+              61,
+              67,
+              2
+            ],
+            [
+              76,
+              82,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 223,
+          "text": "    else if (message.kind === \"pong\") this.#ponged();",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              30,
+              36,
+              4
+            ],
+            [
+              38,
+              42,
+              1
+            ],
+            [
+              44,
+              50,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 224,
+          "text": "    else {",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 225,
+          "text": "        const handling = this.#handler.message(message);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              25,
+              29,
+              1
+            ],
+            [
+              39,
+              46,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 226,
+          "text": "        if (handling !== undefined) this.#hold(handling);",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              25,
+              34,
+              3
+            ],
+            [
+              36,
+              40,
+              1
+            ],
+            [
+              42,
+              46,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 227,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 228,
+          "text": "} catch (error) {",
+          "spans": [
+            [
+              2,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 229,
+          "text": "    this.#failed(error);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              10,
+              16,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 230,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_42b2d79acc",
+          "symbol": "cycleFrom (Hot-Reload)",
+          "shard": "s_c",
+          "scent": "支撑跨进程服务与热重载插件间的高可靠 RPC 调用"
+        }
+      ]
+    },
+    "sym_61f1f8839e": {
+      "id": "sym_61f1f8839e",
+      "symbol": "createEditToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/edit.ts",
+      "start_line": 195,
+      "end_line": 210,
+      "highlight_lines": [
+        195,
+        197,
+        210
+      ],
+      "summary": "外科手术式 `edit`：先剥离 UTF-8 BOM 并归一化为 LF 定位匹配与预生成 Diff，落盘时仅将改动区间嫁接回原内容，未触碰的千行代码完美保留原有 CRLF 行尾！",
+      "deep_note": "先算 Diff 确认无误后再调 writeFile，杜绝『文件改了一半结果生成结果报错』的半残状态。",
+      "lines": [
+        {
+          "no": 195,
+          "text": "const { bom, text: content } = splitBom(rawContent);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              31,
+              39,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 196,
+          "text": "const normalizedContent = normalizeToLF(content);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              26,
+              39,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 197,
+          "text": "const { baseContent, newContent, replacements } = applyEditsToNormalizedContent(",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              50,
+              79,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 198,
+          "text": "    normalizedContent,",
+          "spans": []
+        },
+        {
+          "no": 199,
+          "text": "    edits,",
+          "spans": []
+        },
+        {
+          "no": 200,
+          "text": "    shown,",
+          "spans": []
+        },
+        {
+          "no": 201,
+          "text": ");",
+          "spans": []
+        },
+        {
+          "no": 202,
+          "text": "// Diff before writing, so diff computation cannot fail after the write.",
+          "spans": [
+            [
+              0,
+              72,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 203,
+          "text": "const editDiff = generateEditDiff(shown, baseContent, newContent, replacements);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              17,
+              33,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 204,
+          "text": "throwIfAborted();",
+          "spans": [
+            [
+              0,
+              14,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 205,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 206,
+          "text": "// Splice into the original text, so untouched lines keep their line endings. Without any CR",
+          "spans": [
+            [
+              0,
+              92,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 207,
+          "text": "// the original is the normalized text, and the normalized result is already final.",
+          "spans": [
+            [
+              0,
+              83,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 208,
+          "text": "const finalContent =",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 209,
+          "text": "    bom +",
+          "spans": []
+        },
+        {
+          "no": 210,
+          "text": "    (content === normalizedContent ? newContent : applyReplacementsToOriginal(content, replacements));",
+          "spans": [
+            [
+              50,
+              77,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_9abbe850b1",
+          "symbol": "applyEditsToNormalizedContent",
+          "shard": "s_4",
+          "scent": "执行精确优先 + 智能空白/引号容错的唯一性校验"
+        },
+        {
+          "to": "sym_66a332356e",
+          "symbol": "withFileMutationQueues",
+          "shard": "s_6",
+          "scent": "纳入规范化路径互斥队列防同轮并行写冲突"
+        }
+      ]
+    },
+    "sym_aa3f046b8f": {
+      "id": "sym_aa3f046b8f",
+      "symbol": "combineUsage",
+      "file": "packages/coding-agent/src/core/usage-totals.ts",
+      "start_line": 40,
+      "end_line": 55,
+      "highlight_lines": [
+        41,
+        52,
+        54
+      ],
+      "summary": "全链路无损 Token 与成本聚合器：跨主对话回合、嵌套子任务、5 分钟缓存保活器与后台压缩请求统一归集账本（修复会话导出头漏计旁路开销的 PR `#12763`）。",
+      "deep_note": "唯有每一笔请求都同为服务端精确回传价格时才标记 `totalFromProvider = true`，绝不拿估算值冒充精确财务账单。",
+      "lines": [
+        {
+          "no": 40,
+          "text": "...(first.reasoning !== undefined || second.reasoning !== undefined",
+          "spans": [
+            [
+              24,
+              33,
+              3
+            ],
+            [
+              58,
+              67,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 41,
+          "text": "    ? { reasoning: (first.reasoning ?? 0) + (second.reasoning ?? 0) }",
+          "spans": [
+            [
+              39,
+              40,
+              5
+            ],
+            [
+              65,
+              66,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 42,
+          "text": "    : {}),",
+          "spans": []
+        },
+        {
+          "no": 43,
+          "text": "...(first.imageOutput !== undefined || second.imageOutput !== undefined",
+          "spans": [
+            [
+              26,
+              35,
+              3
+            ],
+            [
+              62,
+              71,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 44,
+          "text": "    ? { imageOutput: (first.imageOutput ?? 0) + (second.imageOutput ?? 0) }",
+          "spans": [
+            [
+              43,
+              44,
+              5
+            ],
+            [
+              71,
+              72,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 45,
+          "text": "    : {}),",
+          "spans": []
+        },
+        {
+          "no": 46,
+          "text": "totalTokens: first.totalTokens + second.totalTokens,",
+          "spans": []
+        },
+        {
+          "no": 47,
+          "text": "cost: {",
+          "spans": []
+        },
+        {
+          "no": 48,
+          "text": "    input: first.cost.input + second.cost.input,",
+          "spans": []
+        },
+        {
+          "no": 49,
+          "text": "    output: first.cost.output + second.cost.output,",
+          "spans": []
+        },
+        {
+          "no": 50,
+          "text": "    cacheRead: first.cost.cacheRead + second.cost.cacheRead,",
+          "spans": []
+        },
+        {
+          "no": 51,
+          "text": "    cacheWrite: first.cost.cacheWrite + second.cost.cacheWrite,",
+          "spans": []
+        },
+        {
+          "no": 52,
+          "text": "    total: first.cost.total + second.cost.total,",
+          "spans": []
+        },
+        {
+          "no": 53,
+          "text": "    // A sum is provider-reported only when every part is.",
+          "spans": [
+            [
+              4,
+              58,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 54,
+          "text": "    totalFromProvider: first.cost.totalFromProvider === true && second.cost.totalFromProvider === true,",
+          "spans": [
+            [
+              56,
+              60,
+              3
+            ],
+            [
+              98,
+              102,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 55,
+          "text": "},",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_84af001c5a",
+          "symbol": "getBillingLabel",
+          "shard": "s_e",
+          "scent": "联动状态栏实时展示订阅额度池 (sub) 或按量计费 (payg)"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1368 @@
+{
+  "shard_id": "s_9",
+  "symbols": {
+    "sym_6ac969a6ca": {
+      "id": "sym_6ac969a6ca",
+      "symbol": "Explainer.walkUnion",
+      "file": "packages/schema/src/explain.ts",
+      "start_line": 299,
+      "end_line": 314,
+      "highlight_lines": [
+        306,
+        310,
+        313
+      ],
+      "summary": "快慢路径分离的懒诊断器：仅在失败时运行，遇到复杂的 `anyOf / oneOf` 联合工具参数报错时，智能锁定判别式字段（如 `kind`）或重合键最多的那个目标分支报错，而不是吐出 10 个分支的乱码刷屏！",
+      "deep_note": "给大模型喂回清晰的一句话报错（『你选的 mode=ssh 分支缺少必填字段 host』），模型下一轮自纠成功率接近 100%；若把 Ajv 默认的几十条全分支失败堆栈全丢给模型，只会浪费 Token 把模型绕晕。",
+      "lines": [
+        {
+          "no": 299,
+          "text": "    // An object is blamed on the branch that declares most of its properties (the one it was most likely meant for),",
+          "spans": [
+            [
+              4,
+              117,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 300,
+          "text": "    // then on the branch whose first error is deepest.",
+          "spans": [
+            [
+              4,
+              55,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 301,
+          "text": "    let best: { errors: ValidationError[]; declared: number } | undefined;",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              53,
+              59,
+              3
+            ],
+            [
+              64,
+              73,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 302,
+          "text": "    for (const s of branches) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              14,
+              1
+            ],
+            [
+              17,
+              19,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 303,
+          "text": "        const errors: ValidationError[] = [];",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 304,
+          "text": "        this.walk(s, b, v, path, errors);",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              13,
+              17,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 305,
+          "text": "        if (errors.length === 0) continue;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              30,
+              31,
+              5
+            ],
+            [
+              33,
+              41,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 306,
+          "text": "        const declared = isObject(v) ? this.declaredKeys(s, b, v) : 0;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              25,
+              33,
+              2
+            ],
+            [
+              39,
+              43,
+              1
+            ],
+            [
+              44,
+              56,
+              2
+            ],
+            [
+              68,
+              69,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 307,
+          "text": "        const better =",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 308,
+          "text": "            best === undefined ||",
+          "spans": [
+            [
+              21,
+              30,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 309,
+          "text": "            declared > best.declared ||",
+          "spans": []
+        },
+        {
+          "no": 310,
+          "text": "            (declared === best.declared && errors[0].path.length > best.errors[0].path.length);",
+          "spans": [
+            [
+              50,
+              51,
+              5
+            ],
+            [
+              79,
+              80,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 311,
+          "text": "        if (better) best = { errors, declared };",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 312,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 313,
+          "text": "    out.push(...(best?.errors ?? [{ path, keyword, message: \"matches no alternative\" }]));",
+          "spans": [
+            [
+              8,
+              12,
+              2
+            ],
+            [
+              60,
+              84,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 314,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_556bbf3c87",
+          "symbol": "prepareToolCall",
+          "shard": "s_c",
+          "scent": "为 Agent 工具参数校验门禁提供高信噪比自纠反馈"
+        }
+      ]
+    },
+    "sym_a241c9becb": {
+      "id": "sym_a241c9becb",
+      "symbol": "Compiler.check",
+      "file": "packages/schema/src/compiler.ts",
+      "start_line": 101,
+      "end_line": 116,
+      "highlight_lines": [
+        108,
+        111,
+        113
+      ],
+      "summary": "`pi-schema` 核心魔法：完全不使用 `eval` 或 `new Function`，将 JSON Schema Draft 2020-12 预编译为纯 JavaScript 布尔闭包树，并用 `indirect(slot)` 占位符破解循环递归 `$ref`！",
+      "deep_note": "业界主流的 Ajv 强依赖 `new Function` 动态拼代码，在浏览器严格 CSP、Cloudflare Workers 或受限安全沙箱里直接抛 `EvalError` 瘫痪；纯闭包编译既做到了接近手写代码的极速校验，又在任何高安全运行时 100% 通行无阻！",
+      "lines": [
+        {
+          "no": 101,
+          "text": "check(node: unknown, base: string): Check {",
+          "spans": [
+            [
+              0,
+              5,
+              2
+            ],
+            [
+              12,
+              19,
+              3
+            ],
+            [
+              27,
+              33,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 102,
+          "text": "    if (node === true) return ALWAYS;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              21,
+              3
+            ],
+            [
+              23,
+              29,
+              1
+            ],
+            [
+              30,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 103,
+          "text": "    if (node === false) return NEVER;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              22,
+              3
+            ],
+            [
+              24,
+              30,
+              1
+            ],
+            [
+              31,
+              36,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 104,
+          "text": "    if (!isSchemaObject(node))",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              9,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 105,
+          "text": "        throw new Error(`A schema must be an object or a boolean, got ${JSON.stringify(node)}`);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              14,
+              17,
+              1
+            ],
+            [
+              18,
+              23,
+              2
+            ],
+            [
+              24,
+              94,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 106,
+          "text": "    const cached = this.cache.get(node);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              19,
+              23,
+              1
+            ],
+            [
+              30,
+              33,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 107,
+          "text": "    if (cached !== undefined) return cached;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              19,
+              28,
+              3
+            ],
+            [
+              30,
+              36,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 108,
+          "text": "    const bare = this.bareType(node);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              17,
+              21,
+              1
+            ],
+            [
+              22,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 109,
+          "text": "    if (bare !== undefined) return bare;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              26,
+              3
+            ],
+            [
+              28,
+              34,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 110,
+          "text": "    const slot: { check: Check | undefined } = { check: undefined };",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              33,
+              42,
+              3
+            ],
+            [
+              56,
+              65,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 111,
+          "text": "    this.cache.set(node, indirect(slot));",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              15,
+              18,
+              2
+            ],
+            [
+              25,
+              33,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 112,
+          "text": "    const check = this.build(node, this.r.baseFor(node, base));",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              18,
+              22,
+              1
+            ],
+            [
+              23,
+              28,
+              2
+            ],
+            [
+              35,
+              39,
+              1
+            ],
+            [
+              42,
+              49,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 113,
+          "text": "    slot.check = check;",
+          "spans": []
+        },
+        {
+          "no": 114,
+          "text": "    this.cache.set(node, check);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              15,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 115,
+          "text": "    return check;",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 116,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_216d8d5618",
+          "symbol": "Compiler.dynamicRef",
+          "shard": "s_0",
+          "scent": "处理 Draft 2020-12 动态作用域锚点 $dynamicRef"
+        },
+        {
+          "to": "sym_b407d8bc73",
+          "symbol": "Coercer.coerceTypes",
+          "shard": "s_4",
+          "scent": "校验前对大模型常见类型手滑做安全宽容转换"
+        },
+        {
+          "to": "sym_6ac969a6ca",
+          "symbol": "Explainer.walkUnion",
+          "shard": "s_9",
+          "scent": "仅当布尔快路径返回 false 时懒启动精准报错归因"
+        }
+      ]
+    },
+    "sym_aedc03fbd4": {
+      "id": "sym_aedc03fbd4",
+      "symbol": "truncateTail",
+      "file": "packages/coding-agent/src/core/tools/truncate.ts",
+      "start_line": 203,
+      "end_line": 218,
+      "highlight_lines": [
+        205,
+        207,
+        216
+      ],
+      "summary": "同时卡死『2000 行 + 50KB 字节』双预算的逆向尾部保留器：确保冗长编译日志最底部的真实报错栈留在上下文内，单行数 MB 压缩报错亦按 UTF-8 字节边界安全截取尾部。",
+      "deep_note": "同时把未截断的完整原始输出转存至临时文件并在返回末尾附上路径，模型需要查中间某段警告时用 `grep` 即可按需检索。",
+      "lines": [
+        {
+          "no": 203,
+          "text": "for (let i = lines.length - 1; i >= 0 && outputLinesArr.length < maxLines; i--) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              8,
+              1
+            ],
+            [
+              28,
+              29,
+              5
+            ],
+            [
+              36,
+              37,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 204,
+          "text": "    const line = lines[i];",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 205,
+          "text": "    const lineBytes = Buffer.byteLength(line, \"utf-8\") + (outputLinesArr.length > 0 ? 1 : 0); // +1 for newline",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              29,
+              39,
+              2
+            ],
+            [
+              46,
+              53,
+              4
+            ],
+            [
+              82,
+              83,
+              5
+            ],
+            [
+              86,
+              87,
+              5
+            ],
+            [
+              90,
+              91,
+              5
+            ],
+            [
+              94,
+              111,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 206,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 207,
+          "text": "    if (outputBytesCount + lineBytes > maxBytes) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 208,
+          "text": "        truncatedBy = \"bytes\";",
+          "spans": [
+            [
+              22,
+              29,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 209,
+          "text": "        // Edge case: if this line exceeds the limit and nothing or only blank lines come after it,",
+          "spans": [
+            [
+              8,
+              99,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 210,
+          "text": "        // take the end of the line (partial) so the output is not just the blank lines",
+          "spans": [
+            [
+              8,
+              87,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 211,
+          "text": "        const remainingBytes = maxBytes - outputBytesCount - (outputLinesArr.length > 0 ? 1 : 0);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              86,
+              87,
+              5
+            ],
+            [
+              90,
+              91,
+              5
+            ],
+            [
+              94,
+              95,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 212,
+          "text": "        if (",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 213,
+          "text": "            outputLinesArr.length === 0 ||",
+          "spans": [
+            [
+              38,
+              39,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 214,
+          "text": "            (!isBlankLine(line) && outputLinesArr.every(isBlankLine) && remainingBytes > 0)",
+          "spans": [
+            [
+              14,
+              25,
+              2
+            ],
+            [
+              50,
+              55,
+              2
+            ],
+            [
+              89,
+              90,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 215,
+          "text": "        ) {",
+          "spans": []
+        },
+        {
+          "no": 216,
+          "text": "            const truncatedLine = truncateStringToBytesFromEnd(line, remainingBytes);",
+          "spans": [
+            [
+              12,
+              17,
+              1
+            ],
+            [
+              34,
+              62,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 217,
+          "text": "            outputLinesArr.unshift(truncatedLine);",
+          "spans": [
+            [
+              27,
+              34,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 218,
+          "text": "            outputBytesCount +=",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_95ccea86a0",
+          "symbol": "sliceHead / sliceTail",
+          "shard": "s_e",
+          "scent": "协同字符级 UTF-16 高低代理对保护切口安全"
+        }
+      ]
+    },
+    "sym_b497dc0849": {
+      "id": "sym_b497dc0849",
+      "symbol": "createLocalShellOperations",
+      "file": "packages/coding-agent/src/core/tools/bash.ts",
+      "start_line": 166,
+      "end_line": 180,
+      "highlight_lines": [
+        170,
+        173,
+        175
+      ],
+      "summary": "受控 Shell 执行器：超时后即便顶层 shell 自身早已退出，依然对 `child.pid` 触发整棵进程树清理，专治测试脚本遗留后台孤儿服务占着端口和管道不放。",
+      "deep_note": "精确扣除命令已运行耗时 `timeoutMs - (performance.now() - startedAt)`，保证墙钟超时分毫不差。",
+      "lines": [
+        {
+          "no": 166,
+          "text": "if (timeoutMs !== undefined) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              18,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 167,
+          "text": "    timeoutHandle = setTimeout(",
+          "spans": [
+            [
+              20,
+              30,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 168,
+          "text": "        () => {",
+          "spans": []
+        },
+        {
+          "no": 169,
+          "text": "            timedOut = true;",
+          "spans": [
+            [
+              23,
+              27,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 170,
+          "text": "            exitedBeforeDeadlineAfterMs = shellExitedAfterMs;",
+          "spans": []
+        },
+        {
+          "no": 171,
+          "text": "            // Also when the shell already exited: on Unix the group kill still reaches background",
+          "spans": [
+            [
+              12,
+              98,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 172,
+          "text": "            // processes holding the pipes. Windows cannot find them once the shell pid is gone.",
+          "spans": [
+            [
+              12,
+              96,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 173,
+          "text": "            if (child.pid) killProcessTree(child.pid);",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              27,
+              42,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 174,
+          "text": "        },",
+          "spans": []
+        },
+        {
+          "no": 175,
+          "text": "        timeoutMs - (performance.now() - startedAt),",
+          "spans": [
+            [
+              33,
+              36,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 176,
+          "text": "    );",
+          "spans": []
+        },
+        {
+          "no": 177,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 178,
+          "text": "// Stream stdout and stderr.",
+          "spans": [
+            [
+              0,
+              28,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 179,
+          "text": "child.stdout?.on(\"data\", onData);",
+          "spans": [
+            [
+              14,
+              16,
+              2
+            ],
+            [
+              17,
+              23,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 180,
+          "text": "child.stderr?.on(\"data\", onData);",
+          "spans": [
+            [
+              14,
+              16,
+              2
+            ],
+            [
+              17,
+              23,
+              4
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_7670d286cf",
+          "symbol": "killProcessTree",
+          "shard": "s_2",
+          "scent": "连根终结 Unix 进程组 (-pid) 或 Windows Job Object"
+        },
+        {
+          "to": "sym_d84bb97d43",
+          "symbol": "waitForChildProcess",
+          "shard": "s_9",
+          "scent": "利用 exit 后 100ms 管道空闲宽限器打破守护进程死锁"
+        }
+      ]
+    },
+    "sym_d001fc33a9": {
+      "id": "sym_d001fc33a9",
+      "symbol": "processFileArguments",
+      "file": "packages/coding-agent/src/cli/file-processor.ts",
+      "start_line": 51,
+      "end_line": 66,
+      "highlight_lines": [
+        54,
+        57,
+        61
+      ],
+      "summary": "将用户输入的 `@diagram.png` 或 `@src/schema.ts` 编译为多模态提示词块：通过文件头魔数（Magic Bytes）而非脆弱的后缀名识别真实图片格式，损坏图片优雅降级为诊断文本。",
+      "deep_note": "为什么必须嗅探文件魔数？开发者常把实际是 PNG 格式的截图存成 `.jpg` 后缀，若按后缀填 `image/jpeg` 发给 Anthropic API 会直接因 MIME 与二进制头不符被 400 拒收！",
+      "lines": [
+        {
+          "no": 51,
+          "text": "if (mimeType) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 52,
+          "text": "    // Handle image file",
+          "spans": [
+            [
+              4,
+              24,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 53,
+          "text": "    const content = await readFile(absolutePath);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              20,
+              25,
+              1
+            ],
+            [
+              26,
+              34,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 54,
+          "text": "    const processed = await processImage(content, mimeType, { autoResizeImages });",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              22,
+              27,
+              1
+            ],
+            [
+              28,
+              40,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 55,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 56,
+          "text": "    if (!processed.ok) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 57,
+          "text": "        text += `<file name=\"${absolutePath}\">${processed.message}</file>\\n`;",
+          "spans": [
+            [
+              16,
+              76,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 58,
+          "text": "        continue;",
+          "spans": [
+            [
+              8,
+              16,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 59,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 60,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 61,
+          "text": "    const attachment: ImageContent = {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 62,
+          "text": "        type: \"image\",",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              14,
+              21,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 63,
+          "text": "        mimeType: processed.mimeType,",
+          "spans": []
+        },
+        {
+          "no": 64,
+          "text": "        data: processed.data,",
+          "spans": []
+        },
+        {
+          "no": 65,
+          "text": "    };",
+          "spans": []
+        },
+        {
+          "no": 66,
+          "text": "    images.push(attachment);",
+          "spans": [
+            [
+              11,
+              15,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_5018084661",
+          "symbol": "resizeImageInProcess",
+          "shard": "s_e",
+          "scent": "识别为合法图像后自动执行旋转矫正与尺寸预算收敛"
+        }
+      ]
+    },
+    "sym_d84bb97d43": {
+      "id": "sym_d84bb97d43",
+      "symbol": "waitForChildProcess",
+      "file": "packages/coding-agent/src/utils/child-process.ts",
+      "start_line": 88,
+      "end_line": 98,
+      "highlight_lines": [
+        90,
+        96
+      ],
+      "summary": "解耦进程 `exit` 与管道 `close`：主进程退出后给 `100ms` 尾流宽限期（有新字节涌入则顺延，静默满 100ms 立即结算返回），跑 `npm run dev &` 再也不会永久卡死 Agent！",
+      "deep_note": "自研 Coding Agent 最常见的假死 Bug 就是直接 `await exec()` 傻等 stdio `close`，一旦任何后台孙进程没关 stdout fd 就永远退不出来。",
+      "lines": [
+        {
+          "no": 88,
+          "text": "const armIdleTimer = () => {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 89,
+          "text": "    if (postExitTimer) clearTimeout(postExitTimer);",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              23,
+              35,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 90,
+          "text": "    postExitTimer = setTimeout(() => finalize(exitCode), EXIT_STDIO_GRACE_MS);",
+          "spans": [
+            [
+              20,
+              30,
+              2
+            ],
+            [
+              37,
+              45,
+              2
+            ],
+            [
+              57,
+              76,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 91,
+          "text": "};",
+          "spans": []
+        },
+        {
+          "no": 92,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 93,
+          "text": "const onData = () => {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 94,
+          "text": "    // Output is still arriving after exit; defer finalizing so we don't",
+          "spans": [
+            [
+              4,
+              72,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 95,
+          "text": "    // destroy the stream mid-write and truncate the tail.",
+          "spans": [
+            [
+              4,
+              58,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 96,
+          "text": "    if (exited && !settled) armIdleTimer();",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              28,
+              40,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 97,
+          "text": "};",
+          "spans": []
+        },
+        {
+          "no": 98,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_aedc03fbd4",
+          "symbol": "truncateTail",
+          "shard": "s_9",
+          "scent": "命令输出收齐后送入尾部优先双阈值截断器"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,592 @@
+{
+  "entries": {
+    "sym_040c87ad57": {
+      "symbol": "estimateTokens",
+      "file": "packages/coding-agent/src/core/compaction/compaction.ts",
+      "start_line": 337,
+      "end_line": 348,
+      "shard": "s_8"
+    },
+    "sym_070b205a84": {
+      "symbol": "runRpcMode",
+      "file": "packages/coding-agent/src/modes/rpc/rpc-mode.ts",
+      "start_line": 414,
+      "end_line": 428,
+      "shard": "s_b"
+    },
+    "sym_0ecd68f498": {
+      "symbol": "getMcpToolExposure",
+      "file": "packages/coding-agent/src/core/mcp-servers.ts",
+      "start_line": 124,
+      "end_line": 132,
+      "shard": "s_0"
+    },
+    "sym_0ffc4e17dc": {
+      "symbol": "readRange",
+      "file": "packages/env/src/remote-env.ts",
+      "start_line": 114,
+      "end_line": 129,
+      "shard": "s_e"
+    },
+    "sym_118905618b": {
+      "symbol": "JsonlStorage.append",
+      "file": "packages/durable/src/storage/jsonl/storage.ts",
+      "start_line": 411,
+      "end_line": 425,
+      "shard": "s_1"
+    },
+    "sym_1493253d45": {
+      "symbol": "sleep (retry backoff)",
+      "file": "packages/ai/src/utils/retry.ts",
+      "start_line": 236,
+      "end_line": 251,
+      "shard": "s_3"
+    },
+    "sym_1b301f626a": {
+      "symbol": "resolveProjectTrusted",
+      "file": "packages/coding-agent/src/core/project-trust.ts",
+      "start_line": 48,
+      "end_line": 55,
+      "shard": "s_4"
+    },
+    "sym_1c3beb09d2": {
+      "symbol": "dockerArgs",
+      "file": "packages/evals/src/docker.ts",
+      "start_line": 109,
+      "end_line": 124,
+      "shard": "s_c"
+    },
+    "sym_20420032c5": {
+      "symbol": "wrapToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/tool-definition-wrapper.ts",
+      "start_line": 35,
+      "end_line": 48,
+      "shard": "s_0"
+    },
+    "sym_216d8d5618": {
+      "symbol": "Compiler.dynamicRef",
+      "file": "packages/schema/src/compiler.ts",
+      "start_line": 206,
+      "end_line": 220,
+      "shard": "s_0"
+    },
+    "sym_2884a33dd3": {
+      "symbol": "readOrientationFromTiff",
+      "file": "packages/coding-agent/src/utils/exif-orientation.ts",
+      "start_line": 21,
+      "end_line": 36,
+      "shard": "s_d"
+    },
+    "sym_2b030e3960": {
+      "symbol": "CacheWarmer.refresh",
+      "file": "packages/coding-agent/src/core/cache-warmer.ts",
+      "start_line": 259,
+      "end_line": 273,
+      "shard": "s_c"
+    },
+    "sym_2b06df0c9f": {
+      "symbol": "buildSystemPromptSections",
+      "file": "packages/coding-agent/src/core/system-prompt.ts",
+      "start_line": 202,
+      "end_line": 213,
+      "shard": "s_c"
+    },
+    "sym_2ed554fc52": {
+      "symbol": "createFindToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/find.ts",
+      "start_line": 265,
+      "end_line": 278,
+      "shard": "s_2"
+    },
+    "sym_30a9af6e26": {
+      "symbol": "Channel.#handle",
+      "file": "packages/chord/src/link/channel.ts",
+      "start_line": 215,
+      "end_line": 230,
+      "shard": "s_7"
+    },
+    "sym_3209dad4c1": {
+      "symbol": "Documents.tx",
+      "file": "packages/chord/src/documents/documents.ts",
+      "start_line": 218,
+      "end_line": 232,
+      "shard": "s_1"
+    },
+    "sym_33219f7860": {
+      "symbol": "createLsToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/ls.ts",
+      "start_line": 128,
+      "end_line": 142,
+      "shard": "s_b"
+    },
+    "sym_34b6bd2ad9": {
+      "symbol": "Job.seal",
+      "file": "packages/chord/src/jobs/job.ts",
+      "start_line": 226,
+      "end_line": 238,
+      "shard": "s_0"
+    },
+    "sym_384e1a11c0": {
+      "symbol": "ToolCallArgumentsStream.append",
+      "file": "packages/ai/src/utils/streaming-json.ts",
+      "start_line": 463,
+      "end_line": 478,
+      "shard": "s_1"
+    },
+    "sym_3c84e4157c": {
+      "symbol": "convertToLlm",
+      "file": "packages/coding-agent/src/core/messages.ts",
+      "start_line": 157,
+      "end_line": 171,
+      "shard": "s_d"
+    },
+    "sym_4090a68547": {
+      "symbol": "createTypedMetrics",
+      "file": "packages/telemetry/src/metrics.ts",
+      "start_line": 129,
+      "end_line": 144,
+      "shard": "s_b"
+    },
+    "sym_42b2d79acc": {
+      "symbol": "cycleFrom (Hot-Reload)",
+      "file": "packages/chord/src/host/reload-cycle.ts",
+      "start_line": 81,
+      "end_line": 96,
+      "shard": "s_c"
+    },
+    "sym_451ceda82b": {
+      "symbol": "AgentSession.setActiveToolsByName",
+      "file": "packages/coding-agent/src/core/agent-session.ts",
+      "start_line": 1678,
+      "end_line": 1689,
+      "shard": "s_4"
+    },
+    "sym_4a4c1bcdd6": {
+      "symbol": "loadProjectContextFiles",
+      "file": "packages/coding-agent/src/core/resource-loader.ts",
+      "start_line": 286,
+      "end_line": 300,
+      "shard": "s_1"
+    },
+    "sym_4c9cab97c8": {
+      "symbol": "sshConnectionFor",
+      "file": "packages/env/src/ssh.ts",
+      "start_line": 683,
+      "end_line": 698,
+      "shard": "s_c"
+    },
+    "sym_4d7ed47213": {
+      "symbol": "ModelRuntime.dispose",
+      "file": "packages/coding-agent/src/core/model-runtime.ts",
+      "start_line": 676,
+      "end_line": 683,
+      "shard": "s_8"
+    },
+    "sym_4dc6c464cb": {
+      "symbol": "segmentGraphemes",
+      "file": "packages/tui/src/utils.ts",
+      "start_line": 217,
+      "end_line": 232,
+      "shard": "s_2"
+    },
+    "sym_4e0091feab": {
+      "symbol": "takeDirectory (Kernel Lock)",
+      "file": "packages/chord/src/node/workers/lock.ts",
+      "start_line": 174,
+      "end_line": 189,
+      "shard": "s_1"
+    },
+    "sym_4f6ab674a4": {
+      "symbol": "executeBashWithOperations",
+      "file": "packages/coding-agent/src/core/bash-executor.ts",
+      "start_line": 86,
+      "end_line": 100,
+      "shard": "s_1"
+    },
+    "sym_5018084661": {
+      "symbol": "resizeImageInProcess",
+      "file": "packages/coding-agent/src/utils/image-resize-core.ts",
+      "start_line": 136,
+      "end_line": 151,
+      "shard": "s_e"
+    },
+    "sym_556bbf3c87": {
+      "symbol": "prepareToolCall",
+      "file": "packages/agent/src/agent-loop.ts",
+      "start_line": 715,
+      "end_line": 730,
+      "shard": "s_c"
+    },
+    "sym_58354f1d65": {
+      "symbol": "runLoop",
+      "file": "packages/agent/src/agent-loop.ts",
+      "start_line": 304,
+      "end_line": 318,
+      "shard": "s_8"
+    },
+    "sym_5cdf33962a": {
+      "symbol": "copyPath (Immutable apply)",
+      "file": "packages/chord/src/delta/apply-immutable-trusted.ts",
+      "start_line": 70,
+      "end_line": 85,
+      "shard": "s_a"
+    },
+    "sym_61f1f8839e": {
+      "symbol": "createEditToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/edit.ts",
+      "start_line": 195,
+      "end_line": 210,
+      "shard": "s_7"
+    },
+    "sym_62883ea3f2": {
+      "symbol": "createGrepToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/grep.ts",
+      "start_line": 284,
+      "end_line": 298,
+      "shard": "s_8"
+    },
+    "sym_66a332356e": {
+      "symbol": "withFileMutationQueues",
+      "file": "packages/coding-agent/src/core/tools/file-mutation-queue.ts",
+      "start_line": 60,
+      "end_line": 71,
+      "shard": "s_6"
+    },
+    "sym_6ac969a6ca": {
+      "symbol": "Explainer.walkUnion",
+      "file": "packages/schema/src/explain.ts",
+      "start_line": 299,
+      "end_line": 314,
+      "shard": "s_9"
+    },
+    "sym_6ba8bf48df": {
+      "symbol": "refreshStoredOAuthCredential",
+      "file": "packages/ai/src/auth/resolve.ts",
+      "start_line": 132,
+      "end_line": 146,
+      "shard": "s_f"
+    },
+    "sym_6cbcd8fb1a": {
+      "symbol": "runPrintMode",
+      "file": "packages/coding-agent/src/modes/print-mode.ts",
+      "start_line": 85,
+      "end_line": 96,
+      "shard": "s_6"
+    },
+    "sym_744643c5b2": {
+      "symbol": "planModeExtension (bash guard)",
+      "file": "packages/coding-agent/examples/extensions/plan-mode/index.ts",
+      "start_line": 167,
+      "end_line": 178,
+      "shard": "s_6"
+    },
+    "sym_7670d286cf": {
+      "symbol": "killProcessTree",
+      "file": "packages/coding-agent/src/utils/shell.ts",
+      "start_line": 333,
+      "end_line": 348,
+      "shard": "s_2"
+    },
+    "sym_782acaf70f": {
+      "symbol": "resolveModelReference",
+      "file": "packages/coding-agent/src/core/model-resolver.ts",
+      "start_line": 150,
+      "end_line": 164,
+      "shard": "s_8"
+    },
+    "sym_84af001c5a": {
+      "symbol": "getBillingLabel",
+      "file": "packages/coding-agent/src/core/billing.ts",
+      "start_line": 16,
+      "end_line": 31,
+      "shard": "s_e"
+    },
+    "sym_8958dc87e0": {
+      "symbol": "selectLinesFromStream",
+      "file": "packages/coding-agent/src/core/tools/read.ts",
+      "start_line": 216,
+      "end_line": 230,
+      "shard": "s_d"
+    },
+    "sym_8ad4a1808b": {
+      "symbol": "variants (path-utils)",
+      "file": "packages/coding-agent/src/core/tools/path-utils.ts",
+      "start_line": 97,
+      "end_line": 106,
+      "shard": "s_b"
+    },
+    "sym_95ccea86a0": {
+      "symbol": "sliceHead / sliceTail",
+      "file": "packages/coding-agent/src/core/tools/truncate.ts",
+      "start_line": 288,
+      "end_line": 303,
+      "shard": "s_e"
+    },
+    "sym_995edd5319": {
+      "symbol": "follow (remote PTY)",
+      "file": "packages/env/src/terminal.ts",
+      "start_line": 214,
+      "end_line": 229,
+      "shard": "s_d"
+    },
+    "sym_9abbe850b1": {
+      "symbol": "applyEditsToNormalizedContent",
+      "file": "packages/coding-agent/src/core/tools/edit-diff.ts",
+      "start_line": 364,
+      "end_line": 376,
+      "shard": "s_4"
+    },
+    "sym_9e0feee0bc": {
+      "symbol": "emitString (Delta diff)",
+      "file": "packages/chord/src/delta/diff.ts",
+      "start_line": 65,
+      "end_line": 78,
+      "shard": "s_4"
+    },
+    "sym_a101882d06": {
+      "symbol": "isContextOverflow",
+      "file": "packages/ai/src/utils/overflow.ts",
+      "start_line": 147,
+      "end_line": 160,
+      "shard": "s_3"
+    },
+    "sym_a241c9becb": {
+      "symbol": "Compiler.check",
+      "file": "packages/schema/src/compiler.ts",
+      "start_line": 101,
+      "end_line": 116,
+      "shard": "s_9"
+    },
+    "sym_a29dabe6c0": {
+      "symbol": "findProjectedCutPoint",
+      "file": "packages/coding-agent/src/core/compaction/compaction.ts",
+      "start_line": 806,
+      "end_line": 818,
+      "shard": "s_2"
+    },
+    "sym_a2f9882e91": {
+      "symbol": "ExtensionRunner.emitToolCall",
+      "file": "packages/coding-agent/src/core/extensions/runner.ts",
+      "start_line": 1262,
+      "end_line": 1276,
+      "shard": "s_1"
+    },
+    "sym_a6419d960b": {
+      "symbol": "enterToolSandbox",
+      "file": "packages/evals/src/harness.ts",
+      "start_line": 171,
+      "end_line": 186,
+      "shard": "s_0"
+    },
+    "sym_a691441db7": {
+      "symbol": "transformMessages",
+      "file": "packages/ai/src/api/transform-messages.ts",
+      "start_line": 188,
+      "end_line": 203,
+      "shard": "s_0"
+    },
+    "sym_a8b79c8800": {
+      "symbol": "PendingMessageQueue.peek",
+      "file": "packages/agent/src/agent.ts",
+      "start_line": 167,
+      "end_line": 177,
+      "shard": "s_d"
+    },
+    "sym_aa3f046b8f": {
+      "symbol": "combineUsage",
+      "file": "packages/coding-agent/src/core/usage-totals.ts",
+      "start_line": 40,
+      "end_line": 55,
+      "shard": "s_7"
+    },
+    "sym_aa6a185900": {
+      "symbol": "TuiMainScreen.doRender",
+      "file": "packages/tui/src/tui-main-screen.ts",
+      "start_line": 554,
+      "end_line": 569,
+      "shard": "s_5"
+    },
+    "sym_adcd7c100e": {
+      "symbol": "summarizeEvalObservations",
+      "file": "packages/evals/src/report.ts",
+      "start_line": 388,
+      "end_line": 403,
+      "shard": "s_f"
+    },
+    "sym_aedc03fbd4": {
+      "symbol": "truncateTail",
+      "file": "packages/coding-agent/src/core/tools/truncate.ts",
+      "start_line": 203,
+      "end_line": 218,
+      "shard": "s_9"
+    },
+    "sym_af1c9103ba": {
+      "symbol": "TaskScheduler.open",
+      "file": "packages/durable/src/harness/scheduler.ts",
+      "start_line": 505,
+      "end_line": 519,
+      "shard": "s_c"
+    },
+    "sym_afd8579579": {
+      "symbol": "detectMiss (Cache Forensics)",
+      "file": "packages/coding-agent/src/core/cache-stats.ts",
+      "start_line": 77,
+      "end_line": 90,
+      "shard": "s_1"
+    },
+    "sym_b2bca3b20c": {
+      "symbol": "calculateCost",
+      "file": "packages/ai/src/models.ts",
+      "start_line": 1348,
+      "end_line": 1362,
+      "shard": "s_b"
+    },
+    "sym_b36d43e500": {
+      "symbol": "readClipboardImage",
+      "file": "packages/coding-agent/src/utils/clipboard-image.ts",
+      "start_line": 213,
+      "end_line": 227,
+      "shard": "s_4"
+    },
+    "sym_b407d8bc73": {
+      "symbol": "Coercer.coerceTypes",
+      "file": "packages/schema/src/coerce.ts",
+      "start_line": 325,
+      "end_line": 339,
+      "shard": "s_4"
+    },
+    "sym_b497dc0849": {
+      "symbol": "createLocalShellOperations",
+      "file": "packages/coding-agent/src/core/tools/bash.ts",
+      "start_line": 166,
+      "end_line": 180,
+      "shard": "s_9"
+    },
+    "sym_bc392d2b09": {
+      "symbol": "startVm (QuickJS WASM)",
+      "file": "packages/codemode/src/runtime/vm.ts",
+      "start_line": 170,
+      "end_line": 181,
+      "shard": "s_f"
+    },
+    "sym_bd49c5c99c": {
+      "symbol": "createWriteToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/write.ts",
+      "start_line": 75,
+      "end_line": 88,
+      "shard": "s_f"
+    },
+    "sym_c806624213": {
+      "symbol": "runSingleAgent",
+      "file": "packages/coding-agent/examples/extensions/subagent/index.ts",
+      "start_line": 488,
+      "end_line": 502,
+      "shard": "s_b"
+    },
+    "sym_cbc3e5cab0": {
+      "symbol": "SessionManager._appendEntry",
+      "file": "packages/coding-agent/src/core/session-manager.ts",
+      "start_line": 1222,
+      "end_line": 1237,
+      "shard": "s_c"
+    },
+    "sym_ccfa74e0a6": {
+      "symbol": "buildContextEntries",
+      "file": "packages/coding-agent/src/core/session-manager.ts",
+      "start_line": 499,
+      "end_line": 514,
+      "shard": "s_e"
+    },
+    "sym_d001fc33a9": {
+      "symbol": "processFileArguments",
+      "file": "packages/coding-agent/src/cli/file-processor.ts",
+      "start_line": 51,
+      "end_line": 66,
+      "shard": "s_9"
+    },
+    "sym_d3692ddb2c": {
+      "symbol": "AgentSession._checkCompaction",
+      "file": "packages/coding-agent/src/core/agent-session.ts",
+      "start_line": 3226,
+      "end_line": 3241,
+      "shard": "s_0"
+    },
+    "sym_d5a4af46a7": {
+      "symbol": "readLocalFileChunks",
+      "file": "packages/coding-agent/src/core/tools/read.ts",
+      "start_line": 84,
+      "end_line": 95,
+      "shard": "s_8"
+    },
+    "sym_d84bb97d43": {
+      "symbol": "waitForChildProcess",
+      "file": "packages/coding-agent/src/utils/child-process.ts",
+      "start_line": 88,
+      "end_line": 98,
+      "shard": "s_9"
+    },
+    "sym_db2ac9039c": {
+      "symbol": "DaemonCommands.exec",
+      "file": "packages/env/src/daemon-commands.ts",
+      "start_line": 179,
+      "end_line": 193,
+      "shard": "s_1"
+    },
+    "sym_df7f6d7fc9": {
+      "symbol": "AuthStorage.modify",
+      "file": "packages/coding-agent/src/core/auth-storage.ts",
+      "start_line": 459,
+      "end_line": 473,
+      "shard": "s_e"
+    },
+    "sym_e0393c99ee": {
+      "symbol": "streamAssistantResponse",
+      "file": "packages/agent/src/agent-loop.ts",
+      "start_line": 439,
+      "end_line": 451,
+      "shard": "s_6"
+    },
+    "sym_ea692a7036": {
+      "symbol": "ExtensionRunner.emitBeforeAgentStart",
+      "file": "packages/coding-agent/src/core/extensions/runner.ts",
+      "start_line": 1460,
+      "end_line": 1474,
+      "shard": "s_4"
+    },
+    "sym_ebd653e225": {
+      "symbol": "stream (anthropic-messages)",
+      "file": "packages/ai/src/api/anthropic-messages.ts",
+      "start_line": 943,
+      "end_line": 958,
+      "shard": "s_3"
+    },
+    "sym_f12c322f34": {
+      "symbol": "McpClient.connect",
+      "file": "packages/mcp/src/client.ts",
+      "start_line": 350,
+      "end_line": 362,
+      "shard": "s_4"
+    },
+    "sym_fadcb8f48c": {
+      "symbol": "materialize (Contract)",
+      "file": "packages/chord/src/contracts/fingerprint.ts",
+      "start_line": 38,
+      "end_line": 53,
+      "shard": "s_c"
+    },
+    "sym_fdbf1aa25c": {
+      "symbol": "formatSkillsForPrompt",
+      "file": "packages/coding-agent/src/core/skills.ts",
+      "start_line": 380,
+      "end_line": 393,
+      "shard": "s_1"
+    },
+    "sym_ff7492739c": {
+      "symbol": "togglePlanMode",
+      "file": "packages/coding-agent/examples/extensions/plan-mode/index.ts",
+      "start_line": 129,
+      "end_line": 143,
+      "shard": "s_1"
+    }
+  }
+}

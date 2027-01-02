@@ -1,0 +1,688 @@
+{
+  "shard_id": "s_6",
+  "symbols": {
+    "sym_66a332356e": {
+      "id": "sym_66a332356e",
+      "symbol": "withFileMutationQueues",
+      "file": "packages/coding-agent/src/core/tools/file-mutation-queue.ts",
+      "start_line": 60,
+      "end_line": 71,
+      "highlight_lines": [
+        66,
+        67,
+        68
+      ],
+      "summary": "按文件的真实物理路径（realpath + Windows/macOS 大小写归一化）构建异步 Promise 链式互斥锁：不同文件全速并行写，同一文件的并发 edit/write 自动排队串行！",
+      "deep_note": "若不加这把路径锁，大模型一轮同时发出两个修改 `app.ts` 顶部和底部的 `edit` 调用时，两个异步任务同时读出旧内容各自改完写回，后写完的会把先写完的修改直接覆盖吞掉（Lost Update）！",
+      "lines": [
+        {
+          "no": 60,
+          "text": "    const currentQueues = keys.map((key) => fileMutationQueues.get(key) ?? Promise.resolve());",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              31,
+              34,
+              2
+            ],
+            [
+              63,
+              66,
+              2
+            ],
+            [
+              75,
+              82,
+              3
+            ],
+            [
+              83,
+              90,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 61,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 62,
+          "text": "    let releaseNext!: () => void;",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              28,
+              32,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 63,
+          "text": "    const nextQueue = new Promise<void>((resolveQueue) => {",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              22,
+              25,
+              1
+            ],
+            [
+              26,
+              33,
+              3
+            ],
+            [
+              34,
+              38,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 64,
+          "text": "        releaseNext = resolveQueue;",
+          "spans": []
+        },
+        {
+          "no": 65,
+          "text": "    });",
+          "spans": []
+        },
+        {
+          "no": 66,
+          "text": "    const currentQueue = Promise.all(currentQueues);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              25,
+              32,
+              3
+            ],
+            [
+              33,
+              36,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 67,
+          "text": "    const chainedQueue = currentQueue.then(() => nextQueue);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              38,
+              42,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 68,
+          "text": "    for (const key of keys) fileMutationQueues.set(key, chainedQueue);",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              14,
+              1
+            ],
+            [
+              19,
+              21,
+              1
+            ],
+            [
+              47,
+              50,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 69,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 70,
+          "text": "    return { keys, currentQueue, chainedQueue, releaseNext };",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 71,
+          "text": "});",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_bd49c5c99c",
+          "symbol": "createWriteToolDefinition",
+          "shard": "s_f",
+          "scent": "同样保护新建与覆盖写入工具的并发原子性"
+        }
+      ]
+    },
+    "sym_6cbcd8fb1a": {
+      "id": "sym_6cbcd8fb1a",
+      "symbol": "runPrintMode",
+      "file": "packages/coding-agent/src/modes/print-mode.ts",
+      "start_line": 85,
+      "end_line": 96,
+      "highlight_lines": [
+        87,
+        93,
+        96
+      ],
+      "summary": "CI/CD 管道单次自动化模式（`pi -p` 与 `pi --mode json`）：在绑定扩展前预先挂载 JSON 事件流输出，并严格施加 `waitForRawStdoutBackpressure` 标准输出背压控制。",
+      "deep_note": "当下游管道消费者（如 `jq` 或日志采集器）读得慢时，显式等待 stdout drain 背压可防止 Node 缓冲无限积压涨爆内存或截断末尾事件。",
+      "lines": [
+        {
+          "no": 85,
+          "text": "unsubscribe = session.subscribe((event) => {",
+          "spans": [
+            [
+              22,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 86,
+          "text": "    if (mode === \"json\") {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              17,
+              23,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 87,
+          "text": "        writeRawStdout(`${JSON.stringify(toJsonEvent(event))}\\n`);",
+          "spans": [
+            [
+              8,
+              22,
+              2
+            ],
+            [
+              23,
+              64,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 88,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 89,
+          "text": "});",
+          "spans": []
+        },
+        {
+          "no": 90,
+          "text": "unsubscribeBackpressure =",
+          "spans": []
+        },
+        {
+          "no": 91,
+          "text": "    mode === \"json\"",
+          "spans": [
+            [
+              13,
+              19,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 92,
+          "text": "        ? session.agent.subscribe(async () => {",
+          "spans": [
+            [
+              24,
+              33,
+              2
+            ],
+            [
+              34,
+              39,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 93,
+          "text": "                await waitForRawStdoutBackpressure();",
+          "spans": [
+            [
+              16,
+              21,
+              1
+            ],
+            [
+              22,
+              50,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 94,
+          "text": "            })",
+          "spans": []
+        },
+        {
+          "no": 95,
+          "text": "        : undefined;",
+          "spans": [
+            [
+              10,
+              19,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 96,
+          "text": "await session.bindExtensions({",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              14,
+              28,
+              2
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_070b205a84",
+          "symbol": "runRpcMode",
+          "shard": "s_b",
+          "scent": "与长驻双向 JSONL RPC 模式共同构成无头集成双引擎"
+        }
+      ]
+    },
+    "sym_744643c5b2": {
+      "id": "sym_744643c5b2",
+      "symbol": "planModeExtension (bash guard)",
+      "file": "packages/coding-agent/examples/extensions/plan-mode/index.ts",
+      "start_line": 167,
+      "end_line": 178,
+      "highlight_lines": [
+        169,
+        172,
+        174
+      ],
+      "summary": "Plan 模式下的 Shell 只读门卫：通过 `tool_call` 钩子审计每条 `bash` 命令，拦截 `rm / mv / > / git commit / npm install` 等一切副作用操作并返回阻断原因。",
+      "deep_note": "写工具被摘除后，聪明的大模型常试图用 `bash -c 'cat <<EOF > file'` 绕过限制；结合命令白名单与破坏性模式拦截才能真正锁死只读边界。",
+      "lines": [
+        {
+          "no": 167,
+          "text": "// Block destructive bash commands in plan mode",
+          "spans": [
+            [
+              0,
+              47,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 168,
+          "text": "pi.on(\"tool_call\", async (event) => {",
+          "spans": [
+            [
+              3,
+              5,
+              2
+            ],
+            [
+              6,
+              17,
+              4
+            ],
+            [
+              19,
+              24,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 169,
+          "text": "    if (!planModeEnabled || event.toolName !== \"bash\") return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              47,
+              53,
+              4
+            ],
+            [
+              55,
+              61,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 170,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 171,
+          "text": "    const command = event.input.command as string;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              43,
+              49,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 172,
+          "text": "    if (!isSafeCommand(command)) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              9,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 173,
+          "text": "        return {",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 174,
+          "text": "            block: true,",
+          "spans": [
+            [
+              19,
+              23,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 175,
+          "text": "            reason: `Plan mode: command blocked (not allowlisted). Use /plan to disable plan mode first.\\nCommand: ${command}`,",
+          "spans": [
+            [
+              20,
+              126,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 176,
+          "text": "        };",
+          "spans": []
+        },
+        {
+          "no": 177,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 178,
+          "text": "});",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_a2f9882e91",
+          "symbol": "ExtensionRunner.emitToolCall",
+          "shard": "s_1",
+          "scent": "运行在核心扩展总线的工具前置短路通道上"
+        }
+      ]
+    },
+    "sym_e0393c99ee": {
+      "id": "sym_e0393c99ee",
+      "symbol": "streamAssistantResponse",
+      "file": "packages/agent/src/agent-loop.ts",
+      "start_line": 439,
+      "end_line": 451,
+      "highlight_lines": [
+        440,
+        444,
+        446
+      ],
+      "summary": "流式消费归一化事件流，就地更新 context.messages 末尾的半成品 AssistantMessage 并向 UI 广播 message_update。",
+      "deep_note": "内部全程保留富含本地状态（如 !! 标记、自定义扩展块）的 AgentMessage[]，仅在发往 API 前一刻纯函数降级为模型 Message[]。",
+      "lines": [
+        {
+          "no": 439,
+          "text": "case \"toolcall_start\":",
+          "spans": [
+            [
+              0,
+              4,
+              1
+            ],
+            [
+              5,
+              21,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 440,
+          "text": "case \"toolcall_delta\":",
+          "spans": [
+            [
+              0,
+              4,
+              1
+            ],
+            [
+              5,
+              21,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 441,
+          "text": "case \"toolcall_end\":",
+          "spans": [
+            [
+              0,
+              4,
+              1
+            ],
+            [
+              5,
+              19,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 442,
+          "text": "    if (partialMessage) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 443,
+          "text": "        partialMessage = event.partial;",
+          "spans": []
+        },
+        {
+          "no": 444,
+          "text": "        context.messages[context.messages.length - 1] = partialMessage;",
+          "spans": [
+            [
+              51,
+              52,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 445,
+          "text": "        await emit({",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              14,
+              18,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 446,
+          "text": "            type: \"message_update\",",
+          "spans": [
+            [
+              12,
+              16,
+              1
+            ],
+            [
+              18,
+              34,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 447,
+          "text": "            assistantMessageEvent: event,",
+          "spans": []
+        },
+        {
+          "no": 448,
+          "text": "            message: { ...partialMessage },",
+          "spans": []
+        },
+        {
+          "no": 449,
+          "text": "        });",
+          "spans": []
+        },
+        {
+          "no": 450,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 451,
+          "text": "    break;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_3c84e4157c",
+          "symbol": "convertToLlm",
+          "shard": "s_d",
+          "scent": "过滤仅本地可见的 !! 命令输出并组装用户消息"
+        },
+        {
+          "to": "sym_a691441db7",
+          "symbol": "transformMessages",
+          "shard": "s_0",
+          "scent": "发包前做跨厂商协议兼容清洗与悬空工具闭合"
+        }
+      ]
+    }
+  }
+}

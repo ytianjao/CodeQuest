@@ -1,0 +1,1553 @@
+{
+  "shard_id": "s_0",
+  "symbols": {
+    "sym_0ecd68f498": {
+      "id": "sym_0ecd68f498",
+      "symbol": "getMcpToolExposure",
+      "file": "packages/coding-agent/src/core/mcp-servers.ts",
+      "start_line": 124,
+      "end_line": 132,
+      "highlight_lines": [
+        127,
+        129,
+        131
+      ],
+      "summary": "颠覆性的 MCP 暴露策略：外部 MCP Server 的工具默认不直接平铺塞进 LLM 工具列表，而是默认路由为 `'codemode'` 模式（`config.exposure ?? 'codemode'`）！",
+      "deep_note": "传统 Agent 连上 GitHub + Jira + 数据库 3 个 MCP Server 就会往每轮请求塞进 120 个冗长 JSON Schema（烧掉 4 万 Token 前缀且让模型选错工具）；Codemode 模式只暴露一行命名空间，通过代码沙箱按需调取！",
+      "lines": [
+        {
+          "no": 124,
+          "text": "export function getMcpToolExposure(config: McpServerConfig, toolName: string): McpExposure {",
+          "spans": [
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              7,
+              15,
+              1
+            ],
+            [
+              16,
+              34,
+              2
+            ],
+            [
+              70,
+              76,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 125,
+          "text": "    const overrides = config.toolExposure ?? {};",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 126,
+          "text": "    const exact = overrides[toolName];",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 127,
+          "text": "    if (exact !== undefined) return exact;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              18,
+              27,
+              3
+            ],
+            [
+              29,
+              35,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 128,
+          "text": "    for (const [pattern, exposure] of Object.entries(overrides)) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              14,
+              1
+            ],
+            [
+              35,
+              37,
+              1
+            ],
+            [
+              45,
+              52,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 129,
+          "text": "        if (pattern.includes(\"*\") && toolPatternRegExp(pattern).test(toolName)) return exposure;",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              20,
+              28,
+              2
+            ],
+            [
+              29,
+              32,
+              4
+            ],
+            [
+              37,
+              54,
+              2
+            ],
+            [
+              64,
+              68,
+              2
+            ],
+            [
+              80,
+              86,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 130,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 131,
+          "text": "    return config.exposure ?? \"codemode\";",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ],
+            [
+              30,
+              40,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 132,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_f12c322f34",
+          "symbol": "McpClient.connect",
+          "shard": "s_4",
+          "scent": "管理底层有状态/无状态 MCP 传输连接"
+        },
+        {
+          "to": "sym_bc392d2b09",
+          "symbol": "startVm (QuickJS WASM)",
+          "shard": "s_f",
+          "scent": "将上百个 MCP 工具注入 QuickJS 沙箱供模型写一段 TS 脚本批量编排"
+        }
+      ]
+    },
+    "sym_20420032c5": {
+      "id": "sym_20420032c5",
+      "symbol": "wrapToolDefinition",
+      "file": "packages/coding-agent/src/core/tools/tool-definition-wrapper.ts",
+      "start_line": 35,
+      "end_line": 48,
+      "highlight_lines": [
+        40,
+        41,
+        46
+      ],
+      "summary": "将面向插件开发者的 `ToolDefinition`（支持流式进度回调 `onUpdate`、结构化输出 Schema 与 `ExtensionToolContext`）无缝适配为底层 `pi-agent-core` 标准工具接口。",
+      "deep_note": "支持 `constrainedSampling` 与 `prepareArguments`，让自定义工具也能享受流式渲染与强类型参数保障。",
+      "lines": [
+        {
+          "no": 35,
+          "text": "    parameters: definition.parameters,",
+          "spans": []
+        },
+        {
+          "no": 36,
+          "text": "    outputSchema: definition.outputSchema,",
+          "spans": []
+        },
+        {
+          "no": 37,
+          "text": "    constrainedSampling: definition.constrainedSampling,",
+          "spans": []
+        },
+        {
+          "no": 38,
+          "text": "    prepareArguments: definition.prepareArguments,",
+          "spans": []
+        },
+        {
+          "no": 39,
+          "text": "    executionMode: definition.executionMode,",
+          "spans": []
+        },
+        {
+          "no": 40,
+          "text": "    execute: (toolCallId, params, signal, onUpdate, ctx?: ExtensionToolContext) =>",
+          "spans": []
+        },
+        {
+          "no": 41,
+          "text": "        definition.execute(",
+          "spans": [
+            [
+              19,
+              26,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 42,
+          "text": "            toolCallId,",
+          "spans": []
+        },
+        {
+          "no": 43,
+          "text": "            params,",
+          "spans": []
+        },
+        {
+          "no": 44,
+          "text": "            signal,",
+          "spans": []
+        },
+        {
+          "no": 45,
+          "text": "            onUpdate,",
+          "spans": []
+        },
+        {
+          "no": 46,
+          "text": "            ctx ?? (ctxFactory?.(toolCallId, signal) as ExtensionToolContext),",
+          "spans": []
+        },
+        {
+          "no": 47,
+          "text": "        ),",
+          "spans": []
+        },
+        {
+          "no": 48,
+          "text": "};",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_556bbf3c87",
+          "symbol": "prepareToolCall",
+          "shard": "s_c",
+          "scent": "注册进 Agent 主循环接受统一参数校验与中断保护"
+        }
+      ]
+    },
+    "sym_216d8d5618": {
+      "id": "sym_216d8d5618",
+      "symbol": "Compiler.dynamicRef",
+      "file": "packages/schema/src/compiler.ts",
+      "start_line": 206,
+      "end_line": 220,
+      "highlight_lines": [
+        207,
+        211,
+        215
+      ],
+      "summary": "纯闭包实现 JSON Schema 2020-12 最难的 `$dynamicRef / $dynamicAnchor` 动态作用域查找：仅在真遇到动态锚点时才重启编译开启 `scope` 栈追踪，普通静态 Schema 零额外开销。",
+      "deep_note": "按需升级（Pay-only-for-what-you-use）的编译器设计典范。",
+      "lines": [
+        {
+          "no": 206,
+          "text": "private dynamicRef(ref: string, base: string): Check {",
+          "spans": [
+            [
+              0,
+              7,
+              1
+            ],
+            [
+              8,
+              18,
+              2
+            ],
+            [
+              24,
+              30,
+              3
+            ],
+            [
+              38,
+              44,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 207,
+          "text": "    const resolved = this.bookended(ref, base);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              21,
+              25,
+              1
+            ],
+            [
+              26,
+              35,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 208,
+          "text": "    if (resolved === undefined) return this.ref(ref, base);",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              21,
+              30,
+              3
+            ],
+            [
+              32,
+              38,
+              1
+            ],
+            [
+              39,
+              43,
+              1
+            ],
+            [
+              44,
+              47,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 209,
+          "text": "    const { initial, name } = resolved;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 210,
+          "text": "    const fallback = this.check(initial.node, initial.base);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              21,
+              25,
+              1
+            ],
+            [
+              26,
+              31,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 211,
+          "text": "    const lookup = this.dynamicLookup(name, (node, b) => this.check(node, b));",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              19,
+              23,
+              1
+            ],
+            [
+              24,
+              37,
+              2
+            ],
+            [
+              57,
+              61,
+              1
+            ],
+            [
+              62,
+              67,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 212,
+          "text": "    const scope = this.scope;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              18,
+              22,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 213,
+          "text": "    return (v) => {",
+          "spans": [
+            [
+              4,
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 214,
+          "text": "        for (let i = 0; i < scope.length; i++) {",
+          "spans": [
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              13,
+              16,
+              1
+            ],
+            [
+              21,
+              22,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 215,
+          "text": "            const check = lookup(scope[i]);",
+          "spans": [
+            [
+              12,
+              17,
+              1
+            ],
+            [
+              26,
+              32,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 216,
+          "text": "            if (check !== null) return check(v);",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              26,
+              30,
+              3
+            ],
+            [
+              32,
+              38,
+              1
+            ],
+            [
+              39,
+              44,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 217,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 218,
+          "text": "        return fallback(v);",
+          "spans": [
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              15,
+              23,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 219,
+          "text": "    };",
+          "spans": []
+        },
+        {
+          "no": 220,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_a241c9becb",
+          "symbol": "Compiler.check",
+          "shard": "s_9",
+          "scent": "与静态闭包节点无缝组合"
+        }
+      ]
+    },
+    "sym_34b6bd2ad9": {
+      "id": "sym_34b6bd2ad9",
+      "symbol": "Job.seal",
+      "file": "packages/chord/src/jobs/job.ts",
+      "start_line": 226,
+      "end_line": 238,
+      "highlight_lines": [
+        230,
+        234,
+        235
+      ],
+      "summary": "插件热更新或对象重启时的后台任务封口器（Seal）：封锁旧任期不再接新活，标记由封口主动触发的中止信号免报假错，并将可恢复调用安全挂起移交下一任新实例续跑。",
+      "deep_note": "实现了开发期边改插件源码保存、Agent 后台长任务不中断的热演进体验。",
+      "lines": [
+        {
+          "no": 226,
+          "text": "seal(error: ChordError, reason: CutReason): void {",
+          "spans": [
+            [
+              0,
+              4,
+              2
+            ],
+            [
+              44,
+              48,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 227,
+          "text": "    if (this.#state === \"sealed\") return;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              24,
+              32,
+              4
+            ],
+            [
+              34,
+              40,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 228,
+          "text": "    this.#state = \"sealed\";",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              18,
+              26,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 229,
+          "text": "    this.#sealed = { error, reason };",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 230,
+          "text": "    this.#records.detach(this, this.#finishing);",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              18,
+              24,
+              2
+            ],
+            [
+              25,
+              29,
+              1
+            ],
+            [
+              31,
+              35,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 231,
+          "text": "    this.#finishing.clear();",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              20,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 232,
+          "text": "    // Their signals are remembered by the attempt's token first: a transaction a cut run had open is not reported.",
+          "spans": [
+            [
+              4,
+              115,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 233,
+          "text": "    for (const run of this.#invocations) {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              9,
+              14,
+              1
+            ],
+            [
+              19,
+              21,
+              1
+            ],
+            [
+              22,
+              26,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 234,
+          "text": "        this.#owner.token.endsWith(run.invocation!.abort.signal);",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              26,
+              34,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 235,
+          "text": "        this.#records.cut(run, error, reason);",
+          "spans": [
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              22,
+              25,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 236,
+          "text": "    }",
+          "spans": []
+        },
+        {
+          "no": 237,
+          "text": "    this.#invocations.clear();",
+          "spans": [
+            [
+              4,
+              8,
+              1
+            ],
+            [
+              22,
+              27,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 238,
+          "text": "}",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_4e0091feab",
+          "symbol": "takeDirectory (Kernel Lock)",
+          "shard": "s_1",
+          "scent": "多进程守护宿主靠操作系统内核锁选举唯一主控实例"
+        }
+      ]
+    },
+    "sym_a6419d960b": {
+      "id": "sym_a6419d960b",
+      "symbol": "enterToolSandbox",
+      "file": "packages/evals/src/harness.ts",
+      "start_line": 171,
+      "end_line": 186,
+      "highlight_lines": [
+        171,
+        175,
+        181
+      ],
+      "summary": "评测防作弊降权核心（Anti-Cheating Privilege Drop）：先在 root 态把 API 密钥读进内存并**物理删除磁盘密钥文件**，再把评分测试断言脚本锁为 `0600` 仅 root 可读，最后调用 `setgid/setuid(65532)` 将 Agent 工具执行彻底降权为普通低权用户并实测 `readFile` 必抛 `EACCES`！",
+      "deep_note": "太真实了！如果不做这步内核级 UID 隔离降权，足够聪明的大模型在解题卡壳时会直接调用 `grep / read` 去偷看同容器里的评测打分测试脚本（甚至直接改写测试脚本让它永远 `expect(true).toBe(true)` 作弊满分过关）！",
+      "lines": [
+        {
+          "no": 171,
+          "text": "const protectedPaths = await protectTransformedModules();",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              23,
+              28,
+              1
+            ],
+            [
+              29,
+              54,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 172,
+          "text": "await chownTree(root, identity);",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ],
+            [
+              6,
+              15,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 173,
+          "text": "process.setgroups([]);",
+          "spans": [
+            [
+              8,
+              17,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 174,
+          "text": "process.setgid(identity.gid);",
+          "spans": [
+            [
+              8,
+              14,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 175,
+          "text": "process.setuid(identity.uid);",
+          "spans": [
+            [
+              8,
+              14,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 176,
+          "text": "if (process.getuid() !== identity.uid || process.geteuid() !== identity.uid) {",
+          "spans": [
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              12,
+              18,
+              2
+            ],
+            [
+              49,
+              56,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 177,
+          "text": "    throw new Error(\"Failed to enter the unprivileged eval tool sandbox.\");",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              10,
+              13,
+              1
+            ],
+            [
+              14,
+              19,
+              2
+            ],
+            [
+              20,
+              73,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 178,
+          "text": "}",
+          "spans": []
+        },
+        {
+          "no": 179,
+          "text": "for (const path of protectedPaths) {",
+          "spans": [
+            [
+              0,
+              3,
+              1
+            ],
+            [
+              5,
+              10,
+              1
+            ],
+            [
+              16,
+              18,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 180,
+          "text": "    try {",
+          "spans": [
+            [
+              4,
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 181,
+          "text": "        await readFile(path);",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              14,
+              22,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 182,
+          "text": "    } catch (error) {",
+          "spans": [
+            [
+              6,
+              11,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 183,
+          "text": "        if (error instanceof Error && \"code\" in error && (error.code === \"EACCES\" || error.code === \"ENOENT\")) {",
+          "spans": [
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              18,
+              28,
+              1
+            ],
+            [
+              38,
+              44,
+              4
+            ],
+            [
+              45,
+              47,
+              1
+            ],
+            [
+              73,
+              81,
+              4
+            ],
+            [
+              100,
+              108,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 184,
+          "text": "            continue;",
+          "spans": [
+            [
+              12,
+              20,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 185,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 186,
+          "text": "        throw error;",
+          "spans": [
+            [
+              8,
+              13,
+              1
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_adcd7c100e",
+          "symbol": "summarizeEvalObservations",
+          "shard": "s_f",
+          "scent": "收集真实防作弊得分交由配对统计引擎核算净提升率"
+        }
+      ]
+    },
+    "sym_a691441db7": {
+      "id": "sym_a691441db7",
+      "symbol": "transformMessages",
+      "file": "packages/ai/src/api/transform-messages.ts",
+      "start_line": 188,
+      "end_line": 203,
+      "highlight_lines": [
+        191,
+        193,
+        196
+      ],
+      "summary": "发往模型 API 前的最后一道协议防火墙：自动扫描所有未闭合的 pendingToolCalls 并补齐合成 'No result provided' 错误结果。",
+      "deep_note": "哪怕上次电脑直接拔电源断电导致磁盘 JSONL 只写了一半，重启 `--continue` 时这道防线也能自动把残损历史修补闭合满血复活！",
+      "lines": [
+        {
+          "no": 188,
+          "text": "const closePendingToolCalls = () => {",
+          "spans": [
+            [
+              0,
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 189,
+          "text": "    if (pendingToolCalls.length > 0) {",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              34,
+              35,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 190,
+          "text": "        for (const tc of pendingToolCalls) {",
+          "spans": [
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              13,
+              18,
+              1
+            ],
+            [
+              22,
+              24,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 191,
+          "text": "            if (!existingToolResultIds.has(tc.id)) {",
+          "spans": [
+            [
+              12,
+              14,
+              1
+            ],
+            [
+              39,
+              42,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 192,
+          "text": "                result.push({",
+          "spans": [
+            [
+              23,
+              27,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 193,
+          "text": "                    role: \"toolResult\",",
+          "spans": [
+            [
+              26,
+              38,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 194,
+          "text": "                    toolCallId: tc.id,",
+          "spans": []
+        },
+        {
+          "no": 195,
+          "text": "                    toolName: tc.name,",
+          "spans": []
+        },
+        {
+          "no": 196,
+          "text": "                    content: [{ type: \"text\", text: \"No result provided\" }],",
+          "spans": [
+            [
+              32,
+              36,
+              1
+            ],
+            [
+              38,
+              44,
+              4
+            ],
+            [
+              52,
+              72,
+              4
+            ]
+          ]
+        },
+        {
+          "no": 197,
+          "text": "                    isError: true,",
+          "spans": [
+            [
+              29,
+              33,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 198,
+          "text": "                    timestamp: Date.now(),",
+          "spans": [
+            [
+              36,
+              39,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 199,
+          "text": "                } as ToolResultMessage);",
+          "spans": []
+        },
+        {
+          "no": 200,
+          "text": "            }",
+          "spans": []
+        },
+        {
+          "no": 201,
+          "text": "        }",
+          "spans": []
+        },
+        {
+          "no": 202,
+          "text": "        pendingToolCalls = [];",
+          "spans": []
+        },
+        {
+          "no": 203,
+          "text": "        existingToolResultIds = new Set();",
+          "spans": [
+            [
+              32,
+              35,
+              1
+            ],
+            [
+              36,
+              39,
+              3
+            ]
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_ebd653e225",
+          "symbol": "stream (anthropic-messages)",
+          "shard": "s_3",
+          "scent": "输出 100% 符合厂商状态机约束的消息数组"
+        }
+      ]
+    },
+    "sym_d3692ddb2c": {
+      "id": "sym_d3692ddb2c",
+      "symbol": "AgentSession._checkCompaction",
+      "file": "packages/coding-agent/src/core/agent-session.ts",
+      "start_line": 3226,
+      "end_line": 3241,
+      "highlight_lines": [
+        3228,
+        3231,
+        3240
+      ],
+      "summary": "自动压缩调度门禁：跳过用户按取消（`stopReason === 'aborted'`）的回合防止与手动 `/compact` 并发撞车，且严格追溯产出该消息的真实物理模型窗口大小。",
+      "deep_note": "当用户因 128K 模型满了而主动切到 1M 窗口大模型时，不会傻乎乎地拿旧模型的溢出报错去把新大模型的上下文冤枉压缩掉！",
+      "lines": [
+        {
+          "no": 3226,
+          "text": "private async _checkCompaction(assistantMessage: AssistantMessage, skipAbortedCheck = true): Promise<boolean> {",
+          "spans": [
+            [
+              0,
+              7,
+              1
+            ],
+            [
+              8,
+              13,
+              1
+            ],
+            [
+              14,
+              30,
+              2
+            ],
+            [
+              86,
+              90,
+              3
+            ],
+            [
+              93,
+              100,
+              3
+            ],
+            [
+              101,
+              108,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3227,
+          "text": "    const settings = this.settingsManager.getCompactionSettings(this.model);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              21,
+              25,
+              1
+            ],
+            [
+              42,
+              63,
+              2
+            ],
+            [
+              64,
+              68,
+              1
+            ]
+          ]
+        },
+        {
+          "no": 3228,
+          "text": "    if (!settings.enabled) return false;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              27,
+              33,
+              1
+            ],
+            [
+              34,
+              39,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3229,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 3230,
+          "text": "    // Skip if message was aborted (user cancelled) - unless skipAbortedCheck is false",
+          "spans": [
+            [
+              4,
+              86,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3231,
+          "text": "    if (skipAbortedCheck && assistantMessage.stopReason === \"aborted\") return false;",
+          "spans": [
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              60,
+              69,
+              4
+            ],
+            [
+              71,
+              77,
+              1
+            ],
+            [
+              78,
+              83,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3232,
+          "text": "",
+          "spans": []
+        },
+        {
+          "no": 3233,
+          "text": "    // Skip overflow check if the message came from a different model.",
+          "spans": [
+            [
+              4,
+              70,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3234,
+          "text": "    // This handles the case where user switched from a smaller-context model (e.g. opus)",
+          "spans": [
+            [
+              4,
+              89,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3235,
+          "text": "    // to a larger-context model (e.g. codex) - the overflow error from the old model",
+          "spans": [
+            [
+              4,
+              85,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3236,
+          "text": "    // shouldn't trigger compaction for the new model. Under a virtual selection, the",
+          "spans": [
+            [
+              4,
+              85,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3237,
+          "text": "    // physical model that produced the message supplies the limits.",
+          "spans": [
+            [
+              4,
+              68,
+              6
+            ]
+          ]
+        },
+        {
+          "no": 3238,
+          "text": "    const messageModel = this._modelForMessage(assistantMessage);",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              25,
+              29,
+              1
+            ],
+            [
+              30,
+              46,
+              2
+            ]
+          ]
+        },
+        {
+          "no": 3239,
+          "text": "    const sameModel = messageModel !== undefined;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              39,
+              48,
+              3
+            ]
+          ]
+        },
+        {
+          "no": 3240,
+          "text": "    const contextWindow = (messageModel ?? this.model)?.contextWindow ?? 0;",
+          "spans": [
+            [
+              4,
+              9,
+              1
+            ],
+            [
+              43,
+              47,
+              1
+            ],
+            [
+              73,
+              74,
+              5
+            ]
+          ]
+        },
+        {
+          "no": 3241,
+          "text": "",
+          "spans": []
+        }
+      ],
+      "calls": [
+        {
+          "to": "sym_a101882d06",
+          "symbol": "isContextOverflow",
+          "shard": "s_3",
+          "scent": "精确甄别真窗口溢出与伪装成 Token 报错的 429 速率限流"
+        },
+        {
+          "to": "sym_a29dabe6c0",
+          "symbol": "findProjectedCutPoint",
+          "shard": "s_2",
+          "scent": "触发压缩时规划保留区合法切分点"
+        }
+      ]
+    }
+  }
+}

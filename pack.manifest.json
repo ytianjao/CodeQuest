@@ -1,0 +1,75 @@
+{
+  "format_version": 1,
+  "pack_slug": "pi-v1.12.0",
+  "branch": "pack/pi-v1.12.0",
+  "title": "Pi Agent v1.12",
+  "tagline": "全 12 包 AI Agent 基础设施完全体：从终端 TUI、双层循环、七大编码工具、会话树与压缩、Skills/Codemode，到 /plan 子智能体、多模态、零 eval Schema、SSH 守护进程、Chord 多端协同与防作弊 Docker 评测",
+  "language": "typescript",
+  "upstream": {
+    "repo": "earendil-works/pi",
+    "tag": "v1.12.0",
+    "commit": "145f6b3a1f92"
+  },
+  "tracks": [
+    {
+      "id": "ps_boot",
+      "title": "故事一 · 初入项目：从敲下 pi 启动、安全信任到账号登录",
+      "summary": "克隆陌生项目运行 pi -> 拦截不可信配置 -> 层级加载 AGENTS.md -> /login OAuth 并发刷新与 Prompt Cache 保活"
+    },
+    {
+      "id": "ps_chat",
+      "title": "故事二 · 对话与纠偏：提问、60fps 流式反馈、插话转向与 ! 逃逸",
+      "summary": "敲入首个需求 -> 零闪烁 TUI -> 多厂商流式增量 JSON -> 双层循环与 Esc/Steering 不断链 -> ! 与 !! 本地临时命令"
+    },
+    {
+      "id": "ps_code",
+      "title": "故事三 · 读码、改码与跑测：七把工业级编码工具的防崩细节",
+      "summary": "rg/fd 秒搜代码 -> 流式 read 百兆日志 -> 唯一匹配无损行尾 edit 与并发文件锁 -> 进程组 bash 防挂死与双维截断"
+    },
+    {
+      "id": "ps_long",
+      "title": "故事四 · 数小时长程攻坚：/tree 历史分叉与 200K 上下文无损压缩",
+      "summary": "方案走偏用 /tree 在 JSONL 会话树原地分叉试错 -> 窗口将满自动识别真溢出并在非 toolResult 边界安全摘要瘦身"
+    },
+    {
+      "id": "ps_ext",
+      "title": "故事五 · 能力进化与无人值守：Skills、微虚拟机拦截、Codemode 与持久化",
+      "summary": "安装 Skills 渐进披露省 95% Token -> Extension 拦截高危命令 -> QuickJS 沙箱编排百个 MCP 工具 -> RPC 与断电自愈 Durable"
+    },
+    {
+      "id": "ps_collab",
+      "title": "故事六 · 复杂重构与跨端远程协同：/plan、子智能体、视觉、pi-schema、pi-env 与 Chord",
+      "summary": "先 /plan 规划再派 Subagent 并行探路 -> Ctrl+V 贴图/EXIF/WASM 压缩 -> 零 eval Schema 校验 -> SSH 远端守护进程 -> Chord 多端增量同步与插件热重载"
+    },
+    {
+      "id": "ps_eval",
+      "title": "故事七 · 成本账本与防作弊评测闭环：Cache 击穿侦测、Telemetry 与 Docker Evals",
+      "summary": "精确核算 5m/1h Cache 与推理成本、定位哪一轮击穿了缓存 -> 零厂商耦合强类型遥测 -> Docker 只读降权防偷看断言的 AB/BA 自动化评测"
+    }
+  ],
+  "stats": {
+    "chapter_count": 24,
+    "rumor_count": 8,
+    "symbol_count": 84,
+    "pr_case_count": 41,
+    "shard_count": 16
+  },
+  "shard_hashes": {
+    "s_0": "fb9292c9f2120ee5252a4c83a4d8c381ae23fa2b94d1dcce017cd102e91beeab",
+    "s_1": "1dec1dcc7b1e61131c7b05f0bf8217bf0dfefcc584ef622715ba27d1b551064b",
+    "s_2": "0f45a9b98af92f54b55e9d84461025826c1a2ab936af5a79be43b19e6a1ed75e",
+    "s_3": "3408786f4b538bdc822634219f2436e7c0a7d63cdc2440464134a009ba92fe87",
+    "s_4": "83e510f6d0d29d611b1986bf7f329430ee4f7d0c1309d50063f09c943efdd985",
+    "s_5": "62e67e064d4d76b5e3c0a1c1b27f9cc08b8801d918b4fe4f8d79c73cd5093465",
+    "s_6": "0f562e7c34a30fdc128a585fbf3a95175e08d0e537c6bb99b3dcda5768b8daf1",
+    "s_7": "05a6ee30baf1b2ddeb777e36ab4c04340e591fc90c6a1d71fa5a78ad80357279",
+    "s_8": "a380b184c5e16d54acede8b674dda9db9bd2e400374370974b590410e3c2a868",
+    "s_9": "c6fee18ffb3327e438c9abd29e3c40db3f356b850fe7d5c9a11773fb1f930458",
+    "s_a": "bdb90518d6281703524eee80f6400a55ac3205bf1fd191ff8a8f5913285d6721",
+    "s_b": "c96788bec1f898d0941402e264d634b6f055a001cde6d0dc0b74c281cbb2b8c4",
+    "s_c": "7bc4018141b0f01b0e22771ad448633c4c23595d0bc07416533935b9a30220c1",
+    "s_d": "bb089201b27bfc2d321d6ca07eb2fdcb91e8f639fb8156c4770ee9077e017793",
+    "s_e": "88845998496e1bd33b6f91fabd3141f368ff4e732f87eb4afdd774b0eb9113ba",
+    "s_f": "73ab012646d1814359099f636f893db9ad940caf8f377f14308dee947a6b3b45"
+  }
+}
